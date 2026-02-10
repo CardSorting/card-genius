@@ -21,6 +21,12 @@ export type CollectionCard = {
   cmc: number | null;
   rarity: string | null;
   oracle_text: string | null;
+  // YGO fields
+  atk: number | null;
+  def: number | null;
+  level: number | null;
+  attribute: string | null;
+  card_race: string | null;
 };
 
 export const useCollection = () => {
@@ -59,6 +65,12 @@ export const useCollection = () => {
       cmc?: number;
       rarity?: string;
       oracle_text?: string;
+      // YGO fields
+      atk?: number;
+      def?: number;
+      level?: number;
+      attribute?: string;
+      card_race?: string;
     }) => {
       const { data: existing } = await supabase
         .from("collections")
