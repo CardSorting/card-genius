@@ -57,6 +57,19 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        energy: {
+          fire: "hsl(var(--energy-fire))",
+          water: "hsl(var(--energy-water))",
+          grass: "hsl(var(--energy-grass))",
+          electric: "hsl(var(--energy-electric))",
+          psychic: "hsl(var(--energy-psychic))",
+          fighting: "hsl(var(--energy-fighting))",
+          dark: "hsl(var(--energy-dark))",
+          steel: "hsl(var(--energy-steel))",
+          fairy: "hsl(var(--energy-fairy))",
+          dragon: "hsl(var(--energy-dragon))",
+          colorless: "hsl(var(--energy-colorless))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -65,20 +78,12 @@ export default {
       },
       keyframes: {
         "accordion-down": {
-          from: {
-            height: "0",
-          },
-          to: {
-            height: "var(--radix-accordion-content-height)",
-          },
+          from: { height: "0" },
+          to: { height: "var(--radix-accordion-content-height)" },
         },
         "accordion-up": {
-          from: {
-            height: "var(--radix-accordion-content-height)",
-          },
-          to: {
-            height: "0",
-          },
+          from: { height: "var(--radix-accordion-content-height)" },
+          to: { height: "0" },
         },
       },
       animation: {
