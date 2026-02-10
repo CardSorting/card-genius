@@ -9,27 +9,25 @@ import { Search, Plus, Minus, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import MtgCardSearch from "@/components/MtgCardSearch";
+import YgoCardSearch from "@/components/YgoCardSearch";
 
 const energyColors: Record<string, string> = {
-  Fire: "bg-energy-fire",
-  Water: "bg-energy-water",
-  Grass: "bg-energy-grass",
-  Lightning: "bg-energy-electric",
-  Psychic: "bg-energy-psychic",
-  Fighting: "bg-energy-fighting",
-  Darkness: "bg-energy-dark",
-  Metal: "bg-energy-steel",
-  Fairy: "bg-energy-fairy",
-  Dragon: "bg-energy-dragon",
-  Colorless: "bg-energy-colorless",
+  Fire: "bg-energy-fire", Water: "bg-energy-water", Grass: "bg-energy-grass",
+  Lightning: "bg-energy-electric", Psychic: "bg-energy-psychic", Fighting: "bg-energy-fighting",
+  Darkness: "bg-energy-dark", Metal: "bg-energy-steel", Fairy: "bg-energy-fairy",
+  Dragon: "bg-energy-dragon", Colorless: "bg-energy-colorless",
 };
 
 const mtgColorMap: Record<string, string> = {
-  W: "bg-amber-100 text-amber-900",
-  U: "bg-blue-500 text-white",
-  B: "bg-zinc-800 text-white",
-  R: "bg-red-500 text-white",
-  G: "bg-green-600 text-white",
+  W: "bg-amber-100 text-amber-900", U: "bg-blue-500 text-white",
+  B: "bg-zinc-800 text-white", R: "bg-red-500 text-white", G: "bg-green-600 text-white",
+};
+
+const ygoAttrColors: Record<string, string> = {
+  DARK: "bg-purple-700 text-white", LIGHT: "bg-yellow-300 text-yellow-900",
+  WATER: "bg-blue-500 text-white", FIRE: "bg-red-500 text-white",
+  EARTH: "bg-amber-700 text-white", WIND: "bg-green-500 text-white",
+  DIVINE: "bg-yellow-500 text-yellow-900",
 };
 
 const Collection = () => {
@@ -37,16 +35,16 @@ const Collection = () => {
   const { game } = useGameContext();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
-  const [showMtgSearch, setShowMtgSearch] = useState(false);
+  const [showCardSearch, setShowCardSearch] = useState(false);
 
   const uniqueTypes = useMemo(() => {
     if (!cards) return [];
     if (game === "pokemon") {
-      const types = new Set(cards.map((c) => c.energy_type).filter(Boolean));
-      return Array.from(types) as string[];
+      return Array.from(new Set(cards.map((c) => c.energy_type).filter(Boolean))) as string[];
+    } else if (game === "yugioh") {
+      return Array.from(new Set(cards.map((c) => c.attribute).filter(Boolean))) as string[];
     } else {
-      const types = new Set(cards.map((c) => c.card_type).filter(Boolean));
-      return Array.from(types) as string[];
+      return Array.from(new Set(cards.map((c) => c.card_type).filter(Boolean))) as string[];
     }
   }, [cards, game]);
 
@@ -54,7 +52,7 @@ const Collection = () => {
     if (!cards) return [];
     return cards.filter((c) => {
       const matchesSearch = c.card_name.toLowerCase().includes(search.toLowerCase());
-      const filterField = game === "pokemon" ? c.energy_type : c.card_type;
+      const filterField = game === "pokemon" ? c.energy_type : game === "yugioh" ? c.attribute : c.card_type;
       const matchesType = typeFilter === "all" || filterField === typeFilter;
       return matchesSearch && matchesType;
     });
@@ -76,47 +74,33 @@ const Collection = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Collection</h1>
-          <p className="text-sm text-muted-foreground">
-            {uniqueCount} unique · {totalCards} total
-          </p>
+          <p className="text-sm text-muted-foreground">{uniqueCount} unique · {totalCards} total</p>
         </div>
         <div className="flex gap-2">
-          {game === "mtg" && (
-            <Button size="sm" variant="secondary" onClick={() => setShowMtgSearch(true)}>
+          {(game === "mtg" || game === "yugioh") && (
+            <Button size="sm" variant="secondary" onClick={() => setShowCardSearch(true)}>
               <Search className="mr-1 h-4 w-4" /> Search
             </Button>
           )}
           <Link to="/scanner">
-            <Button size="sm">
-              <Plus className="mr-1 h-4 w-4" /> Scan
-            </Button>
+            <Button size="sm"><Plus className="mr-1 h-4 w-4" /> Scan</Button>
           </Link>
         </div>
       </div>
 
-      {showMtgSearch && game === "mtg" && (
-        <MtgCardSearch onClose={() => setShowMtgSearch(false)} />
-      )}
+      {showCardSearch && game === "mtg" && <MtgCardSearch onClose={() => setShowCardSearch(false)} />}
+      {showCardSearch && game === "yugioh" && <YgoCardSearch onClose={() => setShowCardSearch(false)} />}
 
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search cards…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
+          <Input placeholder="Search cards…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
         </div>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-36">
-            <SelectValue placeholder="Type" />
-          </SelectTrigger>
+          <SelectTrigger className="w-36"><SelectValue placeholder="Type" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All types</SelectItem>
-            {uniqueTypes.map((t) => (
-              <SelectItem key={t} value={t}>{t}</SelectItem>
-            ))}
+            {uniqueTypes.map((t) => (<SelectItem key={t} value={t}>{t}</SelectItem>))}
           </SelectContent>
         </Select>
       </div>
@@ -125,9 +109,7 @@ const Collection = () => {
         <div className="py-20 text-center">
           <p className="text-muted-foreground">
             {cards?.length === 0
-              ? game === "mtg"
-                ? "No cards yet. Search or scan your first card!"
-                : "No cards yet. Scan your first card!"
+              ? game === "pokemon" ? "No cards yet. Scan your first card!" : "No cards yet. Search or scan your first card!"
               : "No cards match your search."}
           </p>
         </div>
@@ -143,62 +125,49 @@ const Collection = () => {
 };
 
 const CardTile = ({
-  card,
-  game,
-  onUpdateQuantity,
+  card, game, onUpdateQuantity,
 }: {
-  card: CollectionCard;
-  game: string;
+  card: CollectionCard; game: string;
   onUpdateQuantity: (args: { id: string; quantity: number }) => void;
 }) => {
-  const colorClass = game === "pokemon" && card.energy_type ? energyColors[card.energy_type] : "";
-
   return (
     <div className="group relative overflow-hidden rounded-lg border bg-card transition-shadow hover:shadow-md">
       {card.card_image_url ? (
-        <img
-          src={card.card_image_url}
-          alt={card.card_name}
-          className="aspect-[2.5/3.5] w-full object-cover"
-          loading="lazy"
-        />
+        <img src={card.card_image_url} alt={card.card_name} className="aspect-[2.5/3.5] w-full object-cover" loading="lazy" />
       ) : (
-        <div className="flex aspect-[2.5/3.5] items-center justify-center bg-muted text-xs text-muted-foreground">
-          No image
-        </div>
+        <div className="flex aspect-[2.5/3.5] items-center justify-center bg-muted text-xs text-muted-foreground">No image</div>
       )}
       <div className="space-y-1 p-2">
         <p className="truncate text-xs font-medium">{card.card_name}</p>
         <div className="flex items-center justify-between">
           {game === "pokemon" && card.energy_type && (
-            <Badge variant="secondary" className={cn("text-[10px]", colorClass && `${colorClass} text-white`)}>
+            <Badge variant="secondary" className={cn("text-[10px]", energyColors[card.energy_type] && `${energyColors[card.energy_type]} text-white`)}>
               {card.energy_type}
             </Badge>
           )}
           {game === "mtg" && card.color_identity && card.color_identity.length > 0 && (
             <div className="flex gap-0.5">
               {card.color_identity.map((c) => (
-                <span key={c} className={cn("inline-block h-4 w-4 rounded-full text-[8px] flex items-center justify-center font-bold", mtgColorMap[c] || "bg-muted")}>
-                  {c}
-                </span>
+                <span key={c} className={cn("inline-flex h-4 w-4 items-center justify-center rounded-full text-[8px] font-bold", mtgColorMap[c] || "bg-muted")}>{c}</span>
               ))}
             </div>
           )}
           {game === "mtg" && (!card.color_identity || card.color_identity.length === 0) && (
             <Badge variant="secondary" className="text-[10px]">Colorless</Badge>
           )}
+          {game === "yugioh" && card.attribute && (
+            <Badge variant="secondary" className={cn("text-[10px]", ygoAttrColors[card.attribute] || "")}>
+              {card.attribute}
+            </Badge>
+          )}
           <div className="flex items-center gap-1">
-            <button
-              onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity - 1 })}
-              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
+            <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity - 1 })}
+              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
               <Minus className="h-3 w-3" />
             </button>
             <span className="min-w-[1rem] text-center text-xs font-medium">{card.quantity}</span>
-            <button
-              onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity + 1 })}
-              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
+            <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity + 1 })}
+              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
               <Plus className="h-3 w-3" />
             </button>
           </div>

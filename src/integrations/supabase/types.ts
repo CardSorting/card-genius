@@ -16,18 +16,23 @@ export type Database = {
     Tables: {
       collections: {
         Row: {
+          atk: number | null
+          attribute: string | null
           card_id: string
           card_image_url: string | null
           card_name: string
           card_number: string | null
+          card_race: string | null
           card_set: string | null
           card_type: string | null
           cmc: number | null
           color_identity: string[] | null
           created_at: string
+          def: number | null
           energy_type: string | null
           game: string
           id: string
+          level: number | null
           mana_cost: string | null
           oracle_text: string | null
           quantity: number
@@ -36,18 +41,23 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          atk?: number | null
+          attribute?: string | null
           card_id: string
           card_image_url?: string | null
           card_name: string
           card_number?: string | null
+          card_race?: string | null
           card_set?: string | null
           card_type?: string | null
           cmc?: number | null
           color_identity?: string[] | null
           created_at?: string
+          def?: number | null
           energy_type?: string | null
           game?: string
           id?: string
+          level?: number | null
           mana_cost?: string | null
           oracle_text?: string | null
           quantity?: number
@@ -56,18 +66,23 @@ export type Database = {
           user_id: string
         }
         Update: {
+          atk?: number | null
+          attribute?: string | null
           card_id?: string
           card_image_url?: string | null
           card_name?: string
           card_number?: string | null
+          card_race?: string | null
           card_set?: string | null
           card_type?: string | null
           cmc?: number | null
           color_identity?: string[] | null
           created_at?: string
+          def?: number | null
           energy_type?: string | null
           game?: string
           id?: string
+          level?: number | null
           mana_cost?: string | null
           oracle_text?: string | null
           quantity?: number
@@ -79,41 +94,56 @@ export type Database = {
       }
       deck_cards: {
         Row: {
+          atk: number | null
+          attribute: string | null
           card_id: string
           card_image_url: string | null
           card_name: string
+          card_race: string | null
           card_type: string | null
           color_identity: string[] | null
           created_at: string
           deck_id: string
+          def: number | null
           game: string
           id: string
+          level: number | null
           mana_cost: string | null
           quantity: number
         }
         Insert: {
+          atk?: number | null
+          attribute?: string | null
           card_id: string
           card_image_url?: string | null
           card_name: string
+          card_race?: string | null
           card_type?: string | null
           color_identity?: string[] | null
           created_at?: string
           deck_id: string
+          def?: number | null
           game?: string
           id?: string
+          level?: number | null
           mana_cost?: string | null
           quantity?: number
         }
         Update: {
+          atk?: number | null
+          attribute?: string | null
           card_id?: string
           card_image_url?: string | null
           card_name?: string
+          card_race?: string | null
           card_type?: string | null
           color_identity?: string[] | null
           created_at?: string
           deck_id?: string
+          def?: number | null
           game?: string
           id?: string
+          level?: number | null
           mana_cost?: string | null
           quantity?: number
         }

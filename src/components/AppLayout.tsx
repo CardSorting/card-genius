@@ -23,7 +23,7 @@ const AppLayout = () => {
     navigate("/auth");
   };
 
-  const appName = game === "pokemon" ? "⚡ PokéDex" : "🔮 SpellBook";
+  const appName = game === "pokemon" ? "⚡ PokéDex" : game === "mtg" ? "🔮 SpellBook" : "🌀 DuelVault";
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
