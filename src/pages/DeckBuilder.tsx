@@ -1,20 +1,36 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCollection } from "@/hooks/useCollection";
+import { useGameContext } from "@/hooks/useGameContext";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Flame, Droplets, Zap, Leaf, Brain, Circle } from "lucide-react";
+import { Loader2, Flame, Droplets, Zap, Leaf, Brain, Circle, Sword, Shield, Scale, Sparkles, Mountain } from "lucide-react";
 
-const archetypes = [
+const pokemonArchetypes = [
   { id: "fire-aggro", name: "Fire Aggro", desc: "Fast damage with Fire-type attackers", icon: Flame, color: "text-energy-fire" },
   { id: "water-control", name: "Water Control", desc: "Defensive Water-type strategy", icon: Droplets, color: "text-energy-water" },
   { id: "electric-rush", name: "Electric Rush", desc: "Speed-based Electric-type deck", icon: Zap, color: "text-energy-electric" },
   { id: "grass-stall", name: "Grass Stall", desc: "Healing and tanking with Grass types", icon: Leaf, color: "text-energy-grass" },
   { id: "psychic-combo", name: "Psychic Combo", desc: "Ability-based Psychic-type synergy", icon: Brain, color: "text-energy-psychic" },
   { id: "colorless-balanced", name: "Colorless Balanced", desc: "Flexible multi-type build", icon: Circle, color: "text-energy-colorless" },
+];
+
+const mtgArchetypes = [
+  { id: "aggro", name: "Aggro", desc: "Low-curve creatures, burn spells, fast wins", icon: Sword, color: "text-red-500" },
+  { id: "control", name: "Control", desc: "Counterspells, board wipes, card advantage", icon: Shield, color: "text-blue-500" },
+  { id: "midrange", name: "Midrange", desc: "Value creatures, removal, flexible curve", icon: Scale, color: "text-green-500" },
+  { id: "combo", name: "Combo", desc: "Specific card synergies, tutors, win conditions", icon: Sparkles, color: "text-purple-500" },
+  { id: "ramp", name: "Ramp", desc: "Mana acceleration into big threats", icon: Mountain, color: "text-emerald-500" },
+];
+
+const mtgFormats = [
+  { id: "standard", label: "Standard (60 cards)" },
+  { id: "modern", label: "Modern (60 cards)" },
+  { id: "commander", label: "Commander (100 cards)" },
 ];
 
 type DeckResult = {
@@ -27,16 +43,21 @@ type DeckResult = {
 
 const DeckBuilder = () => {
   const { data: collection } = useCollection();
+  const { game } = useGameContext();
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [building, setBuilding] = useState(false);
   const [result, setResult] = useState<DeckResult | null>(null);
   const [selectedArchetype, setSelectedArchetype] = useState<string | null>(null);
+  const [mtgFormat, setMtgFormat] = useState("standard");
+
+  const archetypes = game === "pokemon" ? pokemonArchetypes : mtgArchetypes;
+  const targetSize = game === "mtg" && mtgFormat === "commander" ? 100 : 60;
 
   const buildDeck = async (archetypeId: string) => {
     if (!collection || collection.length === 0) {
-      toast({ title: "Empty collection", description: "Scan some cards first!", variant: "destructive" });
+      toast({ title: "Empty collection", description: "Add some cards first!", variant: "destructive" });
       return;
     }
     setSelectedArchetype(archetypeId);
@@ -46,6 +67,8 @@ const DeckBuilder = () => {
       const { data, error } = await supabase.functions.invoke("build-deck", {
         body: {
           archetype: archetypeId,
+          game,
+          format: game === "mtg" ? mtgFormat : undefined,
           collection: collection.map((c) => ({
             card_id: c.card_id,
             card_name: c.card_name,
@@ -53,6 +76,13 @@ const DeckBuilder = () => {
             card_type: c.card_type,
             energy_type: c.energy_type,
             quantity: c.quantity,
+            ...(game === "mtg" ? {
+              mana_cost: c.mana_cost,
+              color_identity: c.color_identity,
+              cmc: c.cmc,
+              rarity: c.rarity,
+              oracle_text: c.oracle_text,
+            } : {}),
           })),
         },
       });
@@ -70,7 +100,14 @@ const DeckBuilder = () => {
     try {
       const { data: deck, error: deckError } = await supabase
         .from("decks")
-        .insert({ user_id: user.id, name: result.name, archetype: result.archetype, strategy_notes: result.strategy_notes })
+        .insert({
+          user_id: user.id,
+          name: result.name,
+          archetype: result.archetype,
+          strategy_notes: result.strategy_notes,
+          game,
+          format: game === "mtg" ? mtgFormat : null,
+        })
         .select()
         .single();
       if (deckError) throw deckError;
@@ -82,6 +119,7 @@ const DeckBuilder = () => {
         card_image_url: c.card_image_url,
         card_type: c.card_type,
         quantity: c.quantity,
+        game,
       }));
       const { error: cardsError } = await supabase.from("deck_cards").insert(deckCards);
       if (cardsError) throw cardsError;
@@ -96,27 +134,44 @@ const DeckBuilder = () => {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">Deck Builder</h1>
-      <p className="text-sm text-muted-foreground">Choose an archetype. AI will compose a legal 60-card deck from your collection.</p>
+      <p className="text-sm text-muted-foreground">
+        Choose an archetype. AI will compose a legal {targetSize}-card deck from your collection.
+      </p>
 
       {!result && !building && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {archetypes.map((a) => (
-            <Card
-              key={a.id}
-              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-sm"
-              onClick={() => buildDeck(a.id)}
-            >
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <a.icon className={`h-5 w-5 ${a.color}`} />
-                  {a.name}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription>{a.desc}</CardDescription>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="space-y-4">
+          {game === "mtg" && (
+            <Select value={mtgFormat} onValueChange={setMtgFormat}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {mtgFormats.map((f) => (
+                  <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {archetypes.map((a) => (
+              <Card
+                key={a.id}
+                className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-sm"
+                onClick={() => buildDeck(a.id)}
+              >
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <a.icon className={`h-5 w-5 ${a.color}`} />
+                    {a.name}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription>{a.desc}</CardDescription>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       )}
 
@@ -132,7 +187,7 @@ const DeckBuilder = () => {
           <Card>
             <CardHeader>
               <CardTitle>{result.name}</CardTitle>
-              <CardDescription>{result.archetype} · {result.total_cards}/60 cards</CardDescription>
+              <CardDescription>{result.archetype} · {result.total_cards}/{targetSize} cards</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {result.strategy_notes && (
@@ -151,9 +206,9 @@ const DeckBuilder = () => {
                   </div>
                 ))}
               </div>
-              {result.total_cards < 60 && (
+              {result.total_cards < targetSize && (
                 <p className="text-xs text-destructive">
-                  {60 - result.total_cards} empty slots — your collection lacks enough cards for a full deck.
+                  {targetSize - result.total_cards} empty slots — your collection lacks enough cards for a full deck.
                 </p>
               )}
             </CardContent>

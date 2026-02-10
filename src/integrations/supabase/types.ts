@@ -22,10 +22,16 @@ export type Database = {
           card_number: string | null
           card_set: string | null
           card_type: string | null
+          cmc: number | null
+          color_identity: string[] | null
           created_at: string
           energy_type: string | null
+          game: string
           id: string
+          mana_cost: string | null
+          oracle_text: string | null
           quantity: number
+          rarity: string | null
           updated_at: string
           user_id: string
         }
@@ -36,10 +42,16 @@ export type Database = {
           card_number?: string | null
           card_set?: string | null
           card_type?: string | null
+          cmc?: number | null
+          color_identity?: string[] | null
           created_at?: string
           energy_type?: string | null
+          game?: string
           id?: string
+          mana_cost?: string | null
+          oracle_text?: string | null
           quantity?: number
+          rarity?: string | null
           updated_at?: string
           user_id: string
         }
@@ -50,10 +62,16 @@ export type Database = {
           card_number?: string | null
           card_set?: string | null
           card_type?: string | null
+          cmc?: number | null
+          color_identity?: string[] | null
           created_at?: string
           energy_type?: string | null
+          game?: string
           id?: string
+          mana_cost?: string | null
+          oracle_text?: string | null
           quantity?: number
+          rarity?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -65,9 +83,12 @@ export type Database = {
           card_image_url: string | null
           card_name: string
           card_type: string | null
+          color_identity: string[] | null
           created_at: string
           deck_id: string
+          game: string
           id: string
+          mana_cost: string | null
           quantity: number
         }
         Insert: {
@@ -75,9 +96,12 @@ export type Database = {
           card_image_url?: string | null
           card_name: string
           card_type?: string | null
+          color_identity?: string[] | null
           created_at?: string
           deck_id: string
+          game?: string
           id?: string
+          mana_cost?: string | null
           quantity?: number
         }
         Update: {
@@ -85,9 +109,12 @@ export type Database = {
           card_image_url?: string | null
           card_name?: string
           card_type?: string | null
+          color_identity?: string[] | null
           created_at?: string
           deck_id?: string
+          game?: string
           id?: string
+          mana_cost?: string | null
           quantity?: number
         }
         Relationships: [
@@ -104,6 +131,8 @@ export type Database = {
         Row: {
           archetype: string
           created_at: string
+          format: string | null
+          game: string
           id: string
           name: string
           strategy_notes: string | null
@@ -112,6 +141,8 @@ export type Database = {
         Insert: {
           archetype: string
           created_at?: string
+          format?: string | null
+          game?: string
           id?: string
           name: string
           strategy_notes?: string | null
@@ -120,6 +151,8 @@ export type Database = {
         Update: {
           archetype?: string
           created_at?: string
+          format?: string | null
+          game?: string
           id?: string
           name?: string
           strategy_notes?: string | null

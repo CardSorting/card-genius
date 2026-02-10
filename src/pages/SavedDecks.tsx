@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useGameContext } from "@/hooks/useGameContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,19 +24,22 @@ type Deck = {
   archetype: string;
   strategy_notes: string | null;
   created_at: string;
+  format: string | null;
 };
 
 const SavedDecks = () => {
   const { user } = useAuth();
+  const { game } = useGameContext();
   const { toast } = useToast();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const { data: decks, isLoading, refetch } = useQuery({
-    queryKey: ["decks", user?.id],
+    queryKey: ["decks", user?.id, game],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("decks")
         .select("*")
+        .eq("game", game)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Deck[];
@@ -58,7 +62,7 @@ const SavedDecks = () => {
   });
 
   const exportDeck = (deck: Deck, cards: DeckCard[]) => {
-    const lines = [`${deck.name} (${deck.archetype})`, ""];
+    const lines = [`${deck.name} (${deck.archetype}${deck.format ? ` · ${deck.format}` : ""})`, ""];
     if (deck.strategy_notes) lines.push(deck.strategy_notes, "");
     cards.forEach((c) => lines.push(`${c.quantity}x ${c.card_name}`));
     navigator.clipboard.writeText(lines.join("\n"));
@@ -104,6 +108,7 @@ const SavedDecks = () => {
                       <CardTitle className="text-base">{deck.name}</CardTitle>
                       <CardDescription className="flex items-center gap-2">
                         <Badge variant="secondary" className="text-[10px]">{deck.archetype}</Badge>
+                        {deck.format && <Badge variant="outline" className="text-[10px]">{deck.format}</Badge>}
                         {format(new Date(deck.created_at), "MMM d, yyyy")}
                       </CardDescription>
                     </div>
@@ -126,19 +131,10 @@ const SavedDecks = () => {
                       </div>
                     )}
                     <div className="flex gap-2 pt-2">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => deckCards && exportDeck(deck, deckCards)}
-                      >
+                      <Button size="sm" variant="secondary" onClick={() => deckCards && exportDeck(deck, deckCards)}>
                         <Copy className="mr-1 h-3 w-3" /> Export
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => deleteDeck(deck.id)}
-                      >
+                      <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => deleteDeck(deck.id)}>
                         <Trash2 className="mr-1 h-3 w-3" /> Delete
                       </Button>
                     </div>

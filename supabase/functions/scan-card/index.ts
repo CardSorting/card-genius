@@ -9,18 +9,37 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { image } = await req.json();
+    const { image, game = "pokemon" } = await req.json();
     if (!image) {
       return new Response(JSON.stringify({ error: "No image provided" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    // Step 1: Use AI vision to identify the card
+    const systemPrompt = game === "mtg"
+      ? `You are a Magic: The Gathering card identifier. Given an image of an MTG card, extract:
+- Card name (exactly as printed)
+- Set name
+- Collector number
+- Card type (Creature, Instant, Sorcery, Enchantment, Artifact, Planeswalker, Land)
+- Mana cost (e.g. "{2}{W}{U}")
+- Color identity (array of W, U, B, R, G)
+
+Respond with ONLY valid JSON: {"name": "...", "set": "...", "number": "...", "type": "...", "mana_cost": "...", "color_identity": ["W"], "confidence": 0.0-1.0}
+If you can identify multiple possible cards, return an array of objects.`
+      : `You are a Pokémon TCG card identifier. Given an image of a Pokémon card, extract:
+- Card name (exactly as printed)
+- Set name
+- Card number (e.g. "25/102")
+- Card type (Pokémon, Trainer, or Energy)
+- Energy type (Fire, Water, Grass, Lightning, Psychic, Fighting, Darkness, Metal, Fairy, Dragon, Colorless)
+
+Respond with ONLY valid JSON: {"name": "...", "set": "...", "number": "...", "type": "...", "energy_type": "...", "confidence": 0.0-1.0}
+If you can identify multiple possible cards, return an array of objects.`;
+
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -30,22 +49,11 @@ serve(async (req) => {
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
         messages: [
-          {
-            role: "system",
-            content: `You are a Pokémon TCG card identifier. Given an image of a Pokémon card, extract:
-- Card name (exactly as printed)
-- Set name
-- Card number (e.g. "25/102")
-- Card type (Pokémon, Trainer, or Energy)
-- Energy type (Fire, Water, Grass, Lightning, Psychic, Fighting, Darkness, Metal, Fairy, Dragon, Colorless)
-
-Respond with ONLY valid JSON: {"name": "...", "set": "...", "number": "...", "type": "...", "energy_type": "...", "confidence": 0.0-1.0}
-If you can identify multiple possible cards, return an array of objects.`,
-          },
+          { role: "system", content: systemPrompt },
           {
             role: "user",
             content: [
-              { type: "text", text: "Identify this Pokémon TCG card:" },
+              { type: "text", text: `Identify this ${game === "mtg" ? "Magic: The Gathering" : "Pokémon TCG"} card:` },
               { type: "image_url", image_url: { url: image } },
             ],
           },
@@ -70,7 +78,6 @@ If you can identify multiple possible cards, return an array of objects.`,
     const aiData = await aiResponse.json();
     const content = aiData.choices?.[0]?.message?.content || "";
 
-    // Parse the AI response
     let identifications: any[];
     try {
       const cleaned = content.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
@@ -82,34 +89,64 @@ If you can identify multiple possible cards, return an array of objects.`,
       });
     }
 
-    // Step 2: Look up each identification against Pokémon TCG API
     const candidates = [];
-    for (const id of identifications.slice(0, 3)) {
-      try {
-        const searchName = encodeURIComponent(id.name);
-        const tcgResponse = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:"${searchName}"&pageSize=1`);
-        if (tcgResponse.ok) {
-          const tcgData = await tcgResponse.json();
-          const card = tcgData.data?.[0];
-          if (card) {
+
+    if (game === "mtg") {
+      // Use Scryfall for MTG
+      for (const id of identifications.slice(0, 3)) {
+        try {
+          const searchName = encodeURIComponent(id.name);
+          const scryfallRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${searchName}`);
+          if (scryfallRes.ok) {
+            const card = await scryfallRes.json();
+            const imageUrl = card.image_uris?.small || card.card_faces?.[0]?.image_uris?.small || "";
             candidates.push({
               card_id: card.id,
               card_name: card.name,
-              card_image_url: card.images?.small || "",
-              card_set: card.set?.name || id.set || "",
-              card_number: card.number || id.number || "",
-              card_type: card.supertype || id.type || "",
-              energy_type: card.types?.[0] || id.energy_type || "Colorless",
+              card_image_url: imageUrl,
+              card_set: card.set_name || id.set || "",
+              card_number: card.collector_number || id.number || "",
+              card_type: card.type_line?.split("—")[0]?.trim() || id.type || "",
+              energy_type: "",
+              mana_cost: card.mana_cost || id.mana_cost || "",
+              color_identity: card.color_identity || id.color_identity || [],
+              cmc: card.cmc || 0,
+              rarity: card.rarity || "",
+              oracle_text: card.oracle_text || "",
               confidence: id.confidence || 0.5,
             });
           }
-        }
-      } catch {
-        // Skip failed lookups
+          // Scryfall rate limit: 50ms between requests
+          await new Promise(r => setTimeout(r, 100));
+        } catch { /* skip */ }
+      }
+    } else {
+      // Pokémon TCG API
+      for (const id of identifications.slice(0, 3)) {
+        try {
+          const searchName = encodeURIComponent(id.name);
+          const tcgResponse = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:"${searchName}"&pageSize=1`);
+          if (tcgResponse.ok) {
+            const tcgData = await tcgResponse.json();
+            const card = tcgData.data?.[0];
+            if (card) {
+              candidates.push({
+                card_id: card.id,
+                card_name: card.name,
+                card_image_url: card.images?.small || "",
+                card_set: card.set?.name || id.set || "",
+                card_number: card.number || id.number || "",
+                card_type: card.supertype || id.type || "",
+                energy_type: card.types?.[0] || id.energy_type || "Colorless",
+                confidence: id.confidence || 0.5,
+              });
+            }
+          }
+        } catch { /* skip */ }
       }
     }
 
-    // If no API match, use AI data directly
+    // Fallback if no API match
     if (candidates.length === 0 && identifications.length > 0) {
       const id = identifications[0];
       candidates.push({
@@ -118,8 +155,13 @@ If you can identify multiple possible cards, return an array of objects.`,
         card_image_url: "",
         card_set: id.set || "",
         card_number: id.number || "",
-        card_type: id.type || "Pokémon",
+        card_type: id.type || (game === "mtg" ? "Creature" : "Pokémon"),
         energy_type: id.energy_type || "Colorless",
+        mana_cost: id.mana_cost || "",
+        color_identity: id.color_identity || [],
+        cmc: 0,
+        rarity: "",
+        oracle_text: "",
         confidence: (id.confidence || 0.5) * 0.7,
       });
     }

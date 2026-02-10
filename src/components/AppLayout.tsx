@@ -1,5 +1,7 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useGameContext } from "@/hooks/useGameContext";
+import GameSwitcher from "@/components/GameSwitcher";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, ScanLine, Layers, Archive, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -13,6 +15,7 @@ const navItems = [
 
 const AppLayout = () => {
   const { signOut } = useAuth();
+  const { game } = useGameContext();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
@@ -20,14 +23,19 @@ const AppLayout = () => {
     navigate("/auth");
   };
 
+  const appName = game === "pokemon" ? "⚡ PokéDex" : "🔮 SpellBook";
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-40 border-b bg-card/80 backdrop-blur-sm">
         <div className="container flex h-14 items-center justify-between">
-          <span className="text-lg font-bold tracking-tight">⚡ PokéDex</span>
-          <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign out">
-            <LogOut className="h-4 w-4" />
-          </Button>
+          <span className="text-lg font-bold tracking-tight">{appName}</span>
+          <div className="flex items-center gap-2">
+            <GameSwitcher />
+            <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign out">
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </header>
 
