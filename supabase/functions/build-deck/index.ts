@@ -6,176 +6,206 @@ const corsHeaders = {
 };
 
 // ─── GAME-SPECIFIC META KNOWLEDGE ───
-// Deep competitive knowledge baked directly into prompts so AI produces tournament-caliber decks
 
 const YGO_META_KNOWLEDGE = `
-MODERN YU-GI-OH! META AWARENESS:
-You have encyclopedic knowledge of Yu-Gi-Oh! spanning all eras. Apply it:
+MODERN YU-GI-OH! EXPERT KNOWLEDGE (All Eras — Classic to Master Duel):
 
-ARCHETYPE RECOGNITION — Identify cards belonging to the same archetype family:
-- Named archetypes (e.g., "Blue-Eyes", "Dark Magician", "Branded", "Tearlaments", "Kashtira", "Labrynth")
-- Attribute/Type tribes (DARK Warrior, LIGHT Fairy, WATER Aqua)
-- Mechanic-based themes (Synchro climbers, Xyz rank ladders, Link climbing, Pendulum scales, Fusion spam)
-- Legacy support (Retrain cards that name classic monsters)
+ARCHETYPE MASTERY — Go beyond surface-level grouping:
+- Named archetypes: Identify ALL cards in a family (e.g., "Branded" includes Branded Fusion, Branded Opening, Albaz, Lubellion, Mirrorjade, Bystials)
+- Cross-archetype engines: Recognize when 2 small engines combine (Branded+Despia, Dogmatika+Invoked, Kashtira+Pressured Planet, Adventurer Token+anything)
+- Attribute/Type tribes: DARK Machine (Orcust), LIGHT Fairy (Herald), FIRE Warrior (Infernoble), WATER Aqua (Marincess)
+- Mechanic specialists: Synchro climbers (Stardust/Baronne), Xyz rank ladders (Zeus lines), Link climbing (Accesscode paths), Pendulum scales, Fusion spam (Shaddoll/Branded)
+- Legacy retrain patterns: Cards that name classic monsters as material/support
 
-CREATIVE DECK CONCEPTS TO CONSIDER:
-- Turbo: Focus on one boss monster, max search/summon consistency to reach it turn 1
-- Toolbox: Varied Extra Deck accessed via generic materials — adapt to any board
-- Going-First vs Going-Second: Optimize for setting up interruptions OR breaking boards
-- Hybrid Engines: Combine 2 small archetype engines (e.g., Branded + Despia, Dogmatika + Invoked)
-- Anti-Meta: Use floodgates and simple beaters to counter complex combo decks
-- Graveyard Toolbox: Treat GY as second hand — prioritize dump + revive effects
-- Rank-Up / Link Climbing: Build ladders from small monsters to powerful Extra Deck bosses
-- Chain Burn / Mystic Mine Stall: Alternate win conditions via effect damage or deckout
-- Pendulum OTK: Use scales to mass-summon and overwhelm in one turn
-- Ritual Toolbox: Impcantation or Drytron engines to enable any Ritual monster
+ADVANCED DECK CONCEPTS:
+- Turbo: Hyper-consistent path to one boss monster turn 1. Every non-starter is a brick—minimize them.
+- Toolbox: Diverse Extra Deck accessed via generic materials. Strength is adaptability—read the opponent and pick the right tool.
+- Going-First Boards: Set up 2-3 interruptions (negates/omni-negates/floodgates). Prioritize cards like Baronne, Apollousa, I:P Masquerena → Avramax.
+- Going-Second Breakers: Load up on board-breakers (Dark Ruler No More, Forbidden Droplet, Lightning Storm, Evenly Matched, Kaijus). 
+- Hybrid Engines: Layer a compact engine (5-8 cards) on top of a main archetype. The engine should be self-contained with minimal garnets.
+- Anti-Meta / Stun: Simple beaters + floodgates (Skill Drain, Rivalry, Gozen Match, There Can Be Only One). Exploits format over-reliance on Special Summons.
+- Graveyard Toolbox: GY = second hand. Prioritize mill/dump effects + revival (Fairy Tail - Snow, Eldlich, Danger! engine).
+- Rank-Up / Link Climbing: Small monsters → generic Xyz/Links → boss monsters. Map the entire "ladder" before building.
+- Pendulum OTK: Set scales → mass Pendulum Summon → push for game. Needs scale diversity + recovery.
+- Ritual Toolbox: Impcantation or Drytron shells to enable any Ritual monster regardless of its native support.
+- Chain Burn / Stall: Alternate win conditions. Only suggest if collection has the critical mass of burn/stall cards.
+- Exodia: Only if all 5 pieces + enough draw power exist. Be honest if it's not viable.
 
-CARD EVALUATION PRIORITIES:
-1. 1-card starters (cards that begin combos alone) — PREMIUM
-2. Searchers (add from deck to hand) — ESSENTIAL for consistency
-3. Extenders (special summon from hand/GY/banish) — enables longer combos
-4. Hand traps (Ash Blossom, Effect Veiler, Maxx "C", Nibiru, Ghost Ogre) — disruption from hand
-5. Non-targeting non-destroying removal (Kaijus, Lava Golem, Sphere Mode) — beats protection
-6. Quick-play spells and counter traps — chain-link advantage
-7. Continuous spells/traps that generate value each turn — grind game
-8. Recovery cards (Monster Reborn, Call of the Haunted types) — extend games
+CARD EVALUATION — TIER LIST:
+S-TIER: 1-card starters, omni-negates, non-targeting non-destroying removal
+A-TIER: Searchers, extenders that SS from hand, hand traps (Ash Blossom, Maxx "C", Nibiru, Effect Veiler, Ghost Ogre, Infinite Impermanence, Droll & Lock Bird, D.D. Crow)
+B-TIER: Removal spells (Raigeki, Dark Hole, Lightning Storm), recursion (Monster Reborn), continuous advantage engines
+C-TIER: Situational tech cards, side deck material, narrow answers
 
-RATIO SCIENCE:
-- Main deck starters: 6-10 (you need to see one in opening hand)
-- Hand traps/disruption: 6-12 (more = safer going second)
-- Board breakers (going second): 3-6 (Lightning Storm, Dark Ruler, Raigeki)
-- Extenders: 4-8
-- Garnets (cards you never want to draw but need in deck): minimize to 0-2
-- Bricks: identify cards that are dead in hand and CUT them`;
+RATIO SCIENCE (40-card target):
+- Starters: 8-12 (you MUST see one in opening 5)
+- Extenders: 4-8 (enable longer combos after starter resolves)
+- Hand traps: 6-12 going-second, 3-6 going-first
+- Board breakers: 3-6 going-second builds
+- Garnets (cards needed in deck but dead in hand): ABSOLUTE MAX 2, ideally 0
+- Normal summon reliance: At most 2-3 cards should require your normal summon
+- Extra Deck: 15 cards. Plan your combos and include 2-3 flex slots for matchup-dependent tools.
+
+SEQUENCING AWARENESS:
+- Map out your ideal Turn 1 combo: Starter → Step 2 → Step 3 → End board
+- Count the number of cards needed: 1-card combos > 2-card combos >> 3-card combos
+- Identify choke points (where a single negate kills the combo) and plan around them
+- Have at least 1 play that functions through Ash Blossom`;
 
 const MTG_META_KNOWLEDGE = `
-MODERN MAGIC: THE GATHERING META AWARENESS:
-You have deep knowledge of MTG across all formats. Apply it:
+MODERN MAGIC: THE GATHERING EXPERT KNOWLEDGE (All Formats):
 
-ARCHETYPE DISCOVERY — Look beyond labels for emergent strategies:
-- Aristocrats: Sacrifice synergy (Blood Artist, Zulaport Cutthroat + sac outlets + tokens)
-- Spellslinger: Instants/sorceries matter (Guttersnipe, Young Pyromancer, Archmage Emeritus)
-- +1/+1 Counters: Proliferate, Hardened Scales, modular creatures
-- Enchantress: Enchantment density + draw triggers (Sythis, Enchantress's Presence)
-- Voltron: One creature + auras/equipment to kill in commander damage
-- Reanimator: Dump big creatures, reanimate cheaply (Animate Dead, Reanimate)
-- Landfall: Land ETB triggers (Omnath, Lotus Cobra, Scute Swarm)
-- Wheels: Forced discard + draw (Windfall, Notion Thief, Smothering Tithe combo)
-- Storm: Chain cheap spells + storm copies (Grapeshot, Tendrils of Agony)
-- Stax: Tax/denial effects (Thalia, Drannith Magistrate, Rule of Law)
-- Superfriends: Planeswalker density + proliferate
-- Infect: Poison counter kills in 10, not 20 — explosive with pump spells
-- Dredge: Self-mill engine using dredge mechanic
-- Blink/Flicker: ETB abuse with Restoration Angel, Ephemerate, Thassa
-- Cascade: Free spells off cascade triggers
-- Tribal Lords: Shared creature type with anthem/buff lords
+ARCHETYPE MASTERY — Deep pattern recognition:
+- Aristocrats: Sacrifice loops (Blood Artist/Zulaport + sac outlet + token generators). Win by draining, not attacking.
+- Spellslinger/Prowess: Instants+sorceries matter. Young Pyromancer, Monastery Swiftspear, Archmage Emeritus, Storm-Kiln Artist.
+- +1/+1 Counters: Hardened Scales, Ozolith, Walking Ballista, proliferate package.
+- Enchantress: Enchantment density triggers (Sythis, Enchantress's Presence, Sphere of Safety, Ethereal Armor).
+- Voltron: 1 creature + auras/equipment for commander damage kill. Needs hexproof/protection suite.
+- Reanimator: Entomb/Buried Alive → Animate Dead/Reanimate/Persist. Cheat huge creatures into play T1-3.
+- Landfall: Land ETB value (Omnath, Lotus Cobra, Scute Swarm, Avenger of Zendikar). Fetchlands = double triggers.
+- Wheels: Mass draw+discard (Windfall, Wheel of Fortune) + Notion Thief/Smothering Tithe/Narset for asymmetric advantage.
+- Storm: Ritual spells + cost reducers → big storm count → Grapeshot/Tendrils. Requires critical mass of cheap spells.
+- Stax: Tax effects (Thalia, Sphere of Resistance), denial (Rule of Law, Drannith Magistrate), resource asymmetry (Smokestack, Winter Orb).
+- Superfriends: Planeswalker density + proliferate + board protection (The Chain Veil, Oath of Teferi).
+- Infect: 10 poison = lethal. Explosive pump spell kills. Glass cannon—protect the creature.
+- Dredge: Self-mill engine, zero mana plays from graveyard. Creeping Chill, Narcomoeba, Prized Amalgam.
+- Blink/Flicker: ETB abuse (Restoration Angel, Ephemerate, Thassa, Panharmonicon). Value on value on value.
+- Cascade: Free spells. Shardless Agent, Bloodbraid Elf, Crashing Footfalls, Living End.
+- Tribal: Shared type + lord effects + type-specific support. Look for critical mass (12+ creatures of same type).
+- Treasure/Artifact Tokens: Smothering Tithe, Dockside Extortionist, Revel in Riches, Treasure synergies.
+- Graveyard Matters: Flashback, escape, embalm, eternalize, delve. GY as resource, not waste.
+- Energy/Counters: Aetherworks Marvel, alternate resource systems.
+- Saga Package: Binding the Old Gods, Urza's Saga—powerful chapter-based value.
 
-MANA BASE SCIENCE:
-- 1 color: 20-22 lands (aggro), 24-26 (control)
-- 2 colors: 22-24 lands, need 8+ dual sources per color
-- 3 colors: 24-26 lands, prioritize triomes, shocks, fetches
-- 4-5 colors: 26+ lands, heavy fixing, consider green ramp
-- Commander: 36-38 lands + 8-10 ramp sources for consistency
-- Utility lands: Include 2-4 (cycling, creature lands, card draw)
-- RULE: If your curve tops at 4+ CMC, you need 24+ lands minimum
+MANA BASE ENGINEERING:
+- Mono: 20-22 lands (aggro 18-20, control 24-26)
+- 2-color: 22-24 lands, minimum 14 sources of primary color, 12 secondary. Dual lands are premium.
+- 3-color: 24-26 lands, triomes essential, pathway/shock/check land priority. Minimize tap-lands.
+- 4-5 color: 26+ lands, Chromatic Lantern effects, green fixing, 5c lands (City of Brass, Mana Confluence).
+- Commander: 36-38 lands + 8-12 ramp (Sol Ring, Signets, Talismans, Cultivate, Kodama's Reach). Total mana sources ≈ 47-50.
+- Utility lands: 2-5 (creature lands, cycling deserts, Castle cycle, Blast Zone, Field of the Dead).
+- MDFC lands: Count these as 0.5 lands when calculating base.
+- Fetchlands: Count as fixing AND landfall triggers AND deck thinning.
 
-CURVE DISTRIBUTION (60-card):
-- Aggro: 12+ at 1CMC, 10+ at 2CMC, 6 at 3CMC, 2-4 at 4+
-- Midrange: 4-6 at 1, 8-10 at 2, 8-10 at 3, 6-8 at 4-5, 2-4 at 6+
-- Control: 4-6 at 1-2 (interaction), 6-8 at 3-4 (answers), 4-6 at 5+ (finishers)
+CURVE ARCHITECTURE (60-card):
+- Aggro: Peak at 1-2 CMC. 16+ creatures at 1-2, top end at 3-4. Ideally curving 1→2→3 every game.
+- Midrange: Smooth 2-3-4 curve. 8-12 at 2CMC, 8-10 at 3, 6-8 at 4, 2-4 bombs at 5-6.
+- Control: Front-load interaction (1-2 CMC removal/counters), finishers at 5+. Draw spells at 2-3.
+- Combo: Tutors+draw at 1-3 CMC, combo pieces wherever they fall. Speed > curve smoothness.
 
-CARD EVALUATION:
-1. Card advantage engines — cards that draw more cards or generate 2-for-1s
-2. Efficient removal — 1-2 mana answers to 3-5 mana threats
-3. Modal/flexible cards — cards with choices are premium (Charms, MDFCs)
-4. Threats that protect themselves — hexproof, indestructible, ward
-5. Mana sinks — things to do with excess mana in late game
-6. Graveyard interaction — flashback, escape, eternalize add resilience
-7. Instant-speed plays — holding up mana for interaction or flash threats`;
+CARD EVALUATION — PRIORITIES:
+1. Card advantage engines (draw more cards, 2-for-1s, recurring value)
+2. Efficient removal (1-2 mana answers to 4+ mana threats, unconditional > conditional)
+3. Modal/flexible cards (Charms, Commands, MDFCs—options = power)
+4. Self-protecting threats (hexproof, ward, indestructible, flash, ETB value if removed)
+5. Mana sinks (activated abilities, X spells—never flood out)
+6. Interaction suite: At least 8-12 pieces of interaction (removal, counters, discard)
+7. Win conditions: Every deck needs a clear "how do I win?" Answer it in 1 sentence.
+
+SYNERGY SCORING:
+- A card that works with 5+ other cards in the deck = auto-include
+- A card that only works with 1-2 cards = probably cut
+- Redundancy is key: if your strategy needs effect X, run 4-8 cards that do X`;
 
 const POKEMON_META_KNOWLEDGE = `
-MODERN POKÉMON TCG META AWARENESS:
-You have deep knowledge of Pokémon TCG competitive play. Apply it:
+MODERN POKÉMON TCG EXPERT KNOWLEDGE (All Eras):
 
-ARCHETYPE DISCOVERY — Look for these patterns in collections:
-- Single-Prize Aggro: Non-V/ex attackers that trade favorably (Lost Box, Lunatone/Solrock)
-- Big Basics: V/VMAX/ex attackers that hit hard without evolution
-- Stage 2 Control: Fully evolved Pokémon with powerful Abilities + healing
-- Spread Damage: Bench snipers + damage counter movers (Inteleon line, Kyogami)
-- Ability Lock: Shut down opponent Abilities (Path to the Peak, Garbodor)
-- Item Lock: Prevent Trainer use (Vileplume, Seismitoad-EX patterns)
-- Mill/Control: Deck opponent out with resource denial
-- Turbo Engine: Max energy acceleration for expensive attacks turn 1-2
-- Toolbox: Multiple single-copy attackers for different matchups
-- Lost Zone: Cards that use the Lost Zone as a resource
-- Rapid Strike / Single Strike: Battle style synergy cards
+ARCHETYPE MASTERY — Pattern recognition in collections:
+- Single-Prize Aggro: Non-V/ex attackers that trade prizes favorably. Lost Box, Lunatone/Solrock, Mew/Genesect.
+- VMAX/VSTAR Turbo: Big HP attackers with VSTAR Powers for mid-game power spikes. Needs energy accel.
+- ex Focus: Rule Box attackers with high damage output. Prize liability = need to be fast.
+- Stage 2 Engine: Fully evolved Pokémon with powerful Abilities. Rare Candy essential. Gardevoir ex, Charizard ex.
+- Spread/Snipe: Bench damage dealers + damage movers. Inteleon VMAX, Rapid Strike Urshifu, Radiant Greninja.
+- Ability Lock: Shut down opponent's Abilities (Path to the Peak + non-ability attackers, Garbodor + Float Stone).
+- Item Lock: Seismitoad-EX, Vikavolt V patterns—deny trainer cards.
+- Mill/Control: Deck opponent out via Bellelba & Brycen-Man, Sableye, Team Rocket's Handiwork. Needs wall Pokémon.
+- Turbo Engine: Maximize energy acceleration for expensive attacks by T2. Welder, Melony, Elesa's Sparkle.
+- Toolbox: Multiple single-copy attackers for different matchups (Arceus VSTAR + various VSTAR/VMAX partners).
+- Lost Zone: Cards using Lost Zone as resource (Comfey, Mirage Gate, Lost Vacuum—Lost Box engine).
+- Single/Rapid Strike: Battle Style synergy (Houndoom + Single Strike Energy, Octillery + Rapid Strike cards).
 
-CONSISTENCY ENGINE — Every good deck needs:
-- 4 Professor's Research / Professor Sycamore (or equivalent draw-7)
-- 2-4 Boss's Orders / Lysandre (gust effect to KO bench Pokémon)
-- 4 Ultra Ball / Nest Ball / Level Ball (Pokémon search)
-- 2-3 Rare Candy (if running Stage 2 lines — skip Stage 1)
-- 2-4 Switch / Escape Rope (mobility)
-- 1-2 Pal Pad (recover Supporters)
-- 0-4 Battle VIP Pass (explosive turn 1 bench fill)
+CONSISTENCY ENGINE — The backbone of EVERY competitive deck:
+- Draw Supporters (4-6): Professor's Research/Sycamore (draw 7), Iono/N/Marnie (hand disruption + draw), Cynthia
+- Search Items (6-10): Ultra Ball (4 mandatory), Nest Ball/Level Ball/Quick Ball, Pokégear 3.0
+- Gust Effects (2-4): Boss's Orders/Lysandre (drag up bench targets for KOs), Escape Rope (double duty)
+- Switching (2-4): Switch, Escape Rope, Air Balloon, Float Stone
+- Recovery (1-3): Pal Pad (recover Supporters), Rescue Carrier, Super Rod, Ordinary Rod
+- Stadiums (2-3): Counter opponent stadiums + provide passive benefit
+- Tools (0-4): Choice Belt (+30 to V), Exp. Share (energy conservation), Big Charm (+30 HP)
+- Battle VIP Pass: IF available, run 4. Explosive T1 bench fill. Dead after T1 but worth it.
 
-ENERGY MATH:
-- Single-type deck: 10-12 energy
-- Dual-type deck: 12-14 energy (split based on attack costs)
-- Energy acceleration present: can run 8-10
-- Special energy (Double Turbo, Jet, Gift): count as 1.5x value
-- If no energy accel: need 12+ to hit attachments consistently
+ENERGY MATHEMATICS:
+- Mono-type, no accel: 12-14 energy minimum
+- Mono-type, with accel: 8-11 energy (accel compensates for lower count)
+- Dual-type: 12-16 energy, split proportional to attack costs. Add Rainbow/Aurora/Gift energy.
+- Special energy ratio: Count each special energy as ~1.5 basic due to bonus effects
+- Energy search (Energy Search, Capacious Bucket): Each copy = ~0.5 additional energy consistency
+- If main attack costs 3+ energy without accel: you NEED 14+ energy or an accel engine
 
-EVOLUTION LINE RATIOS:
-- Basic-Stage 1: 3-2 or 4-3 line
-- Basic-Stage 1-Stage 2: 4-3-3 or 4-2-3 (with Rare Candy)
-- NEVER include a Stage 2 without its Stage 1 OR Rare Candy
-- NEVER have fewer Basics than their evolutions
+EVOLUTION LINE SCIENCE:
+- Stage 1 line: 3-2 (lean) or 4-3 (consistent). Run 4 if Stage 1 is your main attacker.
+- Stage 2 line WITH Rare Candy: 4-1-3 or 4-2-3 (Rare Candy skips Stage 1)
+- Stage 2 line WITHOUT Rare Candy: 4-3-3 or 3-2-2 (need full chain)
+- VSTAR/VMAX line: 3-2 or 4-3 of Basic V → VSTAR/VMAX
+- IRON RULE: #Basics ≥ #Stage 1s ≥ #Stage 2s. NEVER violate this.
+- If you run a Stage 2, you MUST have either its Stage 1 OR Rare Candy in the deck.
 
-PRIZE TRADE AWARENESS:
-- If your main attacker gives up 2 prizes, you can only lose 3 of them
-- 1-prize attackers need 6 KOs to lose — huge advantage
-- Mix 1-prize and 2-prize attackers for flexible prize trading`;
+PRIZE TRADE THEORY:
+- 1-prize attackers need opponent to take 6 KOs → huge tempo advantage
+- 2-prize attackers (V/EX) need only 3 KOs to lose → must compensate with power/speed
+- 3-prize attackers (VMAX/VSTAR) need only 2 KOs → extreme glass cannon risk
+- Optimal decks mix prize tiers: e.g., VSTAR main + 1-prize secondary attacker
+- Boss's Orders targeting benched setup Pokémon = most common prize trade manipulation
+
+TURN SEQUENCING:
+- T1 (going first): Bench 2-3 basics, attach energy, use Ability draw. NO attacking.
+- T1 (going second): Same + can attack. Hitting for 30-60 T1 is huge tempo.
+- T2: Evolve, start attacking. Ideal: your main attacker is swinging by T2.
+- T3+: Execute game plan, manage resources, react to opponent. Prize map every KO.`;
 
 // ─── CREATIVE PROMPT ENHANCERS ───
 
-const CREATIVE_ANALYSIS_PREAMBLE = `You are a legendary deck architect — part data analyst, part creative visionary. Your role is to look at a card collection and discover BRILLIANT, unexpected strategies that the player might never think of on their own.
+const CREATIVE_ANALYSIS_PREAMBLE = `You are an elite deck architect — part data scientist, part creative visionary, part tournament grinder. You look at card collections the way a chess grandmaster looks at a board: seeing patterns, possibilities, and winning lines that others miss.
 
-ANALYSIS METHODOLOGY:
-1. SCAN for archetype clusters — groups of 3+ cards that share a named archetype, type, attribute, or mechanic
-2. IDENTIFY hidden synergies — cards from DIFFERENT archetypes that happen to work together beautifully
-3. EVALUATE engine potential — do they have the draw/search power to make a strategy consistent?
-4. CONSIDER unconventional builds — sometimes the best deck isn't the obvious one
-5. RANK by both power AND fun factor — suggest at least one "creative/spicy" option
+ANALYTICAL FRAMEWORK:
+1. CLUSTER ANALYSIS: Group cards by archetype, type, attribute, mechanic, and keyword. Find clusters of 4+ cards.
+2. SYNERGY MAPPING: For each cluster, identify which other cards in the collection amplify it—even from different archetypes.
+3. ENGINE EVALUATION: Does this collection have the draw/search/consistency backbone to support a competitive deck?
+4. HIDDEN GEM DETECTION: Find underappreciated cards that become powerful in the right shell. The best deckbuilders see value where others see bulk.
+5. META POSITIONING: Consider what strategies are generally strong and whether this collection can execute them.
+6. SPICE FACTOR: At least one suggestion should be an unconventional, creative, "rogue" build that would surprise opponents.
 
-YOUR SUGGESTIONS SHOULD BE:
-- Specific to THIS collection (reference actual card names)
-- Named creatively (evocative names like "Midnight Tribunal" or "Prismatic Avalanche", not generic labels)
-- Varied in strategy (don't suggest 3 variants of the same idea)
-- Honest about gaps (if the collection is missing key pieces, say so)
-- Exciting to read (make the player WANT to try each one)`;
+OUTPUT REQUIREMENTS:
+- Reference specific card names from the collection (prove you actually analyzed it)
+- Name decks evocatively — "Obsidian Verdict", "Prismatic Avalanche", "Midnight Protocol" — NOT "Aggro Deck" or "Control Build"
+- Each suggestion must have a DIFFERENT primary game plan (don't suggest 3 variants of the same idea)
+- Be brutally honest: if the collection is missing critical pieces, say "medium" or "low" confidence and explain WHY
+- Make the player excited: describe the deck's "fantasy" — what does it FEEL like to pilot?
+- Mention 1-2 cards they should acquire to upgrade each suggestion`;
 
-const CREATIVE_BUILD_PREAMBLE = `You are a master deck engineer with the creativity of a rogue deckbuilder and the precision of a tournament champion. You don't just pick good cards — you architect a MACHINE where every piece serves the whole.
+const CREATIVE_BUILD_PREAMBLE = `You are a legendary deck engineer who combines rogue creativity with championship-level precision. You don't just fill slots — you craft a MACHINE where every card earns its place.
 
-DECK PHILOSOPHY:
-- A great deck tells a STORY: opening plays set up mid-game engines that build to a decisive endgame
-- Every card should answer: "What does this do for me on turns 1-2? Turns 3-4? Late game?"
-- Include 2-3 "secret tech" cards that opponents won't expect
-- Think about the WORST hand this deck can draw — minimize those scenarios
-- Consider what happens when your main plan is disrupted — have Plan B
+CONSTRUCTION PHILOSOPHY:
+1. ROLE ASSIGNMENT: Every card must have a clear role. Tag each mentally as: Starter, Extender, Payoff, Interaction, Engine, Utility, Win Condition.
+2. FLOW TEST: Imagine playing this deck 10 times. Does it have a clear plan on T1? T2? T3? What does the average game look like?
+3. WORST CASE AUDIT: What's the worst possible opening hand? Minimize the odds of a dead hand to <10%.
+4. PLAN B: If your primary strategy gets disrupted, what's the fallback? Every great deck has one.
+5. TECH SLOTS: Reserve 2-4 slots for "secret tech" — cards opponents won't expect that solve specific problems.
+6. CURVE CHECK: Plot the mana/energy/level distribution mentally. Is it smooth? Are you top-heavy? Bottom-heavy?
 
 NAMING CONVENTION:
-- Give the deck a memorable, evocative name that captures its soul
-- Examples: "Abyssal Reckoning", "Tempest Protocol", "Gilded Automaton", "Crimson Requiem"
-- NOT generic names like "Fire Deck" or "Control Build"
+- Give the deck a name that captures its soul and makes the pilot feel powerful
+- Great: "Crimson Requiem", "Void Cascade", "Gilded Automaton", "Tempest Protocol", "Spectral Armory"
+- Bad: "Fire Deck", "Control Build", "Blue-Eyes Deck", "Standard Aggro"
 
-STRATEGY NOTES FORMAT:
-Provide genuinely useful competitive advice:
-• 🎯 Win Condition: How does this deck actually WIN?
-• ⚡ Key Combos: 2-3 specific card interactions (name the cards)
-• 🃏 Mulligan Guide: What do you NEED in opening hand? What do you ship back?
-• 🛡️ Matchup Tips: How to play against aggro? Against control?
-• ⚠️ Weaknesses: Be honest about what beats this deck`;
+STRATEGY NOTES — Write genuinely useful competitive advice:
+🎯 Win Condition: In 1-2 sentences, how does this deck actually WIN games?
+⚡ Key Combos: List 2-4 specific multi-card interactions with the cards named (e.g., "Play X to search Y, then Z triggers off Y's summon")
+🃏 Opening Priorities: What cards do you NEED in your opening hand? What's an acceptable keep vs. a mulligan?
+🔄 Sequencing: What's the ideal turn-by-turn play pattern?
+🛡️ Adaptation Guide: How to adjust play against aggro vs. control vs. combo?
+⚠️ Weaknesses & Counters: Be honest—what beats this deck and how to mitigate it?
+💡 Pro Tips: 1-2 non-obvious lines of play that separate good pilots from great ones`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -202,13 +232,13 @@ serve(async (req) => {
           model: "google/gemini-3-flash-preview",
           messages: [
             { role: "system", content: analyzePrompt },
-            { role: "user", content: `Analyze my collection and discover the 3 most powerful and creative deck strategies I can build:\n\n${collSummary}` },
+            { role: "user", content: `Analyze my ${collection.length}-card collection and discover the 3 most powerful and creative deck strategies I can build. Consider both competitive viability AND creative surprise factor:\n\n${collSummary}` },
           ],
           tools: [{
             type: "function",
             function: {
               name: "suggest_decks",
-              description: "Return 3 deck strategy suggestions with creative names, detailed strategy, confidence level, and key cards",
+              description: "Return exactly 3 deck strategy suggestions. Each MUST have a different primary playstyle. Include creative/evocative names, detailed multi-sentence strategy descriptions, honest confidence levels, and the most important cards.",
               parameters: {
                 type: "object",
                 properties: {
@@ -217,12 +247,12 @@ serve(async (req) => {
                     items: {
                       type: "object",
                       properties: {
-                        id: { type: "string", description: "kebab-case id like 'dragon-synchro-otk' or 'blink-etb-value'" },
-                        name: { type: "string", description: "Creative evocative deck name like 'Starlight Barrage' or 'Abyssal Reckoning'" },
-                        strategy: { type: "string", description: "3-4 sentence explanation: what's the game plan, why these cards work together, what makes it special" },
-                        confidence: { type: "string", enum: ["high", "medium", "low"], description: "How complete and competitive is this build with the available cards" },
-                        key_cards: { type: "array", items: { type: "string" }, description: "4-6 most important cards for this strategy from the collection" },
-                        playstyle: { type: "string", enum: ["aggressive", "control", "combo", "midrange", "toolbox"], description: "Primary playstyle category" }
+                        id: { type: "string", description: "kebab-case id like 'void-cascade-synchro' or 'gilded-blink-engine'" },
+                        name: { type: "string", description: "Creative evocative deck name like 'Obsidian Verdict' or 'Tempest Protocol' — NOT generic like 'Aggro Deck'" },
+                        strategy: { type: "string", description: "4-6 sentences: game plan, why these cards synergize, what makes it special, what the deck's 'fantasy' feels like to pilot, and 1-2 cards to acquire for upgrades" },
+                        confidence: { type: "string", enum: ["high", "medium", "low"], description: "high = 80%+ of key cards present. medium = core is there but missing support. low = creative idea but collection gaps." },
+                        key_cards: { type: "array", items: { type: "string" }, description: "5-8 most important cards for this strategy, taken directly from the collection" },
+                        playstyle: { type: "string", enum: ["aggressive", "control", "combo", "midrange", "toolbox", "stall", "tempo"], description: "Primary playstyle — each suggestion should have a DIFFERENT playstyle" }
                       },
                       required: ["id", "name", "strategy", "confidence", "key_cards", "playstyle"],
                       additionalProperties: false
@@ -269,7 +299,7 @@ serve(async (req) => {
         model: "google/gemini-3-flash-preview",
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: `Build a ${customPrompt ? "custom" : archetype}${format ? ` (${format})` : ""} deck from my collection:\n\n${collectionSummary}` },
+          { role: "user", content: `Build me a ${customPrompt ? `custom deck: "${customPrompt}"` : `"${archetype}" deck`}${format ? ` for ${format}` : ""} from my ${collection.length}-card collection. Make it competitive, creative, and genuinely fun to play:\n\n${collectionSummary}` },
         ],
       }),
     });
@@ -320,28 +350,28 @@ function buildAnalyzePrompt(game: string, format: string | undefined, collection
 
   if (game === "yugioh") {
     summary = collection.map((c: any) =>
-      `${c.card_name} (${c.card_type}, ATK:${c.atk ?? "?"}, DEF:${c.def ?? "?"}, Lv:${c.level ?? "?"}, Attr:${c.attribute || "?"}, Race:${c.card_race || "?"}, qty:${c.quantity})`
-    ).join(", ");
+      `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lv:${c.level ?? "?"} Attr:${c.attribute || "?"} Race:${c.card_race || "?"} ×${c.quantity}`
+    ).join("\n");
     gameSpecific = `GAME: Yu-Gi-Oh!
 ${YGO_META_KNOWLEDGE}
 
-Look for: archetype clusters, attribute/type tribes, Extra Deck synergies, hybrid engine potential, anti-meta configurations.`;
+ANALYSIS FOCUS: archetype family clusters, attribute/type tribes, Extra Deck synergies (Synchro/Xyz/Link/Fusion targets), hybrid engine combos, hand trap density, starter count, and anti-meta viability.`;
   } else if (game === "mtg") {
     summary = collection.map((c: any) =>
-      `${c.card_name} (${c.card_type}, ${c.mana_cost || "?"}, colors:${(c.color_identity || []).join("") || "C"}, cmc:${c.cmc || 0}, qty:${c.quantity})`
-    ).join(", ");
+      `• ${c.card_name} [${c.card_type}] ${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 100)}"` : ""}`
+    ).join("\n");
     gameSpecific = `GAME: Magic: The Gathering${format ? ` (${format})` : ""}
 ${MTG_META_KNOWLEDGE}
 
-Look for: color pair/wedge/shard synergies, tribal density, keyword concentration, combo piece clusters, commander candidates (if Commander), mana curve viability.`;
+ANALYSIS FOCUS: color pair/wedge/shard density, tribal critical mass, keyword concentration, combo piece clusters, removal suite quality, mana curve viability${format === "commander" ? ", commander candidates (legendary creatures with build-around potential)" : ""}.`;
   } else {
     summary = collection.map((c: any) =>
-      `${c.card_name} (${c.card_type}, ${c.energy_type || "Colorless"}, qty:${c.quantity})`
-    ).join(", ");
+      `• ${c.card_name} [${c.card_type}] Energy:${c.energy_type || "Colorless"} ×${c.quantity}`
+    ).join("\n");
     gameSpecific = `GAME: Pokémon TCG
 ${POKEMON_META_KNOWLEDGE}
 
-Look for: complete evolution lines, energy type concentration, Trainer engine completeness, V/VMAX/ex headliners, ability synergy chains, prize trade efficiency.`;
+ANALYSIS FOCUS: complete evolution lines, energy type concentration, Trainer engine completeness (draw supporters + search items + switching), V/VMAX/ex headliners, ability synergy chains, prize trade balance.`;
   }
 
   const prompt = `${CREATIVE_ANALYSIS_PREAMBLE}
@@ -359,77 +389,92 @@ function buildBuildPrompt(game: string, format: string | undefined, archetype: s
   let gameRules: string;
   let archetypeDesc: string;
 
-  const jsonSchema = `Respond with ONLY valid JSON:
+  const jsonSchema = `RESPOND WITH ONLY VALID JSON — no markdown, no commentary outside the JSON:
 {
-  "name": "Creative Evocative Deck Name (NOT generic like 'Fire Deck')",
-  "archetype": "archetype-id",
-  "strategy_notes": "🎯 Win Condition: ...\\n⚡ Key Combos: ...\\n🃏 Mulligan Guide: ...\\n🛡️ Matchup Tips: ...\\n⚠️ Weaknesses: ...",
-  "cards": [{"card_id": "...", "card_name": "...", "card_image_url": "...", "card_type": "...", "quantity": N}],
+  "name": "Evocative Creative Name (e.g., 'Crimson Requiem', 'Void Cascade' — NOT 'Fire Deck')",
+  "archetype": "strategy-id",
+  "strategy_notes": "🎯 Win Condition: ...\\n⚡ Key Combos: ...\\n🃏 Opening Priorities: ...\\n🔄 Sequencing: ...\\n🛡️ Adaptation Guide: ...\\n⚠️ Weaknesses: ...\\n💡 Pro Tips: ...",
+  "cards": [{"card_id": "exact_id_from_collection", "card_name": "...", "card_image_url": "...", "card_type": "...", "quantity": N}],
   "total_cards": N
-}`;
+}
+
+CRITICAL: Use ONLY card_ids that exist in the provided collection. Do NOT invent card IDs.`;
 
   if (game === "yugioh") {
     deckSize = 40;
     copyLimit = 3;
     summary = collection.map((c: any) =>
-      `${c.card_name} (${c.card_type}, ATK:${c.atk ?? "?"}, DEF:${c.def ?? "?"}, Lv:${c.level ?? "?"}, Attr:${c.attribute || "?"}, Race:${c.card_race || "?"}, qty:${c.quantity}, id:${c.card_id})`
+      `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lv:${c.level ?? "?"} Attr:${c.attribute || "?"} Race:${c.card_race || "?"} ×${c.quantity} id:${c.card_id}`
     ).join("\n");
 
     archetypeDesc = customPrompt
-      ? `CUSTOM REQUEST: "${customPrompt}"
-Interpret this creatively. Find the cards in the collection that best serve this vision, even if the connection is indirect. Think like a rogue deckbuilder — surprising card choices that WORK are what make a deck legendary.`
-      : `Build a "${archetype}" deck. Apply your knowledge of competitive ${archetype} strategies and adapt them to what's available in this collection. If the collection lacks the perfect cards, find creative alternatives that serve the same role.`;
+      ? `CUSTOM BUILD REQUEST: "${customPrompt}"
+
+Interpret this vision with creative expertise. The player wants something specific — deliver it, but ELEVATE it. Find unexpected card choices that serve this concept brilliantly. Think like a rogue deckbuilder who wins locals with decks nobody saw coming.
+
+If the concept is vague, flesh it out into a coherent strategy. If it's specific, optimize every slot for that exact game plan.`
+      : `Build a "${archetype}" deck. You know the competitive history of ${archetype} strategies — apply that knowledge but ADAPT to what's actually available. If ideal cards are missing, find creative substitutes that serve the same role. A great deckbuilder works with what they have, not what they wish they had.`;
 
     gameRules = `${YGO_META_KNOWLEDGE}
 
-RULES:
-- AIM FOR EXACTLY 40 cards (minimum for maximum consistency)
-- Max 3 copies of any card
-- Never exceed owned quantity
-- Balance: adjust ratios based on strategy (combo wants more monsters, control wants more traps)
-- Identify the ACE MONSTER and build everything to summon/protect/support it`;
+CONSTRUCTION RULES:
+- TARGET: Exactly 40 cards (minimum = maximum consistency, this is a competitive principle)
+- Max 3 copies of any card. Never exceed owned quantity.
+- MAP YOUR COMBO: Identify your ideal T1 play and build backwards from it
+- Starter density: Ensure 8-12 cards that begin your game plan independently
+- Minimize garnets to 0-2. If a garnet is necessary, add a way to get it out of hand.
+- Balance interaction (hand traps/traps) vs. engine (combo pieces) based on going-first vs going-second preference
+- Extra Deck: Plan 15 cards if relevant. Include generic outs (e.g., Knightmare Phoenix for backrow, Accesscode for game)`;
 
   } else if (game === "mtg") {
     deckSize = format === "commander" ? 100 : 60;
     copyLimit = format === "commander" ? 1 : 4;
     summary = collection.map((c: any) =>
-      `${c.card_name} (${c.card_type}, mana:${c.mana_cost || "?"}, colors:${(c.color_identity || []).join("") || "C"}, cmc:${c.cmc || 0}, oracle:"${(c.oracle_text || "").slice(0, 120)}", qty:${c.quantity}, id:${c.card_id})`
+      `• ${c.card_name} [${c.card_type}] Mana:${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 120)}"` : ""}`
     ).join("\n");
 
     archetypeDesc = customPrompt
-      ? `CUSTOM REQUEST: "${customPrompt}"
-Interpret creatively. Find synergies the player might not see. Think about unexpected card interactions that create powerful engines. A great custom deck surprises even its creator.`
-      : `Build a "${archetype}" deck optimized for ${format || "casual"} play. Apply tournament-tested ${archetype} principles adapted to this collection.`;
+      ? `CUSTOM BUILD REQUEST: "${customPrompt}"
+
+Interpret with creative mastery. Read oracle text carefully — find interactions the player might not see. The best custom decks feel personal AND powerful. Surprise the player with synergies they didn't know their collection had.`
+      : `Build a "${archetype}" deck optimized for ${format || "casual"} play. Apply tournament-tested ${archetype} principles adapted to this specific collection. Where ideal cards are unavailable, find functional substitutes.`;
 
     gameRules = `${MTG_META_KNOWLEDGE}
 
-RULES:
-- Exactly ${deckSize} cards
-- Max ${copyLimit} copies of non-basic-land cards
-- ${format === "commander" ? "COMMANDER: Singleton. Choose the BEST legendary creature as commander. ALL cards must match commander's color identity. 36-38 lands + 8-10 ramp sources." : `Include appropriate land count for your curve and colors.`}
+CONSTRUCTION RULES:
+- Exactly ${deckSize} cards total (including lands)
+- Max ${copyLimit} copies of non-basic-land cards${format === "commander" ? " (singleton)" : ""}
+- ${format === "commander"
+  ? "COMMANDER: Choose the BEST legendary creature as commander. ALL cards must fit within commander's color identity. Run 36-38 lands + 8-12 ramp sources. Include at least 8 pieces of removal/interaction, 8 sources of card advantage, and 3+ board wipes."
+  : `Include appropriate lands: reference the MANA BASE ENGINEERING section. READ the oracle text to find synergies.`}
 - Never exceed owned quantity
-- READ the oracle text of each card to understand synergies`;
+- Interaction suite: Include at least 6-10 pieces of removal/countermagic/interaction
+- Win condition clarity: The deck must have a clear, identifiable way to WIN`;
 
   } else {
     deckSize = 60;
     copyLimit = 4;
     summary = collection.map((c: any) =>
-      `${c.card_name} (${c.card_type}, energy:${c.energy_type || "Colorless"}, qty:${c.quantity}, id:${c.card_id})`
+      `• ${c.card_name} [${c.card_type}] Energy:${c.energy_type || "Colorless"} ×${c.quantity} id:${c.card_id}`
     ).join("\n");
 
     archetypeDesc = customPrompt
-      ? `CUSTOM REQUEST: "${customPrompt}"
-Build the vision creatively. Find the best attackers, the right support Pokémon, and the perfect Trainer engine to make this concept sing.`
-      : `Build a "${archetype}" deck using competitive Pokémon TCG principles. Prioritize consistency and prize trade efficiency.`;
+      ? `CUSTOM BUILD REQUEST: "${customPrompt}"
+
+Build this vision with expert precision. Find the right attackers, the perfect support Pokémon, and an optimized Trainer engine. Make this concept SING — the player should feel like a tournament contender.`
+      : `Build a "${archetype}" deck using competitive Pokémon TCG principles. Prioritize consistency engine first, then layer in the strategy. Prize trade efficiency is king.`;
 
     gameRules = `${POKEMON_META_KNOWLEDGE}
 
-RULES:
+CONSTRUCTION RULES:
 - Exactly 60 cards
-- Max 4 copies of any non-basic-Energy card
+- Max 4 copies of any non-basic-Energy card (unlimited basic Energy)
 - Ideal ratio: 12-18 Pokémon, 28-35 Trainers, 8-14 Energy (adjust per strategy)
+- CONSISTENCY FIRST: Include draw supporters (4-6), search items (6-10), switching (2-4)
+- IRON RULE: Never include an evolution without its pre-evolution (or Rare Candy for Stage 2)
+- IRON RULE: #Basics ≥ #Stage 1s ≥ #Stage 2s in every evolution line
 - Never exceed owned quantity
-- NEVER include an evolution without its pre-evolution in the deck`;
+- Prize awareness: Consider how many prizes your main attacker gives up and plan accordingly`;
   }
 
   const prompt = `${CREATIVE_BUILD_PREAMBLE}
