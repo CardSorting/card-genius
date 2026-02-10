@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useCollection, CollectionCard } from "@/hooks/useCollection";
+import { useGameContext } from "@/hooks/useGameContext";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Plus, Minus, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import MtgCardSearch from "@/components/MtgCardSearch";
 
 const energyColors: Record<string, string> = {
   Fire: "bg-energy-fire",
@@ -22,25 +24,41 @@ const energyColors: Record<string, string> = {
   Colorless: "bg-energy-colorless",
 };
 
+const mtgColorMap: Record<string, string> = {
+  W: "bg-amber-100 text-amber-900",
+  U: "bg-blue-500 text-white",
+  B: "bg-zinc-800 text-white",
+  R: "bg-red-500 text-white",
+  G: "bg-green-600 text-white",
+};
+
 const Collection = () => {
   const { data: cards, isLoading, updateQuantity } = useCollection();
+  const { game } = useGameContext();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [showMtgSearch, setShowMtgSearch] = useState(false);
 
   const uniqueTypes = useMemo(() => {
     if (!cards) return [];
-    const types = new Set(cards.map((c) => c.energy_type).filter(Boolean));
-    return Array.from(types) as string[];
-  }, [cards]);
+    if (game === "pokemon") {
+      const types = new Set(cards.map((c) => c.energy_type).filter(Boolean));
+      return Array.from(types) as string[];
+    } else {
+      const types = new Set(cards.map((c) => c.card_type).filter(Boolean));
+      return Array.from(types) as string[];
+    }
+  }, [cards, game]);
 
   const filtered = useMemo(() => {
     if (!cards) return [];
     return cards.filter((c) => {
       const matchesSearch = c.card_name.toLowerCase().includes(search.toLowerCase());
-      const matchesType = typeFilter === "all" || c.energy_type === typeFilter;
+      const filterField = game === "pokemon" ? c.energy_type : c.card_type;
+      const matchesType = typeFilter === "all" || filterField === typeFilter;
       return matchesSearch && matchesType;
     });
-  }, [cards, search, typeFilter]);
+  }, [cards, search, typeFilter, game]);
 
   const totalCards = cards?.reduce((sum, c) => sum + c.quantity, 0) ?? 0;
   const uniqueCount = cards?.length ?? 0;
@@ -62,12 +80,23 @@ const Collection = () => {
             {uniqueCount} unique · {totalCards} total
           </p>
         </div>
-        <Link to="/scanner">
-          <Button size="sm">
-            <Plus className="mr-1 h-4 w-4" /> Scan
-          </Button>
-        </Link>
+        <div className="flex gap-2">
+          {game === "mtg" && (
+            <Button size="sm" variant="secondary" onClick={() => setShowMtgSearch(true)}>
+              <Search className="mr-1 h-4 w-4" /> Search
+            </Button>
+          )}
+          <Link to="/scanner">
+            <Button size="sm">
+              <Plus className="mr-1 h-4 w-4" /> Scan
+            </Button>
+          </Link>
+        </div>
       </div>
+
+      {showMtgSearch && game === "mtg" && (
+        <MtgCardSearch onClose={() => setShowMtgSearch(false)} />
+      )}
 
       <div className="flex gap-2">
         <div className="relative flex-1">
@@ -95,13 +124,17 @@ const Collection = () => {
       {filtered.length === 0 ? (
         <div className="py-20 text-center">
           <p className="text-muted-foreground">
-            {cards?.length === 0 ? "No cards yet. Scan your first card!" : "No cards match your search."}
+            {cards?.length === 0
+              ? game === "mtg"
+                ? "No cards yet. Search or scan your first card!"
+                : "No cards yet. Scan your first card!"
+              : "No cards match your search."}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {filtered.map((card) => (
-            <CardTile key={card.id} card={card} onUpdateQuantity={updateQuantity.mutate} />
+            <CardTile key={card.id} card={card} game={game} onUpdateQuantity={updateQuantity.mutate} />
           ))}
         </div>
       )}
@@ -111,12 +144,14 @@ const Collection = () => {
 
 const CardTile = ({
   card,
+  game,
   onUpdateQuantity,
 }: {
   card: CollectionCard;
+  game: string;
   onUpdateQuantity: (args: { id: string; quantity: number }) => void;
 }) => {
-  const colorClass = card.energy_type ? energyColors[card.energy_type] : "";
+  const colorClass = game === "pokemon" && card.energy_type ? energyColors[card.energy_type] : "";
 
   return (
     <div className="group relative overflow-hidden rounded-lg border bg-card transition-shadow hover:shadow-md">
@@ -135,10 +170,22 @@ const CardTile = ({
       <div className="space-y-1 p-2">
         <p className="truncate text-xs font-medium">{card.card_name}</p>
         <div className="flex items-center justify-between">
-          {card.energy_type && (
+          {game === "pokemon" && card.energy_type && (
             <Badge variant="secondary" className={cn("text-[10px]", colorClass && `${colorClass} text-white`)}>
               {card.energy_type}
             </Badge>
+          )}
+          {game === "mtg" && card.color_identity && card.color_identity.length > 0 && (
+            <div className="flex gap-0.5">
+              {card.color_identity.map((c) => (
+                <span key={c} className={cn("inline-block h-4 w-4 rounded-full text-[8px] flex items-center justify-center font-bold", mtgColorMap[c] || "bg-muted")}>
+                  {c}
+                </span>
+              ))}
+            </div>
+          )}
+          {game === "mtg" && (!card.color_identity || card.color_identity.length === 0) && (
+            <Badge variant="secondary" className="text-[10px]">Colorless</Badge>
           )}
           <div className="flex items-center gap-1">
             <button

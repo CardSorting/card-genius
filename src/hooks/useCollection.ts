@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useGameContext } from "@/hooks/useGameContext";
 import { useToast } from "@/hooks/use-toast";
 
 export type CollectionCard = {
@@ -13,19 +14,28 @@ export type CollectionCard = {
   card_type: string | null;
   energy_type: string | null;
   quantity: number;
+  game: string;
+  // MTG fields
+  mana_cost: string | null;
+  color_identity: string[] | null;
+  cmc: number | null;
+  rarity: string | null;
+  oracle_text: string | null;
 };
 
 export const useCollection = () => {
   const { user } = useAuth();
+  const { game } = useGameContext();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const query = useQuery({
-    queryKey: ["collection", user?.id],
+    queryKey: ["collection", user?.id, game],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("collections")
         .select("*")
+        .eq("game", game)
         .order("card_name");
       if (error) throw error;
       return data as CollectionCard[];
@@ -43,12 +53,18 @@ export const useCollection = () => {
       card_type?: string;
       energy_type?: string;
       quantity?: number;
+      // MTG fields
+      mana_cost?: string;
+      color_identity?: string[];
+      cmc?: number;
+      rarity?: string;
+      oracle_text?: string;
     }) => {
-      // Try upsert - increment quantity if exists
       const { data: existing } = await supabase
         .from("collections")
         .select("id, quantity")
         .eq("card_id", card.card_id)
+        .eq("game", game)
         .maybeSingle();
 
       if (existing) {
@@ -60,7 +76,7 @@ export const useCollection = () => {
       } else {
         const { error } = await supabase
           .from("collections")
-          .insert({ ...card, user_id: user!.id, quantity: card.quantity || 1 });
+          .insert({ ...card, user_id: user!.id, quantity: card.quantity || 1, game });
         if (error) throw error;
       }
     },

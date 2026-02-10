@@ -1,8 +1,8 @@
 import { useState, useRef, useCallback } from "react";
 import { useCollection } from "@/hooks/useCollection";
+import { useGameContext } from "@/hooks/useGameContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Camera, Upload, Loader2, Check, Plus, Minus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,10 +16,17 @@ type ScanCandidate = {
   card_type: string;
   energy_type: string;
   confidence: number;
+  // MTG fields
+  mana_cost?: string;
+  color_identity?: string[];
+  cmc?: number;
+  rarity?: string;
+  oracle_text?: string;
 };
 
 const Scanner = () => {
   const { addCard } = useCollection();
+  const { game, gameLabel } = useGameContext();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -83,7 +90,7 @@ const Scanner = () => {
     setSelectedCard(null);
     try {
       const { data, error } = await supabase.functions.invoke("scan-card", {
-        body: { image: imageDataUrl },
+        body: { image: imageDataUrl, game },
       });
       if (error) throw error;
       if (data.candidates && data.candidates.length > 0) {
@@ -112,6 +119,13 @@ const Scanner = () => {
       card_type: selectedCard.card_type,
       energy_type: selectedCard.energy_type,
       quantity,
+      ...(game === "mtg" ? {
+        mana_cost: selectedCard.mana_cost,
+        color_identity: selectedCard.color_identity,
+        cmc: selectedCard.cmc,
+        rarity: selectedCard.rarity,
+        oracle_text: selectedCard.oracle_text,
+      } : {}),
     });
     setCandidates([]);
     setSelectedCard(null);
@@ -122,13 +136,11 @@ const Scanner = () => {
     <div className="mx-auto max-w-lg space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">Scan Card</h1>
 
-      {/* Camera / Upload area */}
       {!candidates.length && !scanning && (
         <div className="space-y-4">
           {cameraActive ? (
             <div className="relative overflow-hidden rounded-lg border">
               <video ref={videoRef} className="w-full" playsInline muted />
-              {/* Card frame overlay */}
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <div className="h-[80%] w-[70%] rounded-xl border-2 border-dashed border-primary/50" />
               </div>
@@ -142,7 +154,9 @@ const Scanner = () => {
           ) : (
             <div className="flex flex-col items-center gap-4 rounded-lg border-2 border-dashed border-border p-12">
               <Camera className="h-12 w-12 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">Scan a Pokémon card using your camera or upload an image</p>
+              <p className="text-sm text-muted-foreground">
+                Scan a {gameLabel} card using your camera or upload an image
+              </p>
               <div className="flex gap-2">
                 <Button onClick={startCamera}>
                   <Camera className="mr-1 h-4 w-4" /> Open Camera
@@ -151,14 +165,7 @@ const Scanner = () => {
                   <Upload className="mr-1 h-4 w-4" /> Upload
                 </Button>
               </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
+              <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
             </div>
           )}
         </div>
@@ -171,7 +178,6 @@ const Scanner = () => {
         </div>
       )}
 
-      {/* Candidates */}
       {candidates.length > 0 && (
         <div className="space-y-4">
           <p className="text-sm font-medium text-muted-foreground">
@@ -185,15 +191,15 @@ const Scanner = () => {
                 onClick={() => setSelectedCard(c)}
               >
                 <CardContent className="flex items-center gap-4 p-3">
-                  <img src={c.card_image_url} alt={c.card_name} className="h-20 w-14 rounded object-cover" />
+                  {c.card_image_url && <img src={c.card_image_url} alt={c.card_name} className="h-20 w-14 rounded object-cover" />}
                   <div className="flex-1">
                     <p className="font-medium">{c.card_name}</p>
                     <p className="text-xs text-muted-foreground">{c.card_set} · #{c.card_number}</p>
-                    <p className="text-xs text-muted-foreground">{c.energy_type} · {c.card_type}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {game === "pokemon" ? `${c.energy_type} · ${c.card_type}` : `${c.mana_cost || ""} · ${c.card_type}`}
+                    </p>
                   </div>
-                  {selectedCard?.card_id === c.card_id && (
-                    <Check className="h-5 w-5 text-primary" />
-                  )}
+                  {selectedCard?.card_id === c.card_id && <Check className="h-5 w-5 text-primary" />}
                 </CardContent>
               </Card>
             ))}

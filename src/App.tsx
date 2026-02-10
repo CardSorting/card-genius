@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { GameProvider } from "@/hooks/useGameContext";
 import AppLayout from "@/components/AppLayout";
 import Auth from "@/pages/Auth";
 import Collection from "@/pages/Collection";
@@ -31,28 +32,30 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/auth" element={<Auth />} />
-            <Route
-              element={
-                <ProtectedRoute>
-                  <AppLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="/" element={<Collection />} />
-              <Route path="/scanner" element={<Scanner />} />
-              <Route path="/deck-builder" element={<DeckBuilder />} />
-              <Route path="/decks" element={<SavedDecks />} />
-            </Route>
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
+      <GameProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/auth" element={<Auth />} />
+              <Route
+                element={
+                  <ProtectedRoute>
+                    <AppLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="/" element={<Collection />} />
+                <Route path="/scanner" element={<Scanner />} />
+                <Route path="/deck-builder" element={<DeckBuilder />} />
+                <Route path="/decks" element={<SavedDecks />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </GameProvider>
     </AuthProvider>
   </QueryClientProvider>
 );
