@@ -7,10 +7,10 @@ import { LayoutGrid, ScanLine, Layers, Archive, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { to: "/", icon: LayoutGrid, label: "Collection" },
-  { to: "/scanner", icon: ScanLine, label: "Scan" },
-  { to: "/deck-builder", icon: Layers, label: "Build" },
-  { to: "/decks", icon: Archive, label: "Decks" },
+  { to: "/dashboard", icon: LayoutGrid, label: "Collection" },
+  { to: "/dashboard/scanner", icon: ScanLine, label: "Scan" },
+  { to: "/dashboard/deck-builder", icon: Layers, label: "Build" },
+  { to: "/dashboard/decks", icon: Archive, label: "Decks" },
 ];
 
 const AppLayout = () => {
@@ -49,7 +49,7 @@ const AppLayout = () => {
             <NavLink
               key={to}
               to={to}
-              end={to === "/"}
+              end={to === "/dashboard"}
               className={({ isActive }) =>
                 cn(
                   "flex flex-col items-center gap-1 px-3 py-1 text-xs transition-colors",

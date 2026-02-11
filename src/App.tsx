@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { GameProvider } from "@/hooks/useGameContext";
 import AppLayout from "@/components/AppLayout";
+import Landing from "@/pages/Landing";
 import Auth from "@/pages/Auth";
 import Collection from "@/pages/Collection";
 import Scanner from "@/pages/Scanner";
@@ -38,7 +39,11 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
+              {/* Public pages */}
+              <Route path="/" element={<Landing />} />
               <Route path="/auth" element={<Auth />} />
+
+              {/* Protected dashboard */}
               <Route
                 element={
                   <ProtectedRoute>
@@ -46,11 +51,12 @@ const App = () => (
                   </ProtectedRoute>
                 }
               >
-                <Route path="/" element={<Collection />} />
-                <Route path="/scanner" element={<Scanner />} />
-                <Route path="/deck-builder" element={<DeckBuilder />} />
-                <Route path="/decks" element={<SavedDecks />} />
+                <Route path="/dashboard" element={<Collection />} />
+                <Route path="/dashboard/scanner" element={<Scanner />} />
+                <Route path="/dashboard/deck-builder" element={<DeckBuilder />} />
+                <Route path="/dashboard/decks" element={<SavedDecks />} />
               </Route>
+
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
