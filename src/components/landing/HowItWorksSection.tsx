@@ -1,44 +1,79 @@
-import { Camera, Cpu, Save, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Camera, Cpu, Save, ArrowRight } from "lucide-react";
 
 const steps = [
-  { step: "1", icon: Camera, title: "Scan or Search", desc: "Point your camera at a card or type a name. We identify it instantly from every set ever printed.", accent: "bg-primary/10" },
-  { step: "2", icon: Cpu, title: "AI Analyzes & Builds", desc: "Our engine evaluates synergies, ratios, and live meta data to assemble an optimized deck list.", accent: "bg-primary/10" },
-  { step: "3", icon: Save, title: "Save, Export & Win", desc: "One tap to save. Export to clipboard or share with teammates. Take it to locals or ladder.", accent: "bg-primary/10" },
+  {
+    step: "01",
+    icon: Camera,
+    title: "Scan Any Card",
+    desc: "Point your phone camera or type a name. Our AI identifies the card, set, and edition instantly.",
+  },
+  {
+    step: "02",
+    icon: Cpu,
+    title: "AI Builds the Deck",
+    desc: "The engine evaluates every card you own — analyzing synergies, ratios, and live meta data to output a winning list.",
+  },
+  {
+    step: "03",
+    icon: Save,
+    title: "Save & Compete",
+    desc: "One tap to save. Share with teammates, export to clipboard, or take it straight to your next tournament.",
+  },
 ];
 
 const HowItWorksSection = () => (
   <section className="border-t bg-card/30 py-24">
     <div className="container">
-      <div className="mb-14 text-center">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">How It Works</p>
-        <h2 className="text-3xl font-bold tracking-tight md:text-4xl">From scan to tournament-ready in 60 seconds</h2>
-        <p className="mt-3 text-muted-foreground">No setup. No learning curve. Just results.</p>
+      <div className="mb-16 text-center">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+          How It Works
+        </p>
+        <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
+          Tournament-ready in three steps
+        </h2>
+        <p className="mt-3 text-muted-foreground">
+          No setup. No learning curve. Just better decks.
+        </p>
       </div>
 
-      <div className="mx-auto grid max-w-4xl gap-0 md:grid-cols-3">
-        {steps.map((s, i) => (
-          <div key={s.step} className="relative flex flex-col items-center px-6 py-6 text-center">
-            {/* Connector line */}
-            {i < steps.length - 1 && (
-              <div className="absolute right-0 top-1/2 hidden -translate-y-1/2 md:block">
-                <ChevronRight className="h-5 w-5 text-border" />
-              </div>
-            )}
+      <div className="mx-auto max-w-4xl">
+        <div className="relative">
+          {/* Vertical connector line (desktop) */}
+          <div className="absolute left-8 top-0 hidden h-full w-px bg-gradient-to-b from-primary/20 via-primary/10 to-transparent md:block" />
 
-            {/* Step number ring */}
-            <div className="relative mb-5">
-              <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${s.accent}`}>
-                <s.icon className="h-7 w-7 text-primary" />
-              </div>
-              <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-sm">
-                {s.step}
-              </span>
-            </div>
+          <div className="space-y-10 md:space-y-12">
+            {steps.map((s) => (
+              <div key={s.step} className="flex gap-6 md:gap-8">
+                {/* Icon column */}
+                <div className="relative shrink-0">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/50 bg-card shadow-sm">
+                    <s.icon className="h-7 w-7 text-primary" />
+                  </div>
+                  <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground shadow">
+                    {s.step}
+                  </span>
+                </div>
 
-            <h3 className="mb-1.5 text-base font-semibold">{s.title}</h3>
-            <p className="text-sm leading-relaxed text-muted-foreground">{s.desc}</p>
+                {/* Text column */}
+                <div className="pt-2">
+                  <h3 className="mb-1 text-lg font-semibold">{s.title}</h3>
+                  <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{s.desc}</p>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
+
+        {/* Inline CTA */}
+        <div className="mt-12 text-center">
+          <Link to="/auth">
+            <Button className="gap-1.5 rounded-full shadow-sm">
+              Try It Now — Free <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
+        </div>
       </div>
     </div>
   </section>
