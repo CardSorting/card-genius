@@ -1,10 +1,21 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Layers, Menu, X } from "lucide-react";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
+
+const navLinks = [
+  { to: "/features", label: "Features" },
+  { to: "/pricing", label: "Pricing" },
+  { to: "/about", label: "About" },
+  { to: "/blog", label: "Blog" },
+  { to: "/faq", label: "FAQ" },
+  { to: "/contact", label: "Contact" },
+];
 
 const PublicNavbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
 
   return (
     <header className="sticky top-0 z-50 border-b bg-card/80 backdrop-blur-sm">
@@ -15,10 +26,21 @@ const PublicNavbar = () => {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-6 md:flex">
-          <a href="#features" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Features</a>
-          <a href="#games" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Games</a>
-          <a href="#pricing" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Pricing</a>
+        <nav className="hidden items-center gap-1 md:flex">
+          {navLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={cn(
+                "rounded-md px-3 py-2 text-sm transition-colors hover:text-foreground",
+                location.pathname === link.to
+                  ? "text-foreground font-medium"
+                  : "text-muted-foreground"
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
@@ -39,13 +61,29 @@ const PublicNavbar = () => {
       {/* Mobile dropdown */}
       {mobileOpen && (
         <div className="border-t bg-card p-4 md:hidden">
-          <nav className="flex flex-col gap-3">
-            <a href="#features" className="text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>Features</a>
-            <a href="#games" className="text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>Games</a>
-            <a href="#pricing" className="text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>Pricing</a>
-            <div className="flex gap-2 pt-2">
-              <Link to="/auth" className="flex-1"><Button variant="outline" className="w-full" size="sm">Sign In</Button></Link>
-              <Link to="/auth" className="flex-1"><Button className="w-full" size="sm">Get Started</Button></Link>
+          <nav className="flex flex-col gap-1">
+            {navLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "rounded-md px-3 py-2 text-sm transition-colors",
+                  location.pathname === link.to
+                    ? "bg-muted text-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+            <div className="flex gap-2 pt-3">
+              <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
+                <Button variant="outline" className="w-full" size="sm">Sign In</Button>
+              </Link>
+              <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
+                <Button className="w-full" size="sm">Get Started</Button>
+              </Link>
             </div>
           </nav>
         </div>
