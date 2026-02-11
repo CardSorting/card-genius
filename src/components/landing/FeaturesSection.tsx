@@ -4,40 +4,51 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScanLine, Layers, Brain, Archive, Zap, Shield, ArrowRight } from "lucide-react";
 
 const features = [
-  { icon: ScanLine, title: "AI Card Scanner", desc: "Point your camera at any card and instantly identify it with AI-powered recognition." },
-  { icon: Layers, title: "Smart Deck Builder", desc: "Our AI analyzes your collection and builds optimized, tournament-ready decks." },
-  { icon: Brain, title: "Archetype Intelligence", desc: "Discovers hidden synergies and fuses partial archetypes into creative builds." },
-  { icon: Archive, title: "Collection Manager", desc: "Track every card you own with quantities, sets, and real-time filtering." },
-  { icon: Zap, title: "Multi-Game Support", desc: "Pokémon TCG, Magic: The Gathering, and Yu-Gi-Oh! — all in one app." },
-  { icon: Shield, title: "Cloud Sync", desc: "Your collection and decks are saved securely and accessible from any device." },
+  { icon: ScanLine, title: "AI Card Scanner", desc: "Point your camera at any card — identified in under a second, across every set ever printed.", tag: "Core" },
+  { icon: Layers, title: "Smart Deck Builder", desc: "AI evaluates your entire collection and outputs tournament-ready lists with reasoning.", tag: "Core" },
+  { icon: Brain, title: "Archetype Fusion", desc: "Finds hidden bridges between partial archetypes to create unique, unexpected builds.", tag: "AI" },
+  { icon: Archive, title: "Collection Manager", desc: "Track every card with quantities, sets, rarity filters, and instant search.", tag: "Organize" },
+  { icon: Zap, title: "Multi-Game Engine", desc: "Pokémon, Magic, and Yu-Gi-Oh! — each with game-specific logic and meta awareness.", tag: "Platform" },
+  { icon: Shield, title: "Cloud Sync", desc: "Your data is encrypted, backed up, and accessible from any device, anytime.", tag: "Platform" },
 ];
 
 const FeaturesSection = () => (
-  <section id="features" className="border-t py-20">
+  <section id="features" className="border-t py-24">
     <div className="container">
-      <div className="mb-12 text-center">
-        <h2 className="text-3xl font-bold tracking-tight">Everything You Need to Compete</h2>
-        <p className="mt-2 text-muted-foreground">Powerful tools built for every type of TCG player.</p>
+      <div className="mb-14 text-center">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">Features</p>
+        <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Everything a competitive player needs</h2>
+        <p className="mt-3 text-muted-foreground">Tools that think like a pro so you can play like one.</p>
       </div>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {features.map((f) => (
-          <Card key={f.title} className="border-border/50 bg-card/60 backdrop-blur-sm transition-shadow hover:shadow-md">
-            <CardHeader className="pb-3">
-              <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                <f.icon className="h-5 w-5 text-primary" />
+          <Card
+            key={f.title}
+            className="group border-border/40 bg-card/50 backdrop-blur-sm transition-all hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5"
+          >
+            <CardHeader className="pb-2">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 transition-colors group-hover:bg-primary/15">
+                  <f.icon className="h-5 w-5 text-primary" />
+                </div>
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  {f.tag}
+                </span>
               </div>
-              <CardTitle className="text-lg">{f.title}</CardTitle>
+              <CardTitle className="text-base">{f.title}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">{f.desc}</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">{f.desc}</p>
             </CardContent>
           </Card>
         ))}
       </div>
-      <div className="mt-8 text-center">
+
+      <div className="mt-10 text-center">
         <Link to="/features">
-          <Button variant="outline" className="gap-1">
-            View All Features <ArrowRight className="h-3 w-3" />
+          <Button variant="outline" className="gap-1.5 rounded-full">
+            Explore All Features <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         </Link>
       </div>

@@ -1,30 +1,42 @@
-import { Camera, Cpu, Save, ArrowRight } from "lucide-react";
+import { Camera, Cpu, Save, ChevronRight } from "lucide-react";
 
 const steps = [
-  { step: "1", icon: Camera, title: "Scan or Search", desc: "Point your camera at any card — or search our database of every card ever printed." },
-  { step: "2", icon: Cpu, title: "AI Builds Your Deck", desc: "Our engine analyzes synergies, ratios, and meta trends to construct a winning list." },
-  { step: "3", icon: Save, title: "Save & Dominate", desc: "Export your deck, tweak it to your style, and take it to your next event." },
+  { step: "1", icon: Camera, title: "Scan or Search", desc: "Point your camera at a card or type a name. We identify it instantly from every set ever printed.", accent: "bg-primary/10" },
+  { step: "2", icon: Cpu, title: "AI Analyzes & Builds", desc: "Our engine evaluates synergies, ratios, and live meta data to assemble an optimized deck list.", accent: "bg-primary/10" },
+  { step: "3", icon: Save, title: "Save, Export & Win", desc: "One tap to save. Export to clipboard or share with teammates. Take it to locals or ladder.", accent: "bg-primary/10" },
 ];
 
 const HowItWorksSection = () => (
-  <section className="border-t bg-card/30 py-20">
+  <section className="border-t bg-card/30 py-24">
     <div className="container">
-      <div className="mb-12 text-center">
-        <h2 className="text-3xl font-bold tracking-tight">From Cards to Wins in 60 Seconds</h2>
-        <p className="mt-2 text-muted-foreground">Three steps. Zero friction.</p>
+      <div className="mb-14 text-center">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">How It Works</p>
+        <h2 className="text-3xl font-bold tracking-tight md:text-4xl">From scan to tournament-ready in 60 seconds</h2>
+        <p className="mt-3 text-muted-foreground">No setup. No learning curve. Just results.</p>
       </div>
-      <div className="mx-auto grid max-w-3xl gap-8 md:grid-cols-3">
+
+      <div className="mx-auto grid max-w-4xl gap-0 md:grid-cols-3">
         {steps.map((s, i) => (
-          <div key={s.step} className="relative text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-              <s.icon className="h-6 w-6 text-primary" />
-            </div>
-            <div className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">Step {s.step}</div>
-            <h3 className="font-semibold">{s.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{s.desc}</p>
+          <div key={s.step} className="relative flex flex-col items-center px-6 py-6 text-center">
+            {/* Connector line */}
             {i < steps.length - 1 && (
-              <ArrowRight className="absolute -right-4 top-7 hidden h-5 w-5 text-border md:block" />
+              <div className="absolute right-0 top-1/2 hidden -translate-y-1/2 md:block">
+                <ChevronRight className="h-5 w-5 text-border" />
+              </div>
             )}
+
+            {/* Step number ring */}
+            <div className="relative mb-5">
+              <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${s.accent}`}>
+                <s.icon className="h-7 w-7 text-primary" />
+              </div>
+              <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-sm">
+                {s.step}
+              </span>
+            </div>
+
+            <h3 className="mb-1.5 text-base font-semibold">{s.title}</h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">{s.desc}</p>
           </div>
         ))}
       </div>

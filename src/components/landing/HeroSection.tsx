@@ -1,63 +1,96 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Sparkles, Star, Users, Zap } from "lucide-react";
+import { ArrowRight, Sparkles, Star, Users, Zap, Play } from "lucide-react";
 
 const stats = [
-  { icon: Users, value: "12,000+", label: "Players" },
-  { icon: Star, value: "4.9/5", label: "Rating" },
+  { icon: Users, value: "12,000+", label: "Active Players" },
+  { icon: Star, value: "4.9★", label: "App Store" },
   { icon: Zap, value: "2M+", label: "Cards Scanned" },
 ];
 
+const logos = ["Pokémon", "Magic", "Yu-Gi-Oh!"];
+
 const HeroSection = () => (
   <section className="relative overflow-hidden">
-    {/* Gradient layers */}
-    <div className="absolute inset-0 bg-gradient-to-b from-primary/8 via-primary/3 to-transparent" />
-    <div className="absolute -top-40 left-1/2 h-80 w-[600px] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
+    {/* Ambient glow */}
+    <div className="absolute inset-0 bg-gradient-to-b from-primary/8 via-primary/2 to-transparent" />
+    <div className="absolute -top-48 left-1/2 h-96 w-[700px] -translate-x-1/2 rounded-full bg-primary/8 blur-[100px]" />
+    <div className="absolute -bottom-24 left-1/4 h-48 w-[400px] rounded-full bg-primary/5 blur-[80px]" />
 
-    <div className="container relative py-28 text-center md:py-36">
-      <Badge variant="secondary" className="mb-6 gap-1.5 px-4 py-1.5 text-xs font-medium shadow-sm">
-        <Sparkles className="h-3 w-3 text-primary" /> AI-Powered TCG Companion — 100% Free to Start
+    <div className="container relative py-28 text-center md:py-40">
+      {/* Trust badge */}
+      <Badge variant="secondary" className="mb-8 gap-1.5 border-primary/20 px-4 py-1.5 text-xs font-medium shadow-sm">
+        <Sparkles className="h-3 w-3 text-primary" /> Trusted by 12,000+ TCG players worldwide
       </Badge>
 
-      <h1 className="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight md:text-6xl lg:text-7xl">
-        Stop Losing to Bad Decks.
+      {/* Headline */}
+      <h1 className="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
+        Your cards deserve
         <br />
-        <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-          Start Winning with AI.
+        <span className="bg-gradient-to-r from-primary via-primary/85 to-primary/60 bg-clip-text text-transparent">
+          better decks.
         </span>
       </h1>
 
-      <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground md:text-xl">
-        Scan your cards in seconds, and let our AI build tournament-ready decks across Pokémon, Magic, and Yu-Gi-Oh! — no guesswork, no net-decking, just wins.
+      {/* Subheadline */}
+      <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg md:max-w-2xl md:text-xl">
+        Scan any card. Our AI instantly builds tournament-ready decks tuned to
+        your collection — across Pokémon, Magic, and Yu-Gi-Oh!
       </p>
 
+      {/* CTAs */}
       <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <Link to="/auth">
-          <Button size="lg" className="gap-2 rounded-full px-8 text-base shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30">
-            Build Your First Deck Free <ArrowRight className="h-4 w-4" />
+          <Button
+            size="lg"
+            className="gap-2 rounded-full px-10 text-base shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/30"
+          >
+            Build Your First Deck — Free <ArrowRight className="h-4 w-4" />
           </Button>
         </Link>
         <Link to="/features">
-          <Button variant="ghost" size="lg" className="gap-1 text-base text-muted-foreground">
-            See How It Works
+          <Button
+            variant="outline"
+            size="lg"
+            className="gap-2 rounded-full text-base"
+          >
+            <Play className="h-3.5 w-3.5" /> Watch Demo
           </Button>
         </Link>
       </div>
 
-      <p className="mt-4 text-xs text-muted-foreground">
-        No credit card · No downloads · Works in your browser
+      {/* Micro-copy */}
+      <p className="mt-4 text-xs text-muted-foreground/70">
+        No credit card · No downloads · Ready in 30 seconds
       </p>
 
+      {/* Supported games strip */}
+      <div className="mx-auto mt-14 max-w-xs">
+        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/50">
+          Works with
+        </p>
+        <div className="flex items-center justify-center gap-6">
+          {logos.map((name) => (
+            <span
+              key={name}
+              className="text-xs font-bold tracking-wide text-muted-foreground/40"
+            >
+              {name}
+            </span>
+          ))}
+        </div>
+      </div>
+
       {/* Social proof stats */}
-      <div className="mx-auto mt-12 flex max-w-sm items-center justify-center gap-8 border-t border-border/60 pt-8 sm:max-w-md sm:gap-12">
+      <div className="mx-auto mt-10 flex max-w-lg items-center justify-center gap-10 border-t border-border/40 pt-8">
         {stats.map((s) => (
           <div key={s.label} className="text-center">
             <div className="flex items-center justify-center gap-1.5">
-              <s.icon className="h-4 w-4 text-primary" />
-              <span className="text-lg font-bold">{s.value}</span>
+              <s.icon className="h-3.5 w-3.5 text-primary/70" />
+              <span className="text-lg font-bold tracking-tight">{s.value}</span>
             </div>
-            <span className="text-xs text-muted-foreground">{s.label}</span>
+            <span className="text-[11px] text-muted-foreground/60">{s.label}</span>
           </div>
         ))}
       </div>
