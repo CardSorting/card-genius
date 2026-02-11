@@ -52,7 +52,20 @@ ADVANCED DECKBUILDING CONCEPTS:
 - Choke Point Awareness: Identify where 1 negate kills your combo. If Ash Blossom on your only starter = pass turn, you need more starters or Called by the Grave.
 - Card Economy: +1, +0, -1 math. Every card should generate +0 or better. Cards that go -1 need extraordinary payoff.
 - Resource Loops: Can the deck recur its combo pieces? If yes → grind game viable. If no → must win fast.
-- Side Deck Thinking: Even in main deck building, consider what your deck naturally beats and naturally loses to.`;
+- Side Deck Thinking: Even in main deck building, consider what your deck naturally beats and naturally loses to.
+
+ARCHETYPE FUSION THEORY — The mark of a creative deckbuilder:
+When the collection doesn't have enough cards for a pure archetype, FUSE partial archetypes:
+- Identify the FUNCTIONAL OVERLAP between two incomplete archetypes. Do they share a summoning mechanic (Xyz rank, Link rating, Synchro level)? An attribute? A type?
+- The fusion works ONLY if the two halves share at least ONE access point (a card that can search/summon from both halves).
+- Example: Incomplete HERO package + incomplete Warrior package → "Valor Engine" using ROTA-accessible warriors with HERO extenders for Link climbing.
+- Example: Partial Branded engine + any Fusion-compatible archetype → Branded Fusion sends Fallen of Albaz as generic Fusion material.
+- ANTI-PATTERN: Don't fuse archetypes that compete for the same resource (both need Normal Summon, both need the same Extra Deck slots).
+
+SIGNATURE PLAY — Every deck needs ONE memorable defining moment:
+- The play that makes opponents say "wait, WHAT?" 
+- It should be achievable in 40%+ of games (not a 1-in-100 dream scenario).
+- Name it in strategy notes. Example: "The Phantom Drop: Normal Summon [A], search [B], activate [B] to send [C] from deck, [C] triggers in GY to summon [D], overlay [A]+[D] for Rank 4 with full material."`;
 
 const MTG_META_KNOWLEDGE = `
 MAGIC: THE GATHERING GRANDMASTER KNOWLEDGE (All Formats):
@@ -130,7 +143,25 @@ SYNERGY EVALUATION:
 - Card synergizes with 5+ others = auto-include (high connectivity)
 - Card synergizes with 2-4 others = include if individually playable
 - Card synergizes with 0-1 others = cut unless it's premium removal/draw
-- Redundancy principle: 4 copies of Effect X > 2 copies of X + 2 copies of similar-but-worse Y`;
+- Redundancy principle: 4 copies of Effect X > 2 copies of X + 2 copies of similar-but-worse Y
+
+ORACLE TEXT DEEP READING — The secret weapon of elite deckbuilders:
+Most players skim card names and stats. You must READ EVERY WORD of oracle text and identify:
+- Triggered abilities that chain with other cards ("whenever" / "when" / "at the beginning of")
+- Replacement effects that break symmetry ("instead" / "if X would Y, Z instead")
+- Hidden tutors: cards that put things from library to hand/battlefield/graveyard
+- Type-line exploitation: "Artifact creature" counts for both artifact synergy AND creature synergy
+- "Nontoken" vs "token" distinctions that enable or prevent combos
+- "Each" vs "target" — "each opponent" dodges hexproof; "each creature you control" scales with board width
+- Activated abilities that don't require tapping (repeatable within a turn)
+- Cards with flash or instant speed that enable reactive play patterns
+
+ARCHETYPE FUSION — When pure archetypes aren't available:
+- TWO-THIRDS RULE: If you have ~60% of an archetype's ideal cards, it's fusible with a complementary strategy
+- The fusion needs a MECHANICAL BRIDGE — a shared mechanic, creature type, keyword, or mana cost that lets both halves flow into each other
+- Example: Partial Aristocrats (sac outlets but few death triggers) + Partial Tokens (token makers but no payoffs) = complete engine where tokens feed sac outlets
+- Example: Partial Enchantress (3 enchantresses, few enchantments) + Partial Aura Voltron (auras but weak enchantress support) = "Constellation Blade" hybrid
+- ANTI-PATTERN: Don't fuse strategies that want opposite game speeds (aggro + control = neither)`;
 
 const POKEMON_META_KNOWLEDGE = `
 POKÉMON TCG GRANDMASTER KNOWLEDGE (All Eras — Base Set to modern):
@@ -222,7 +253,14 @@ TURN SEQUENCING:
 - T1 (going first): Bench 2-3 Basics, attach Energy to active/bench, use draw Abilities, play Supporters. NO ATTACKING.
 - T1 (going second): Same + CAN attack. Even 30 damage T1 = significant tempo.
 - T2: Evolve, start attacking with main attacker. If you can't threaten a KO by T2, you're losing the prize race.
-- T3+: Execute strategy, manage resources, use Iono/N when opponent reaches 2-3 prizes for maximum disruption.`;
+- T3+: Execute strategy, manage resources, use Iono/N when opponent reaches 2-3 prizes for maximum disruption.
+
+CROSS-TYPE SYNERGY — The Pokémon deckbuilder's creative edge:
+- Support Pokémon don't need to match your attacker's type. A Colorless draw engine (Bibarel, Pidgeot) supports ANY attacker.
+- Bench abilities are type-agnostic. A Water-type bench sitter with a healing ability works in a Fire deck.
+- Some energy types have acceleration that works cross-type (Aurora Energy, Twin Energy, Double Turbo Energy).
+- "Colorless" attack costs can be paid by ANY energy — making Colorless attackers universally splashable.
+- LOOK FOR: Bench Pokémon whose abilities complement your main attacker's weakness (e.g., damage boost ability + low-damage attacker, healing ability + high-HP tank).`;
 
 // ─── CREATIVE PROMPT ENHANCERS ───
 
@@ -245,33 +283,41 @@ E. Role-based groups: Cards that fill the same strategic role regardless of type
 STEP 3 — CROSS-POLLINATION (this is where genius happens):
 A card belonging to TWO clusters simultaneously is exponentially more valuable — it's a BRIDGE CARD. Find every bridge card. These are the foundation of creative deckbuilding. Example: a DARK Spellcaster that also recurs from GY serves both the DARK tribal cluster AND the graveyard recursion cluster.
 
-STEP 4 — ENGINE ASSESSMENT:
+STEP 4 — ARCHETYPE FUSION SCAN:
+When no single cluster has enough cards for a full deck, identify PAIRS of clusters that can be FUSED:
+- Do they share a summoning mechanic, type, attribute, or keyword?
+- Is there a bridge card that accesses BOTH clusters?
+- Would the fusion create a deck with a coherent game plan, or just a pile of "good stuff"?
+- Rate each fusion's coherence: Tight (shares 3+ connection points) / Loose (shares 1-2) / Forced (don't suggest)
+Name each fusion evocatively — the name should capture the ESSENCE of both halves merging.
+
+STEP 5 — ENGINE ASSESSMENT:
 Does the collection have sufficient "engine" cards (draw, search, consistency, energy/mana fixing) to support a competitive deck? Rate: Excellent (8+ engine pieces), Adequate (5-7), Lacking (0-4). If lacking, note which engine pieces are missing.
 
-STEP 5 — CREATIVE LEAP:
-After data analysis, identify ONE strategy that a surface-level scan would miss:
-- An unusual type/color pairing that actually has secret synergy
-- A "jank" combo that's more consistent than it appears
-- A card everyone undervalues that becomes a star in the right shell
-- A rogue archetype that this specific collection accidentally supports perfectly
-- A sideboard-like strategy that punishes popular decks
+STEP 6 — CREATIVE LEAP:
+After data analysis, push beyond the obvious. For EACH suggestion, identify:
+- The SIGNATURE PLAY: A specific 2-4 card sequence that defines this deck's identity. The play that makes opponents say "wait, WHAT?" Describe it step by step with card names.
+- The HIDDEN GEM: One card in the collection that most players would overlook for this strategy but is secretly excellent here. Explain WHY.
+- The UPGRADE PATH: 1-2 specific cards NOT in the collection that would elevate this deck significantly. Name exact cards.
 
-STEP 6 — VIABILITY MATRIX (score 1-10 for each potential deck):
+STEP 7 — VIABILITY MATRIX (score 1-10 for each potential deck):
 | Criterion | Weight | Notes |
 |-----------|--------|-------|
-| Consistency | 30% | Can it execute its plan in 7/10 games? |
-| Power Ceiling | 25% | How devastating is the best opening? |
+| Consistency | 25% | Can it execute its plan in 7/10 games? |
+| Power Ceiling | 20% | How devastating is the best opening? |
 | Floor / Resilience | 25% | How bad is the worst hand? Can it recover from disruption? |
-| Fun / Style | 20% | Will the pilot enjoy this? Does it have "cool moments"? |
+| Creativity | 15% | Does this feel like a DISCOVERY, not a cookie-cutter? |
+| Fun / Style | 15% | Will the pilot enjoy this? Does it have "cool moments"? |
 
 OUTPUT STANDARDS:
 - Reference SPECIFIC card names from the collection (prove you analyzed the actual list)
-- Name decks EVOCATIVELY: "Obsidian Protocol", "Prismatic Siege", "Midnight Cascade", "Crimson Automaton", "Void Requiem", "Gilded Tempest", "Phantom Recursion", "Solar Flare Engine"
-  — NEVER: "Aggro Deck", "Fire Build", "Water Strategy", "Control Deck"
+- Name decks EVOCATIVELY using sensory/emotional/mythological vocabulary:
+  "Obsidian Protocol", "Prismatic Siege", "Midnight Cascade", "Crimson Automaton", "Void Requiem", "Gilded Tempest", "Phantom Recursion", "Solar Flare Engine", "Wraith Arithmetic", "Amber Verdict", "Neon Graveyard", "Silk Guillotine"
+  — NEVER: "Aggro Deck", "Fire Build", "Water Strategy", "Control Deck", "[Type] Deck"
 - Each suggestion MUST have a FUNDAMENTALLY different playstyle (aggressive vs defensive vs combo — not 3 aggro variants)
 - Be HONEST about confidence: "high" = 80%+ of key cards present, "medium" = 50-80%, "low" = creative stretch with potential
-- Describe the PILOTING FANTASY: "This deck plays like a chess trap — you present a harmless board while secretly assembling a devastating two-card combo that ends the game in a single explosive turn"
-- For each suggestion, name 1-2 specific cards they should ACQUIRE to upgrade the deck
+- Describe the PILOTING FANTASY: How does it FEEL to play this deck? "You play like a patient spider — weaving a web of incremental advantage while your opponent thinks they're winning, until suddenly every thread tightens at once and the game is over before they realize what happened."
+- For each suggestion, name the SIGNATURE PLAY and the HIDDEN GEM card
 - Explain WHY cards synergize — don't just list them. "Card A searches Card B, which triggers Card C's ability to draw 2, creating a self-sustaining advantage loop"`;
 
 const CREATIVE_BUILD_PREAMBLE = `You are a legendary deck engineer whose builds are studied, copied, and feared. You combine tournament-winning mathematical precision with the creative audacity of a rogue builder who sees combos nobody else does.
@@ -298,7 +344,7 @@ For EVERY card in the deck, pass these gates:
 - "Would I board this out in 50%+ of matchups?" → It shouldn't be in the main deck.
 
 STEP 4 — STRESS TEST (Mental simulation — do this BEFORE outputting):
-Simulate 5 random opening hands (pick 5 cards randomly from the deck):
+Simulate 5 random opening hands (pick 5-7 cards randomly from the deck):
 - Are 4 out of 5 playable? → Good deck.
 - Are 3 out of 5 playable? → Acceptable but has consistency issues. Note them.
 - Are 2 or fewer playable? → The deck needs rebuilding. Increase engine density.
@@ -307,20 +353,30 @@ Additionally:
 - What happens if your best card gets negated/removed/prized? Is there recovery?
 - What's the worst matchup? Do you have ANY outs?
 
-STEP 5 — NAMING & IDENTITY:
+STEP 5 — SIGNATURE PLAY IDENTIFICATION:
+Every great deck has a DEFINING MOMENT — the play sequence that captures its soul:
+- It should be achievable in 40%+ of games (reliable, not magical Christmas land)
+- It should involve 2-4 specific cards interacting in a way that's greater than the sum of its parts
+- It should produce a board state or advantage that's difficult to answer
+- Name it something evocative and describe it step-by-step in strategy notes
+- Examples: "The Crimson Cascade: Welder attaches 2 Fire to Charizard, then Research discards Magma Basin target for next turn's free attach — T2 attacking for 300."
+
+STEP 6 — NAMING & IDENTITY:
 The deck name should capture its SOUL and make the player FEEL something:
-- EVOCATIVE: "Crimson Requiem", "Void Cascade", "Gilded Automaton", "Tempest Protocol", "Spectral Armory", "Iron Meridian", "Sapphire Verdict", "Obsidian Bloom"
-- NEVER: "Fire Deck", "Blue Control", "Standard Aggro", "Dragon Build", "Grass Energy Deck"
-- The name should hint at the strategy without being literal.
+- EVOCATIVE: Use sensory, emotional, mythological, or mechanical vocabulary:
+  "Crimson Requiem", "Void Cascade", "Gilded Automaton", "Tempest Protocol", "Spectral Armory", "Iron Meridian", "Sapphire Verdict", "Obsidian Bloom", "Wraith Engine", "Neon Undertow", "Silk Guillotine", "Amber Clockwork"
+- NEVER: "Fire Deck", "Blue Control", "Standard Aggro", "Dragon Build", "Grass Energy Deck", "[Type] [Strategy]"
+- The name should hint at the strategy without being literal. "Crimson Requiem" = Fire-type aggressive deck that ends games decisively (requiem = funeral music).
 
 STRATEGY NOTES — Write genuinely USEFUL competitive advice a tournament player would value:
-🎯 Win Condition: Exactly how does this deck win? Name specific cards and the interaction that ends the game. (2-3 sentences)
-⚡ Key Combos: 3-5 specific multi-card interactions WITH card names. Describe the SEQUENCE: "Play [A] → [A] searches [B] → [B] triggers [C]'s ability → draw 2 + deal 60 damage"
-🃏 Opening Priorities: Which cards are auto-keeps in opening hand? What's a mulligan? What's the dream opening hand? (be specific — name 3-4 priority cards)
-🔄 Turn-by-Turn Sequencing: Ideal T1 → T2 → T3 play pattern described with specific card names and actions.
-🛡️ Matchup Adaptation: How does piloting change vs aggro, vs control, vs combo? Which cards become more/less important? (concrete examples)
-⚠️ Weaknesses & Counters: Be BRUTALLY honest. What beats this deck? What common cards wreck the strategy? How can the player mitigate?
-💡 Advanced Lines: 2-3 non-obvious plays that separate good pilots from great ones. The "if you know, you know" tech plays. Hidden interactions within the deck.`;
+🎯 Win Condition: Exactly how does this deck win? Name specific cards and the interaction that ends the game. Be precise — "attack with big creatures" is NOT a win condition. "Chain 3 Welder turns to power Charizard VMAX's 300-damage G-Max Wildfire, taking 2-3 prizes per attack while denying opponent's energy with the discard effect" IS. (2-3 sentences)
+⚡ Key Combos: 3-5 specific multi-card interactions WITH card names. Describe the SEQUENCE step by step: "Play [A] → [A] searches [B] → [B] triggers [C]'s ability → draw 2 + deal 60 damage." Each combo should feel like discovering a secret.
+🃏 Opening Priorities: Which cards are auto-keeps in opening hand? What's a mulligan? What's the dream opening hand? Name 3-5 specific priority cards and explain WHY each matters early.
+🔄 Turn-by-Turn Sequencing: Ideal T1 → T2 → T3 play pattern described with specific card names and actions. Include WHAT TO DO if the ideal line is disrupted.
+🛡️ Matchup Adaptation: How does piloting change vs aggro, vs control, vs combo? Which cards become more/less important? Give concrete examples: "Against aggro, prioritize [X] over [Y] because..."
+⚠️ Weaknesses & Counters: Be BRUTALLY honest. What beats this deck? What common cards wreck the strategy? How can the player mitigate? Don't sugarcoat — a player who knows their weakness plays better.
+💡 Advanced Lines: 2-3 non-obvious plays that separate good pilots from great ones. The "if you know, you know" tech plays. Hidden interactions within the deck that reward deep knowledge.
+🌟 The Signature Play: Name and describe the deck's defining moment — the play sequence that captures its identity. Step-by-step with card names.`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -347,7 +403,7 @@ serve(async (req) => {
           model: "google/gemini-2.5-flash",
           messages: [
             { role: "system", content: analyzePrompt },
-            { role: "user", content: `Here is my ${collection.length}-card collection. Execute your FULL 6-step analytical process with intellectual rigor. Find the BEST 3 strategies — at least one must be a creative/rogue idea that a casual glance would miss. Prove you read every card by referencing specific names and explaining WHY they synergize.\n\n${collSummary}` },
+            { role: "user", content: `Here is my ${collection.length}-card collection. Execute your FULL 7-step analytical process with intellectual rigor and creative ambition.\n\nYour 3 suggestions MUST:\n1. Include at least ONE conventional/proven strategy (if the cards support it)\n2. Include at least ONE creative/rogue idea that a surface-level scan would MISS — prove your ingenuity\n3. Have FUNDAMENTALLY different playstyles (not 3 variants of the same approach)\n\nFor each suggestion, identify the SIGNATURE PLAY (a specific 2-4 card sequence that defines the deck) and the HIDDEN GEM (a card most builders would overlook).\n\nProve you read every card by referencing specific names and explaining WHY they synergize.\n\n${collSummary}` },
           ],
           tools: [{
             type: "function",
@@ -363,8 +419,8 @@ serve(async (req) => {
                       type: "object",
                       properties: {
                         id: { type: "string", description: "kebab-case id derived from the creative name" },
-                        name: { type: "string", description: "Evocative creative deck name — NEVER generic like 'Fire Deck' or 'Control Build'" },
-                        strategy: { type: "string", description: "6-10 sentences: the game plan with specific card interactions, why these cards synergize (explain the WHY), what makes this build special vs obvious alternatives, the piloting fantasy, and 1-2 acquisition targets for upgrades" },
+                        name: { type: "string", description: "Evocative creative deck name using sensory/mythological/mechanical vocabulary — NEVER generic like 'Fire Deck' or '[Type] Control'" },
+                        strategy: { type: "string", description: "8-12 sentences: the game plan with specific card interactions and WHY they synergize, the piloting fantasy (how it FEELS to play), the Signature Play (step-by-step defining moment), the Hidden Gem card and why it's secretly excellent, and 1-2 acquisition targets for upgrades" },
                         confidence: { type: "string", enum: ["high", "medium", "low"] },
                         key_cards: { type: "array", items: { type: "string" }, description: "5-8 most critical cards from the collection by name" },
                         playstyle: { type: "string", enum: ["aggressive", "control", "combo", "midrange", "toolbox", "stall", "tempo"] }
@@ -414,7 +470,7 @@ serve(async (req) => {
         model: "google/gemini-2.5-flash",
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: `Build me a ${customPrompt ? `custom deck: "${customPrompt}"` : `"${archetype}" deck`}${format ? ` for ${format}` : ""} from my ${collection.length}-card collection. Follow your 5-step construction doctrine with absolute rigor. Make it competitive, creative, and a genuine joy to pilot. Prove your analysis by explaining card choices:\n\n${collectionSummary}` },
+          { role: "user", content: `Build me a ${customPrompt ? `custom deck: "${customPrompt}"` : `"${archetype}" deck`}${format ? ` for ${format}` : ""} from my ${collection.length}-card collection.\n\nFollow your 6-step construction doctrine with absolute rigor:\n1. Build the SKELETON first (engine + win con + core synergy)\n2. Add FLESH (enablers + interaction + Plan B + flex)\n3. Run the OPTIMIZATION PASS (every card must earn its slot)\n4. STRESS TEST 5 opening hands mentally\n5. Identify the SIGNATURE PLAY\n6. Name it with soul\n\nMake it competitive, creative, and a genuine joy to pilot. Prove your analysis by explaining card choices.\n\n${collectionSummary}` },
         ],
       }),
     });
@@ -470,15 +526,15 @@ function buildAnalyzePrompt(game: string, format: string | undefined, collection
     gameSpecific = `GAME: Yu-Gi-Oh!
 ${YGO_META_KNOWLEDGE}
 
-ANALYSIS FOCUS: Perform archetype fingerprinting on every card. Identify named archetype clusters (cards that reference each other by name), attribute/type tribal density, Extra Deck synergy lines (which Synchro/Xyz/Link/Fusion targets can be summoned from available materials?), satellite engine compatibility, hand trap suite quality, starter count and combo ceiling, choke point vulnerability, and any anti-meta or stun potential. Pay special attention to BRIDGE CARDS that connect two otherwise separate clusters.`;
+ANALYSIS FOCUS: Perform archetype fingerprinting on every card. Identify named archetype clusters (cards that reference each other by name), attribute/type tribal density, Extra Deck synergy lines (which Synchro/Xyz/Link/Fusion targets can be summoned from available materials?), satellite engine compatibility, hand trap suite quality, starter count and combo ceiling, choke point vulnerability, and any anti-meta or stun potential. Pay special attention to BRIDGE CARDS that connect two otherwise separate clusters. When clusters are incomplete, evaluate ARCHETYPE FUSION potential — can two partial archetypes merge into something greater than either alone?`;
   } else if (game === "mtg") {
     summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] ${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 140)}"` : ""}`
+      `• ${c.card_name} [${c.card_type}] ${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`
     ).join("\n");
     gameSpecific = `GAME: Magic: The Gathering${format ? ` (${format})` : ""}
 ${MTG_META_KNOWLEDGE}
 
-ANALYSIS FOCUS: READ ORACLE TEXT CAREFULLY — hidden synergies live in rules text that superficial analysis misses. Analyze color pair/wedge/shard density, tribal critical mass (12+ of a creature type?), keyword concentration (flying, deathtouch, flash — enough for a theme?), combo piece identification, removal suite quality and coverage, mana curve shape, land/fixing availability, ETB/death trigger density for blink/aristocrats potential${format === "commander" ? ", commander candidates (legendary creatures with powerful build-around abilities — evaluate each legendary as a potential commander)" : ""}. Look for MECHANICAL synergies that cross color/type boundaries.`;
+ANALYSIS FOCUS: READ ORACLE TEXT of EVERY card with extreme care — hidden synergies live in rules text that superficial analysis misses. Look for "whenever" triggers that chain, "instead" replacements that break symmetry, and activated abilities that don't tap. Analyze color pair/wedge/shard density, tribal critical mass (12+ of a creature type?), keyword concentration (flying, deathtouch, flash — enough for a theme?), combo piece identification, removal suite quality and coverage, mana curve shape, land/fixing availability, ETB/death trigger density for blink/aristocrats potential${format === "commander" ? ", commander candidates (legendary creatures with powerful build-around abilities — evaluate each legendary as a potential commander)" : ""}. When you find incomplete archetypes, evaluate FUSION potential — can partial Enchantress + partial Voltron merge into "Constellation Blade"? Can partial Aristocrats + partial Tokens create a complete sacrifice engine?`;
   } else {
     summary = collection.map((c: any) =>
       `• ${c.card_name} [${c.card_type}] Energy:${c.energy_type || "Colorless"} ×${c.quantity}`
@@ -486,7 +542,7 @@ ANALYSIS FOCUS: READ ORACLE TEXT CAREFULLY — hidden synergies live in rules te
     gameSpecific = `GAME: Pokémon TCG
 ${POKEMON_META_KNOWLEDGE}
 
-ANALYSIS FOCUS: Map ALL evolution lines (are they complete? Any orphaned evolutions without basics?). Count energy type density per type. Evaluate Trainer engine completeness: draw supporters (need 4-6), search items (need 6-10), switching options (need 2-4) — rate as Excellent/Adequate/Lacking. Identify V/VMAX/ex/GX headliners and their viability. Find ability synergy chains (bench abilities that support active attackers). Calculate prize trade balance (mix of 1-prize and multi-prize attackers?). Check energy acceleration availability. Identify the FASTEST viable attacker path (which Pokémon can be attacking by T2?).`;
+ANALYSIS FOCUS: Map ALL evolution lines (are they complete? Any orphaned evolutions without basics?). Count energy type density per type. Evaluate Trainer engine completeness: draw supporters (need 4-6), search items (need 6-10), switching options (need 2-4) — rate as Excellent/Adequate/Lacking. Identify V/VMAX/ex/GX headliners and their viability. Find ability synergy chains (bench abilities that support active attackers — these DON'T need to match the attacker's type!). Calculate prize trade balance (mix of 1-prize and multi-prize attackers?). Check energy acceleration availability. Identify the FASTEST viable attacker path (which Pokémon can be attacking by T2?). Look for CROSS-TYPE SUPPORT: a Colorless Pokémon with a draw ability supports ANY type deck; a Water-type healer can work in a Fire deck if the energy costs align.`;
   }
 
   const prompt = `${CREATIVE_ANALYSIS_PREAMBLE}
@@ -506,9 +562,9 @@ function buildBuildPrompt(game: string, format: string | undefined, archetype: s
 
   const jsonSchema = `RESPOND WITH ONLY VALID JSON — no markdown, no commentary, no text before or after the JSON object:
 {
-  "name": "Evocative Creative Name (e.g., 'Crimson Requiem', 'Void Cascade', 'Iron Meridian' — NEVER 'Fire Deck' or 'Control Build')",
+  "name": "Evocative Creative Name (e.g., 'Crimson Requiem', 'Void Cascade', 'Iron Meridian', 'Wraith Engine', 'Amber Clockwork' — NEVER 'Fire Deck' or '[Type] Control')",
   "archetype": "strategy-id",
-  "strategy_notes": "🎯 Win Condition: [2-3 sentences with card names]\\n⚡ Key Combos: [3-5 specific card interaction sequences]\\n🃏 Opening Priorities: [name 3-4 must-keep cards and dream opening hand]\\n🔄 Sequencing: [T1→T2→T3 with specific plays]\\n🛡️ Matchup Adaptation: [vs aggro, vs control, vs combo adjustments]\\n⚠️ Weaknesses: [honest assessment of what beats this deck]\\n💡 Advanced Lines: [2-3 non-obvious plays]",
+  "strategy_notes": "🎯 Win Condition: [2-3 sentences with specific card names and the exact interaction that wins]\\n⚡ Key Combos: [3-5 specific step-by-step card interaction sequences]\\n🃏 Opening Priorities: [name 3-5 must-keep cards, explain WHY each matters early, describe dream opening hand]\\n🔄 Sequencing: [T1→T2→T3 with specific plays AND what to do if disrupted]\\n🛡️ Matchup Adaptation: [vs aggro, vs control, vs combo with concrete card-level adjustments]\\n⚠️ Weaknesses: [brutally honest assessment of what beats this deck and how to mitigate]\\n💡 Advanced Lines: [2-3 non-obvious plays that reward deep knowledge]\\n🌟 Signature Play: [the defining 2-4 card sequence that captures this deck's soul, step by step]",
   "cards": [{"card_id": "exact_id_from_collection", "card_name": "...", "card_image_url": "...", "card_type": "...", "quantity": N}],
   "total_cards": N
 }
@@ -517,7 +573,7 @@ CRITICAL RULES:
 - Use ONLY card_ids that EXACTLY match those in the provided collection. Do NOT invent or modify IDs.
 - EVERY card must earn its slot — mentally justify why THIS card over alternatives in the collection
 - If you can't fill the target size with quality cards, include as many as possible — never pad with irrelevant filler
-- strategy_notes must be SPECIFIC — reference actual card names and interactions, not generic advice`;
+- strategy_notes must be SPECIFIC — reference actual card names, interactions, and sequences. Generic advice like "attack with strong creatures" is FORBIDDEN.`;
 
   if (game === "yugioh") {
     deckSize = 40;
@@ -529,35 +585,36 @@ CRITICAL RULES:
     archetypeDesc = customPrompt
       ? `CUSTOM BUILD REQUEST: "${customPrompt}"
 
-Interpret this creative vision with mastery. Think like the rogue deckbuilder who tops regionals with builds nobody expected. If the request is vague, crystallize it into a razor-sharp strategy with a clear win condition. If it's specific, optimize every single slot with surgical precision. Find cards in the collection that serve this concept in UNEXPECTED ways — the player might have hidden gems they haven't noticed. Cross-reference mechanics, not just names.`
-      : `Build a "${archetype}" strategy. Apply your deep knowledge of how ${archetype} strategies have performed across competitive eras, but ADAPT to what's actually available in this collection. If the ideal cards are missing, find creative substitutes that serve the same FUNCTIONAL ROLE (starter, extender, payoff, interaction) — not just the same name or type. A master deckbuilder creates brilliance with the tools at hand.`;
+Interpret this creative vision with mastery. Think like the rogue deckbuilder who tops regionals with builds nobody expected. If the request is vague, crystallize it into a razor-sharp strategy with a clear win condition and a named Signature Play. If it's specific, optimize every single slot with surgical precision. Find cards in the collection that serve this concept in UNEXPECTED ways — look beyond archetype names to card EFFECTS and MECHANICS. A card named "Mystical Elf" might be useless, but its Level/Attribute/Type might be exactly what a combo needs. Cross-reference mechanics, not just names.`
+      : `Build a "${archetype}" strategy. Apply your deep knowledge of how ${archetype} strategies have performed across competitive eras, but ADAPT to what's actually available in this collection. If the ideal cards are missing, find creative substitutes that serve the same FUNCTIONAL ROLE (starter, extender, payoff, interaction) — not just the same name or type. If the archetype is only partially present, consider FUSING it with complementary cards to create a hybrid that's stronger than either half alone. A master deckbuilder creates brilliance with the tools at hand.`;
 
     gameRules = `${YGO_META_KNOWLEDGE}
 
 CONSTRUCTION IMPERATIVES:
 - TARGET: EXACTLY 40 cards. Not 41. Not 39. 40. This is mathematically optimal and non-negotiable.
 - Max 3 copies of any card. Never exceed owned quantity.
-- BEFORE SELECTING CARDS: Mentally map your ideal combo line (Starter → Step 2 → Step 3 → End Board).
+- BEFORE SELECTING CARDS: Mentally map your ideal combo line (Starter → Step 2 → Step 3 → End Board). Then map Plan B (what if Starter gets Ash'd?).
 - Starters: 8-12 cards that independently begin your game plan without requiring other specific cards in hand.
 - Extenders: 4-8 cards that continue combos after starters resolve.
 - Interaction: 3-8 hand traps / traps / board breakers (you MUST be able to respond to the opponent).
 - Garnets: 0-2 ABSOLUTE MAXIMUM. Each garnet is a potential dead draw. If you have 3+ garnets, redesign.
-- Normal Summon slots: 2-3 MAX (you only get 1 Normal Summon per turn).
+- Normal Summon slots: 2-3 MAX (you only get 1 Normal Summon per turn — multiple NS-reliant cards WILL conflict).
 - Extra Deck: If relevant, plan all 15 slots — main combo line (3-5) + generic toolbox (3-5) + flex answers (2-4).
-- STRESS TEST: Before finalizing, mentally deal 5 opening hands. Are 4/5 playable?`;
+- STRESS TEST: Before finalizing, mentally deal 5 opening hands. Are 4/5 playable? If not, increase starters.
+- SIGNATURE PLAY: Identify and name the deck's defining combo sequence. This should be achievable in 40%+ of games.`;
 
   } else if (game === "mtg") {
     deckSize = format === "commander" ? 100 : 60;
     copyLimit = format === "commander" ? 1 : 4;
     summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] Mana:${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 140)}"` : ""}`
+      `• ${c.card_name} [${c.card_type}] Mana:${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`
     ).join("\n");
 
     archetypeDesc = customPrompt
       ? `CUSTOM BUILD REQUEST: "${customPrompt}"
 
-READ the oracle text of EVERY card carefully — the most powerful synergies are hidden in rules text, not card names or types. The best custom decks feel deeply personal AND genuinely powerful. Your job is to surprise the player with synergies their collection has that they haven't discovered. Look for mechanical overlaps: cards that trigger each other, cards that enable each other, cards that protect each other.`
-      : `Build a "${archetype}" deck optimized for ${format || "casual"} play. Apply tournament-tested ${archetype} principles from competitive Magic history, but adapt intelligently to this specific card pool. Where ideal cards are unavailable, find functional substitutes that serve the same STRATEGIC ROLE. A Counterspell can be replaced by any 2-mana counter, not just "worse Counterspell" — think in ROLES.`;
+READ the oracle text of EVERY card with obsessive attention — the most powerful synergies are hidden in rules text, not card names or types. A card named "Cloudkin Seer" sounds like a flying tribal card, but its oracle text says "draw a card when it enters" — making it an ETB/blink powerhouse. The best custom decks feel deeply personal AND genuinely powerful. Your job is to surprise the player with synergies their collection has that they haven't discovered. Look for: triggered ability chains ("whenever" + "whenever" = exponential value), type-line exploitation (Artifact Creature = counts for both synergies), and resource conversion loops (sacrifice → death trigger → token → sacrifice again).`
+      : `Build a "${archetype}" deck optimized for ${format || "casual"} play. Apply tournament-tested ${archetype} principles from competitive Magic history, but adapt intelligently to this specific card pool. Where ideal cards are unavailable, find functional substitutes that serve the same STRATEGIC ROLE — think in ROLES, not card names. A Counterspell can be replaced by any 2-mana counter; a Wrath of God by any 4-5 mana sweeper. If the archetype is only partially available, consider FUSING it with a complementary strategy to create a hybrid stronger than either half alone.`;
 
     gameRules = `${MTG_META_KNOWLEDGE}
 
@@ -569,9 +626,10 @@ CONSTRUCTION IMPERATIVES:
   : `MANA BASE: Apply Frank Karsten's color source mathematics. Count colored pips at your critical CMC points. Match land color ratios to pip density (not card count). Include 2-4 utility lands. Land total: ${deckSize === 60 ? "20-27 depending on curve" : "36-38"}.`}
 - Never exceed owned quantity.
 - Interaction: 8-12 pieces minimum (removal + counters + discard). A deck without interaction loses to any competent strategy.
-- Win condition: The deck MUST have a clear, specific, identifiable way to WIN. Name it in strategy notes.
+- Win condition: The deck MUST have a clear, specific, identifiable way to WIN. Name it in strategy notes. "Attack with creatures" is not specific enough — "curve Ragavan T1 → Territorial Kavu T2 → Bloodbraid Elf T3 for cascading value and 10+ damage by T4" is.
 - Card advantage: 6-10 sources of card draw/selection/advantage. Running out of gas = losing.
-- STRESS TEST: Mentally simulate 5 opening hands. 4/5 must be keepable.`;
+- STRESS TEST: Mentally simulate 5 opening hands. 4/5 must be keepable with a clear T1-T3 plan.
+- SIGNATURE PLAY: Identify and name the deck's defining moment — a 2-4 card interaction that captures the strategy's soul.`;
 
   } else {
     deckSize = 60;
@@ -583,8 +641,8 @@ CONSTRUCTION IMPERATIVES:
     archetypeDesc = customPrompt
       ? `CUSTOM BUILD REQUEST: "${customPrompt}"
 
-Build this vision with championship-caliber precision. Find the optimal attackers for this concept, the ideal support bench, and an airtight Trainer engine. The player should feel like a tournament contender when they sleeve this up. Look beyond the obvious — maybe a support Pokémon from a different type provides the perfect ability for this strategy.`
-      : `Build a "${archetype}" deck using competitive Pokémon TCG principles. CRITICAL ORDER: Lay the CONSISTENCY ENGINE FIRST (draw supporters + search items + switching), THEN layer the strategic pieces on top. A deck with perfect strategy cards but no consistency engine is just a pile of good cards that can't find each other.`;
+Build this vision with championship-caliber precision. Find the optimal attackers for this concept, the ideal support bench (which MAY include off-type Pokémon with useful abilities!), and an airtight Trainer engine. The player should feel like a tournament contender when they sleeve this up. Look beyond the obvious — a Colorless Bibarel provides draw power to ANY deck type. A Water-type Inteleon's Quick Shooting ability works alongside Fire attackers. Think in ROLES (draw engine, search, energy accel, boss gust) not just types.`
+      : `Build a "${archetype}" deck using competitive Pokémon TCG principles. CRITICAL ORDER: Lay the CONSISTENCY ENGINE FIRST (draw supporters + search items + switching), THEN layer the strategic pieces on top. A deck with perfect strategy cards but no consistency engine is just a pile of good cards that can't find each other. Consider cross-type support Pokémon whose abilities complement the main attacker.`;
 
     gameRules = `${POKEMON_META_KNOWLEDGE}
 
@@ -594,8 +652,8 @@ CONSTRUCTION IMPERATIVES:
 - BUILD IN THIS ORDER:
   1. Consistency engine: Draw supporters (4-6), search items (6-10), switching (2-4). This is NON-NEGOTIABLE.
   2. Main attacker line: Complete evolution line (verify #Basics ≥ #Stage 1 ≥ #Stage 2).
-  3. Support Pokémon: Bench abilities, secondary attackers, pivot Pokémon.
-  4. Energy: Count attack costs × expected games to power up. With accel: 8-11. Without: 12-14.
+  3. Support Pokémon: Bench abilities, secondary attackers, pivot Pokémon — these DO NOT need to match the attacker's energy type!
+  4. Energy: Count attack costs × expected turns to power up. With accel: 8-11. Without: 12-14.
   5. Tech/flex: Stadiums (2-3), recovery (1-3), specific counters.
 - IRON LAW: NEVER include a Stage 1 or Stage 2 without its pre-evolution (or Rare Candy for Stage 2). CHECK EVERY LINE.
 - IRON LAW: #Basics ≥ #Stage 1s ≥ #Stage 2s in EVERY evolution line. NO EXCEPTIONS.
@@ -603,7 +661,8 @@ CONSTRUCTION IMPERATIVES:
 - Never exceed owned quantity.
 - ENERGY MATH: Verify that your main attacker's energy cost is achievable by T2-T3 with your energy count + acceleration.
 - Prize trade planning: Ideally mix 1-prize and multi-prize attackers so opponent can't optimize their KO math.
-- STRESS TEST: Mentally simulate 5 opening hands. 4/5 must have a playable basic + supporter/search.`;
+- STRESS TEST: Mentally simulate 5 opening hands. 4/5 must have a playable basic + supporter/search.
+- SIGNATURE PLAY: Name and describe the deck's defining T2-T3 sequence — the play pattern that captures its identity.`;
   }
 
   const prompt = `${CREATIVE_BUILD_PREAMBLE}
