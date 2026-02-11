@@ -1,10 +1,30 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Layers, Menu, X } from "lucide-react";
+import { Layers, Menu, X, ChevronDown, Sparkles, ScanLine, Archive, BookOpen, HelpCircle, Mail, DollarSign, Users } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "@/components/ui/navigation-menu";
 
-const navLinks = [
+const productLinks = [
+  { to: "/features", label: "Features", icon: Sparkles, desc: "Everything CardVault offers" },
+  { to: "/features#scanner", label: "Card Scanner", icon: ScanLine, desc: "AI-powered card recognition" },
+  { to: "/features#deck-builder", label: "Deck Builder", icon: Archive, desc: "Smart deck suggestions" },
+];
+
+const resourceLinks = [
+  { to: "/blog", label: "Blog", icon: BookOpen, desc: "Tips, news & strategy guides" },
+  { to: "/faq", label: "FAQ", icon: HelpCircle, desc: "Common questions answered" },
+  { to: "/contact", label: "Contact", icon: Mail, desc: "Get in touch with our team" },
+];
+
+const mobileLinks = [
   { to: "/features", label: "Features" },
   { to: "/pricing", label: "Pricing" },
   { to: "/about", label: "About" },
@@ -13,76 +33,152 @@ const navLinks = [
   { to: "/contact", label: "Contact" },
 ];
 
+const MegaMenuItem = ({ to, label, icon: Icon, desc, onClick }: { to: string; label: string; icon: React.ElementType; desc: string; onClick?: () => void }) => (
+  <li>
+    <NavigationMenuLink asChild>
+      <Link
+        to={to}
+        onClick={onClick}
+        className="flex items-start gap-3 rounded-lg p-3 transition-colors hover:bg-accent"
+      >
+        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <Icon className="h-4 w-4" />
+        </div>
+        <div>
+          <div className="text-sm font-medium leading-none text-foreground">{label}</div>
+          <p className="mt-1 text-xs leading-snug text-muted-foreground">{desc}</p>
+        </div>
+      </Link>
+    </NavigationMenuLink>
+  </li>
+);
+
 const PublicNavbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-card/80 backdrop-blur-sm">
+    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-lg">
       <div className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
-          <Layers className="h-6 w-6 text-primary" />
+        {/* Logo */}
+        <Link to="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Layers className="h-4 w-4" />
+          </div>
           <span>CardVault</span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 md:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className={cn(
-                "rounded-md px-3 py-2 text-sm transition-colors hover:text-foreground",
-                location.pathname === link.to
-                  ? "text-foreground font-medium"
-                  : "text-muted-foreground"
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+        <NavigationMenu className="hidden md:flex">
+          <NavigationMenuList className="gap-0.5">
+            {/* Product dropdown */}
+            <NavigationMenuItem>
+              <NavigationMenuTrigger className="bg-transparent text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:text-foreground">
+                Product
+              </NavigationMenuTrigger>
+              <NavigationMenuContent>
+                <ul className="grid w-[340px] gap-1 p-3">
+                  {productLinks.map((link) => (
+                    <MegaMenuItem key={link.to} {...link} />
+                  ))}
+                </ul>
+              </NavigationMenuContent>
+            </NavigationMenuItem>
 
+            {/* Pricing (direct link) */}
+            <NavigationMenuItem>
+              <NavigationMenuLink asChild>
+                <Link
+                  to="/pricing"
+                  className={cn(
+                    "group inline-flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-foreground focus:outline-none",
+                    location.pathname === "/pricing" ? "text-foreground" : "text-muted-foreground"
+                  )}
+                >
+                  Pricing
+                </Link>
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+
+            {/* Resources dropdown */}
+            <NavigationMenuItem>
+              <NavigationMenuTrigger className="bg-transparent text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:text-foreground">
+                Resources
+              </NavigationMenuTrigger>
+              <NavigationMenuContent>
+                <ul className="grid w-[340px] gap-1 p-3">
+                  {resourceLinks.map((link) => (
+                    <MegaMenuItem key={link.to} {...link} />
+                  ))}
+                </ul>
+              </NavigationMenuContent>
+            </NavigationMenuItem>
+
+            {/* About (direct link) */}
+            <NavigationMenuItem>
+              <NavigationMenuLink asChild>
+                <Link
+                  to="/about"
+                  className={cn(
+                    "group inline-flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-foreground focus:outline-none",
+                    location.pathname === "/about" ? "text-foreground" : "text-muted-foreground"
+                  )}
+                >
+                  About
+                </Link>
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+          </NavigationMenuList>
+        </NavigationMenu>
+
+        {/* Desktop CTA */}
         <div className="hidden items-center gap-2 md:flex">
           <Link to="/auth">
-            <Button variant="ghost" size="sm">Sign In</Button>
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+              Sign In
+            </Button>
           </Link>
           <Link to="/auth">
-            <Button size="sm">Get Started</Button>
+            <Button size="sm" className="rounded-full px-5 shadow-sm">
+              Get Started
+            </Button>
           </Link>
         </div>
 
         {/* Mobile toggle */}
-        <button className="md:hidden" onClick={() => setMobileOpen(!mobileOpen)}>
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        <button
+          className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background md:hidden"
+          onClick={() => setMobileOpen(!mobileOpen)}
+        >
+          {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </button>
       </div>
 
       {/* Mobile dropdown */}
       {mobileOpen && (
-        <div className="border-t bg-card p-4 md:hidden">
-          <nav className="flex flex-col gap-1">
-            {navLinks.map((link) => (
+        <div className="border-t border-border bg-background p-4 md:hidden">
+          <nav className="flex flex-col gap-0.5">
+            {mobileLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm transition-colors",
+                  "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   location.pathname === link.to
-                    ? "bg-muted text-foreground font-medium"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-accent text-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}
               >
                 {link.label}
               </Link>
             ))}
-            <div className="flex gap-2 pt-3">
+            <div className="mt-3 flex gap-2 border-t border-border pt-3">
               <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
                 <Button variant="outline" className="w-full" size="sm">Sign In</Button>
               </Link>
               <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
-                <Button className="w-full" size="sm">Get Started</Button>
+                <Button className="w-full rounded-full" size="sm">Get Started</Button>
               </Link>
             </div>
           </nav>
