@@ -157,6 +157,35 @@ export type Database = {
           },
         ]
       }
+      deck_votes: {
+        Row: {
+          created_at: string
+          deck_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          deck_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          deck_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deck_votes_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "decks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       decks: {
         Row: {
           archetype: string
@@ -164,6 +193,7 @@ export type Database = {
           format: string | null
           game: string
           id: string
+          is_published: boolean
           name: string
           strategy_notes: string | null
           user_id: string
@@ -174,6 +204,7 @@ export type Database = {
           format?: string | null
           game?: string
           id?: string
+          is_published?: boolean
           name: string
           strategy_notes?: string | null
           user_id: string
@@ -184,6 +215,7 @@ export type Database = {
           format?: string | null
           game?: string
           id?: string
+          is_published?: boolean
           name?: string
           strategy_notes?: string | null
           user_id?: string

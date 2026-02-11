@@ -18,6 +18,7 @@ import Collection from "@/pages/Collection";
 import Scanner from "@/pages/Scanner";
 import DeckBuilder from "@/pages/DeckBuilder";
 import SavedDecks from "@/pages/SavedDecks";
+import CommunityDecks from "@/pages/CommunityDecks";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -67,6 +68,7 @@ const App = () => (
                 <Route path="/dashboard/scanner" element={<Scanner />} />
                 <Route path="/dashboard/deck-builder" element={<DeckBuilder />} />
                 <Route path="/dashboard/decks" element={<SavedDecks />} />
+                <Route path="/dashboard/community" element={<CommunityDecks />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />

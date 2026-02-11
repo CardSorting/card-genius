@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useGameContext } from "@/hooks/useGameContext";
 import GameSwitcher from "@/components/GameSwitcher";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, ScanLine, Layers, Archive, LogOut } from "lucide-react";
+import { LayoutGrid, ScanLine, Layers, Archive, Trophy, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -11,6 +11,7 @@ const navItems = [
   { to: "/dashboard/scanner", icon: ScanLine, label: "Scan" },
   { to: "/dashboard/deck-builder", icon: Layers, label: "Build" },
   { to: "/dashboard/decks", icon: Archive, label: "Decks" },
+  { to: "/dashboard/community", icon: Trophy, label: "Community" },
 ];
 
 const AppLayout = () => {

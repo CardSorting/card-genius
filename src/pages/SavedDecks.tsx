@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Copy, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { Loader2, Copy, ChevronDown, ChevronUp, Trash2, Globe, Lock } from "lucide-react";
 import { format } from "date-fns";
 
 type DeckCard = {
@@ -25,6 +25,7 @@ type Deck = {
   strategy_notes: string | null;
   created_at: string;
   format: string | null;
+  is_published: boolean;
 };
 
 const SavedDecks = () => {
@@ -67,6 +68,19 @@ const SavedDecks = () => {
     cards.forEach((c) => lines.push(`${c.quantity}x ${c.card_name}`));
     navigator.clipboard.writeText(lines.join("\n"));
     toast({ title: "Deck copied to clipboard" });
+  };
+
+  const togglePublish = async (deck: Deck) => {
+    const { error } = await supabase
+      .from("decks")
+      .update({ is_published: !deck.is_published })
+      .eq("id", deck.id);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      refetch();
+      toast({ title: deck.is_published ? "Deck unpublished" : "Deck published to community!" });
+    }
   };
 
   const deleteDeck = async (id: string) => {
@@ -130,7 +144,10 @@ const SavedDecks = () => {
                         ))}
                       </div>
                     )}
-                    <div className="flex gap-2 pt-2">
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      <Button size="sm" variant={deck.is_published ? "default" : "secondary"} onClick={() => togglePublish(deck)}>
+                        {deck.is_published ? <><Globe className="mr-1 h-3 w-3" /> Published</> : <><Lock className="mr-1 h-3 w-3" /> Publish</>}
+                      </Button>
                       <Button size="sm" variant="secondary" onClick={() => deckCards && exportDeck(deck, deckCards)}>
                         <Copy className="mr-1 h-3 w-3" /> Export
                       </Button>
