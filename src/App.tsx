@@ -7,6 +7,12 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { GameProvider } from "@/hooks/useGameContext";
 import AppLayout from "@/components/AppLayout";
 import Landing from "@/pages/Landing";
+import Features from "@/pages/Features";
+import Pricing from "@/pages/Pricing";
+import About from "@/pages/About";
+import Blog from "@/pages/Blog";
+import FAQ from "@/pages/FAQ";
+import Contact from "@/pages/Contact";
 import Auth from "@/pages/Auth";
 import Collection from "@/pages/Collection";
 import Scanner from "@/pages/Scanner";
@@ -39,8 +45,14 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
-              {/* Public pages */}
+              {/* Public marketing pages */}
               <Route path="/" element={<Landing />} />
+              <Route path="/features" element={<Features />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/faq" element={<FAQ />} />
+              <Route path="/contact" element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
 
               {/* Protected dashboard */}

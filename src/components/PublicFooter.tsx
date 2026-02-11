@@ -6,10 +6,10 @@ const PublicFooter = () => (
     <div className="container py-12">
       <div className="grid gap-8 md:grid-cols-4">
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-lg font-bold">
+          <Link to="/" className="flex items-center gap-2 text-lg font-bold">
             <Layers className="h-5 w-5 text-primary" />
             CardVault
-          </div>
+          </Link>
           <p className="text-sm text-muted-foreground">
             The ultimate TCG companion for collectors and deck builders.
           </p>
@@ -18,18 +18,18 @@ const PublicFooter = () => (
         <div className="space-y-3">
           <h4 className="text-sm font-semibold">Product</h4>
           <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
-            <a href="#features" className="hover:text-foreground">Features</a>
-            <a href="#pricing" className="hover:text-foreground">Pricing</a>
-            <a href="#games" className="hover:text-foreground">Supported Games</a>
+            <Link to="/features" className="hover:text-foreground">Features</Link>
+            <Link to="/pricing" className="hover:text-foreground">Pricing</Link>
+            <Link to="/blog" className="hover:text-foreground">Blog</Link>
           </nav>
         </div>
 
         <div className="space-y-3">
-          <h4 className="text-sm font-semibold">Resources</h4>
+          <h4 className="text-sm font-semibold">Company</h4>
           <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
-            <span className="cursor-default">Documentation</span>
-            <span className="cursor-default">API</span>
-            <span className="cursor-default">Blog</span>
+            <Link to="/about" className="hover:text-foreground">About</Link>
+            <Link to="/contact" className="hover:text-foreground">Contact</Link>
+            <Link to="/faq" className="hover:text-foreground">FAQ</Link>
           </nav>
         </div>
 
