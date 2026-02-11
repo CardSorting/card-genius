@@ -82,7 +82,7 @@ const Collection = () => {
               <Search className="mr-1 h-4 w-4" /> Search
             </Button>
           )}
-          <Link to="/scanner">
+          <Link to="/dashboard/scanner">
             <Button size="sm"><Plus className="mr-1 h-4 w-4" /> Scan</Button>
           </Link>
         </div>
