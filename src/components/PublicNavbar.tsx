@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Layers, Menu, X, ChevronDown, Sparkles, ScanLine, Archive, BookOpen, HelpCircle, Mail, DollarSign, Users } from "lucide-react";
+import { Layers, Menu, X, ChevronDown, Sparkles, ScanLine, Archive, BookOpen, HelpCircle, Mail, DollarSign, Users, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -132,15 +132,15 @@ const PublicNavbar = () => {
         </NavigationMenu>
 
         {/* Desktop CTA */}
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex">
           <Link to="/auth">
             <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-              Sign In
+              Log In
             </Button>
           </Link>
           <Link to="/auth">
-            <Button size="sm" className="rounded-full px-5 shadow-sm">
-              Get Started
+            <Button size="sm" className="gap-1.5 rounded-full px-5 shadow-md shadow-primary/20 transition-all hover:shadow-lg hover:shadow-primary/30">
+              Start Free <ArrowRight className="h-3 w-3" />
             </Button>
           </Link>
         </div>
@@ -175,10 +175,10 @@ const PublicNavbar = () => {
             ))}
             <div className="mt-3 flex gap-2 border-t border-border pt-3">
               <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
-                <Button variant="outline" className="w-full" size="sm">Sign In</Button>
+                <Button variant="outline" className="w-full" size="sm">Log In</Button>
               </Link>
               <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
-                <Button className="w-full rounded-full" size="sm">Get Started</Button>
+                <Button className="w-full gap-1 rounded-full shadow-md shadow-primary/20" size="sm">Start Free <ArrowRight className="h-3 w-3" /></Button>
               </Link>
             </div>
           </nav>
