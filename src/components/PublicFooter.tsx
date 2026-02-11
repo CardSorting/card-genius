@@ -1,49 +1,75 @@
 import { Layers } from "lucide-react";
 import { Link } from "react-router-dom";
 
+const footerSections = [
+  {
+    title: "Product",
+    links: [
+      { to: "/features", label: "Features" },
+      { to: "/pricing", label: "Pricing" },
+      { to: "/auth", label: "Get Started" },
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      { to: "/blog", label: "Blog" },
+      { to: "/faq", label: "FAQ" },
+      { to: "/contact", label: "Contact" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { to: "/about", label: "About" },
+    ],
+  },
+];
+
 const PublicFooter = () => (
-  <footer className="border-t bg-card/50">
-    <div className="container py-12">
-      <div className="grid gap-8 md:grid-cols-4">
-        <div className="space-y-3">
-          <Link to="/" className="flex items-center gap-2 text-lg font-bold">
-            <Layers className="h-5 w-5 text-primary" />
+  <footer className="border-t bg-card/40">
+    <div className="container py-14">
+      <div className="grid gap-10 md:grid-cols-5">
+        {/* Brand column — wider */}
+        <div className="space-y-4 md:col-span-2">
+          <Link to="/" className="flex items-center gap-2.5 text-lg font-bold">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <Layers className="h-3.5 w-3.5" />
+            </div>
             CardVault
           </Link>
-          <p className="text-sm text-muted-foreground">
-            The ultimate TCG companion for collectors and deck builders.
+          <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+            The AI-powered TCG companion for players who want to build better decks and manage their collections smarter.
           </p>
         </div>
 
-        <div className="space-y-3">
-          <h4 className="text-sm font-semibold">Product</h4>
-          <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
-            <Link to="/features" className="hover:text-foreground">Features</Link>
-            <Link to="/pricing" className="hover:text-foreground">Pricing</Link>
-            <Link to="/blog" className="hover:text-foreground">Blog</Link>
-          </nav>
-        </div>
-
-        <div className="space-y-3">
-          <h4 className="text-sm font-semibold">Company</h4>
-          <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
-            <Link to="/about" className="hover:text-foreground">About</Link>
-            <Link to="/contact" className="hover:text-foreground">Contact</Link>
-            <Link to="/faq" className="hover:text-foreground">FAQ</Link>
-          </nav>
-        </div>
-
-        <div className="space-y-3">
-          <h4 className="text-sm font-semibold">Legal</h4>
-          <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
-            <span className="cursor-default">Privacy Policy</span>
-            <span className="cursor-default">Terms of Service</span>
-          </nav>
-        </div>
+        {/* Link columns */}
+        {footerSections.map((section) => (
+          <div key={section.title} className="space-y-3">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground/60">{section.title}</h4>
+            <nav className="flex flex-col gap-2 text-sm">
+              {section.links.map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        ))}
       </div>
 
-      <div className="mt-8 border-t pt-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} CardVault. All rights reserved.
+      <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border/40 pt-6 sm:flex-row">
+        <p className="text-xs text-muted-foreground/60">
+          © {new Date().getFullYear()} CardVault. All rights reserved.
+        </p>
+        <div className="flex gap-6 text-xs text-muted-foreground/60">
+          <span className="cursor-default hover:text-muted-foreground">Privacy</span>
+          <span className="cursor-default hover:text-muted-foreground">Terms</span>
+        </div>
       </div>
     </div>
   </footer>
