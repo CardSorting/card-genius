@@ -382,7 +382,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { archetype, collection, game = "pokemon", format, mode = "build", customPrompt } = await req.json();
+    const { archetype, collection, game = "pokemon", format, mode = "build", customPrompt, competitiveMode = "creative" } = await req.json();
     if (!collection?.length) {
       return new Response(JSON.stringify({ error: "Collection required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -394,7 +394,7 @@ serve(async (req) => {
 
     // ─── MODE: ANALYZE ───
     if (mode === "analyze") {
-      const { prompt: analyzePrompt, summary: collSummary } = buildAnalyzePrompt(game, format, collection);
+      const { prompt: analyzePrompt, summary: collSummary } = buildAnalyzePrompt(game, format, collection, competitiveMode);
 
       const analyzeResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -461,7 +461,7 @@ serve(async (req) => {
       });
     }
 
-    const { prompt: systemPrompt, summary: collectionSummary, copyLimit } = buildBuildPrompt(game, format, archetype, customPrompt, collection);
+    const { prompt: systemPrompt, summary: collectionSummary, copyLimit } = buildBuildPrompt(game, format, archetype, customPrompt, collection, competitiveMode);
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -515,7 +515,10 @@ serve(async (req) => {
 });
 
 // ─── HELPER: Build Analyze Prompt ───
-function buildAnalyzePrompt(game: string, format: string | undefined, collection: any[]) {
+function buildAnalyzePrompt(game: string, format: string | undefined, collection: any[], competitiveMode: string) {
+  const competitiveDirective = competitiveMode === "max"
+    ? `\n\nCOMPETITIVE MODE: MAXIMUM WIN RATE. Prioritize PROVEN tournament strategies, optimal ratios, meta staples, and mathematically correct builds. Creativity is secondary to raw competitive power. Every suggestion should be the STRONGEST possible deck from this collection, optimized for win percentage above all else. Favor established archetypes over rogue builds. Prioritize consistency and power ceiling over fun or uniqueness. Think like a pro player preparing for a championship — every card slot must maximize expected match win rate.`
+    : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Build decks that win through UNEXPECTED synergies and clever card interactions. Find hidden gems and rogue strategies that catch opponents off-guard. Balance competitive viability with creative deckbuilding — the goal is to win games in ways nobody sees coming. Emphasize Signature Plays, Hidden Gems, and Archetype Fusions that make these decks uniquely yours while still being tournament-viable.`;
   let summary: string;
   let gameSpecific: string;
 
@@ -547,13 +550,16 @@ ANALYSIS FOCUS: Map ALL evolution lines (are they complete? Any orphaned evoluti
 
   const prompt = `${CREATIVE_ANALYSIS_PREAMBLE}
 
-${gameSpecific}`;
+${gameSpecific}${competitiveDirective}`;
 
   return { prompt, summary };
 }
 
 // ─── HELPER: Build Build Prompt ───
-function buildBuildPrompt(game: string, format: string | undefined, archetype: string | undefined, customPrompt: string | undefined, collection: any[]) {
+function buildBuildPrompt(game: string, format: string | undefined, archetype: string | undefined, customPrompt: string | undefined, collection: any[], competitiveMode: string) {
+  const competitiveBuildDirective = competitiveMode === "max"
+    ? `\n\nCOMPETITIVE MODE: MAXIMUM WIN RATE ACTIVATED. You are building a TOURNAMENT-WINNING deck. Every single card must maximize expected match win rate. Prioritize: proven staples over creative techs, mathematically optimal ratios (Frank Karsten mana math, Ratio Science), maximum consistency engine density, the strongest available interaction suite, and battle-tested win conditions. Do NOT sacrifice competitive edge for creativity or style — this deck exists to WIN. If a "boring" staple outperforms a "cool" synergy card, run the staple. Optimize like a pro player with a championship on the line.`
+    : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Build a deck that wins through INGENUITY. Find the unexpected synergies, the hidden gems, the Archetype Fusions that make opponents say "I've never seen that before." The deck must still be competitive and capable of winning games — but it wins through clever interactions, surprising tech choices, and creative card pairings rather than copying established meta lists. Emphasize the Signature Play and Hidden Gem cards.`;
   let summary: string;
   let copyLimit: number;
   let deckSize: number;
@@ -671,7 +677,7 @@ GAME: ${game === "yugioh" ? "Yu-Gi-Oh!" : game === "mtg" ? `Magic: The Gathering
 
 ${gameRules}
 
-${archetypeDesc}
+${archetypeDesc}${competitiveBuildDirective}
 
 ${jsonSchema}`;
 
