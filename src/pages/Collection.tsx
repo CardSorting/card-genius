@@ -10,6 +10,8 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import MtgCardSearch from "@/components/MtgCardSearch";
 import YgoCardSearch from "@/components/YgoCardSearch";
+import CardHoverPreview from "@/components/CardHoverPreview";
+import CardPreviewDialog from "@/components/CardPreviewDialog";
 
 const energyColors: Record<string, string> = {
   Fire: "bg-energy-fire", Water: "bg-energy-water", Grass: "bg-energy-grass",
@@ -36,6 +38,7 @@ const Collection = () => {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [showCardSearch, setShowCardSearch] = useState(false);
+  const [previewCard, setPreviewCard] = useState<CollectionCard | null>(null);
 
   const uniqueTypes = useMemo(() => {
     if (!cards) return [];
@@ -116,64 +119,104 @@ const Collection = () => {
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {filtered.map((card) => (
-            <CardTile key={card.id} card={card} game={game} onUpdateQuantity={updateQuantity.mutate} />
+            <CardTile
+              key={card.id}
+              card={card}
+              game={game}
+              onUpdateQuantity={updateQuantity.mutate}
+              onPreview={() => setPreviewCard(card)}
+            />
           ))}
         </div>
       )}
+
+      <CardPreviewDialog
+        card={previewCard}
+        open={!!previewCard}
+        onOpenChange={(open) => !open && setPreviewCard(null)}
+        game={game}
+      />
     </div>
   );
 };
 
 const CardTile = ({
-  card, game, onUpdateQuantity,
+  card, game, onUpdateQuantity, onPreview,
 }: {
   card: CollectionCard; game: string;
   onUpdateQuantity: (args: { id: string; quantity: number }) => void;
+  onPreview: () => void;
 }) => {
+  const [imgLoaded, setImgLoaded] = useState(false);
+
   return (
-    <div className="group relative overflow-hidden rounded-lg border bg-card transition-shadow hover:shadow-md">
-      {card.card_image_url ? (
-        <img src={card.card_image_url} alt={card.card_name} className="aspect-[2.5/3.5] w-full object-cover" loading="lazy" />
-      ) : (
-        <div className="flex aspect-[2.5/3.5] items-center justify-center bg-muted text-xs text-muted-foreground">No image</div>
-      )}
-      <div className="space-y-1 p-2">
-        <p className="truncate text-xs font-medium">{card.card_name}</p>
-        <div className="flex items-center justify-between">
-          {game === "pokemon" && card.energy_type && (
-            <Badge variant="secondary" className={cn("text-[10px]", energyColors[card.energy_type] && `${energyColors[card.energy_type]} text-white`)}>
-              {card.energy_type}
-            </Badge>
-          )}
-          {game === "mtg" && card.color_identity && card.color_identity.length > 0 && (
-            <div className="flex gap-0.5">
-              {card.color_identity.map((c) => (
-                <span key={c} className={cn("inline-flex h-4 w-4 items-center justify-center rounded-full text-[8px] font-bold", mtgColorMap[c] || "bg-muted")}>{c}</span>
-              ))}
+    <CardHoverPreview imageUrl={card.card_image_url} cardName={card.card_name}>
+      <div className="group relative overflow-hidden rounded-xl border bg-card transition-all duration-200 hover:shadow-lg hover:shadow-primary/5 hover:border-border/80">
+        <div className="cursor-pointer" onClick={onPreview}>
+          {card.card_image_url ? (
+            <div className="relative aspect-[2.5/3.5] overflow-hidden bg-muted">
+              {!imgLoaded && (
+                <div className="absolute inset-0 animate-pulse bg-muted" />
+              )}
+              <img
+                src={card.card_image_url}
+                alt={card.card_name}
+                className={cn(
+                  "h-full w-full object-cover transition-all duration-300 group-hover:scale-105",
+                  imgLoaded ? "opacity-100" : "opacity-0"
+                )}
+                loading="lazy"
+                onLoad={() => setImgLoaded(true)}
+              />
+              {/* Quantity badge overlay */}
+              <div className="absolute right-1.5 top-1.5">
+                <Badge className="bg-background/80 text-foreground backdrop-blur-sm text-[10px] font-bold shadow-sm tabular-nums">
+                  ×{card.quantity}
+                </Badge>
+              </div>
             </div>
+          ) : (
+            <div className="flex aspect-[2.5/3.5] items-center justify-center bg-muted text-xs text-muted-foreground">No image</div>
           )}
-          {game === "mtg" && (!card.color_identity || card.color_identity.length === 0) && (
-            <Badge variant="secondary" className="text-[10px]">Colorless</Badge>
-          )}
-          {game === "yugioh" && card.attribute && (
-            <Badge variant="secondary" className={cn("text-[10px]", ygoAttrColors[card.attribute] || "")}>
-              {card.attribute}
-            </Badge>
-          )}
-          <div className="flex items-center gap-1">
-            <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity - 1 })}
-              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
-              <Minus className="h-3 w-3" />
-            </button>
-            <span className="min-w-[1rem] text-center text-xs font-medium">{card.quantity}</span>
-            <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity + 1 })}
-              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
-              <Plus className="h-3 w-3" />
-            </button>
+        </div>
+        <div className="space-y-1.5 p-2">
+          <p className="truncate text-xs font-medium leading-tight">{card.card_name}</p>
+          <div className="flex items-center justify-between">
+            {game === "pokemon" && card.energy_type && (
+              <Badge variant="secondary" className={cn("text-[10px]", energyColors[card.energy_type] && `${energyColors[card.energy_type]} text-white`)}>
+                {card.energy_type}
+              </Badge>
+            )}
+            {game === "mtg" && card.color_identity && card.color_identity.length > 0 && (
+              <div className="flex gap-0.5">
+                {card.color_identity.map((c) => (
+                  <span key={c} className={cn("inline-flex h-4 w-4 items-center justify-center rounded-full text-[8px] font-bold", mtgColorMap[c] || "bg-muted")}>{c}</span>
+                ))}
+              </div>
+            )}
+            {game === "mtg" && (!card.color_identity || card.color_identity.length === 0) && (
+              <Badge variant="secondary" className="text-[10px]">Colorless</Badge>
+            )}
+            {game === "yugioh" && card.attribute && (
+              <Badge variant="secondary" className={cn("text-[10px]", ygoAttrColors[card.attribute] || "")}>
+                {card.attribute}
+              </Badge>
+            )}
+            <div className="flex items-center gap-1">
+              <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity - 1 })}
+                className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                <Minus className="h-3 w-3" />
+              </button>
+              <span className="min-w-[1rem] text-center text-xs font-medium tabular-nums">{card.quantity}</span>
+              <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity + 1 })}
+                className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                <Plus className="h-3 w-3" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </CardHoverPreview>
   );
 };
 
