@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Flame, Droplets, Zap, Leaf, Brain, Circle, Sword, Shield, Scale, Sparkles, Mountain, Skull, Sun, Wind, BookOpen, Users, Layers, Target, Wand2, ArrowLeft, CheckCircle2, AlertCircle, Star } from "lucide-react";
+import { Loader2, Flame, Droplets, Zap, Leaf, Brain, Circle, Sword, Shield, Scale, Sparkles, Mountain, Skull, Sun, Wind, BookOpen, Users, Layers, Target, Wand2, ArrowLeft, CheckCircle2, AlertCircle, Star, Trophy, Lightbulb } from "lucide-react";
 
 const pokemonArchetypes = [
   { id: "fire-aggro", name: "Fire Aggro", desc: "Fast damage with Fire-type attackers", icon: Flame, color: "text-red-500" },
@@ -86,6 +86,7 @@ const DeckBuilder = () => {
   const [mtgFormat, setMtgFormat] = useState("standard");
   const [customPrompt, setCustomPrompt] = useState("");
   const [buildTab, setBuildTab] = useState<string>("archetypes");
+  const [competitiveMode, setCompetitiveMode] = useState<"creative" | "max">("creative");
 
   const archetypes = game === "pokemon" ? pokemonArchetypes : game === "mtg" ? mtgArchetypes : ygoArchetypes;
   const targetSize = game === "mtg" && mtgFormat === "commander" ? 100 : game === "yugioh" ? 40 : 60;
@@ -121,7 +122,7 @@ const DeckBuilder = () => {
     setSuggestions(null);
     try {
       const { data, error } = await supabase.functions.invoke("build-deck", {
-        body: { mode: "analyze", game, format: game === "mtg" ? mtgFormat : undefined, collection: collectionPayload },
+        body: { mode: "analyze", game, format: game === "mtg" ? mtgFormat : undefined, collection: collectionPayload, competitiveMode },
       });
       if (error) throw error;
       setSuggestions(data.suggestions || []);
@@ -147,6 +148,7 @@ const DeckBuilder = () => {
           game,
           format: game === "mtg" ? mtgFormat : undefined,
           collection: collectionPayload,
+          competitiveMode,
         },
       });
       if (error) throw error;
@@ -313,6 +315,44 @@ const DeckBuilder = () => {
         Build a legal {targetSize}-card deck from your collection.
         {game === "yugioh" && " (40–60 main deck)"}
       </p>
+
+      {/* Competitive Mode Toggle */}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          onClick={() => setCompetitiveMode("creative")}
+          className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
+            competitiveMode === "creative"
+              ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
+              : "border-border bg-card/50 hover:border-muted-foreground/30"
+          }`}
+        >
+          <Lightbulb className={`h-6 w-6 ${competitiveMode === "creative" ? "text-primary" : "text-muted-foreground"}`} />
+          <span className="text-sm font-semibold">Creative Wins</span>
+          <span className="text-xs text-muted-foreground text-center leading-tight">
+            Synergy-focused builds with unexpected tech choices & hidden gems
+          </span>
+          {competitiveMode === "creative" && (
+            <Badge className="absolute -top-2 -right-2 text-[10px]">Active</Badge>
+          )}
+        </button>
+        <button
+          onClick={() => setCompetitiveMode("max")}
+          className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
+            competitiveMode === "max"
+              ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
+              : "border-border bg-card/50 hover:border-muted-foreground/30"
+          }`}
+        >
+          <Trophy className={`h-6 w-6 ${competitiveMode === "max" ? "text-primary" : "text-muted-foreground"}`} />
+          <span className="text-sm font-semibold">Max Win Rate</span>
+          <span className="text-xs text-muted-foreground text-center leading-tight">
+            Pure meta-optimized ratios, staples & proven tournament strategies
+          </span>
+          {competitiveMode === "max" && (
+            <Badge className="absolute -top-2 -right-2 text-[10px]">Active</Badge>
+          )}
+        </button>
+      </div>
 
       {game === "mtg" && (
         <Select value={mtgFormat} onValueChange={setMtgFormat}>
