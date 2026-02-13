@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Plus, Minus, Loader2 } from "lucide-react";
+import { Search, Plus, Minus, Loader2, ScanLine } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import MtgCardSearch from "@/components/MtgCardSearch";
@@ -73,20 +73,21 @@ const Collection = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Collection</h1>
-          <p className="text-sm text-muted-foreground">{uniqueCount} unique · {totalCards} total</p>
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Collection</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">{uniqueCount} unique · {totalCards} total</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-1.5">
           {(game === "mtg" || game === "yugioh") && (
-            <Button size="sm" variant="secondary" onClick={() => setShowCardSearch(true)}>
-              <Search className="mr-1 h-4 w-4" /> Search
+            <Button size="sm" variant="secondary" className="h-8 px-2.5 text-xs" onClick={() => setShowCardSearch(true)}>
+              <Search className="mr-1 h-3.5 w-3.5" /> Search
             </Button>
           )}
           <Link to="/dashboard/scanner">
-            <Button size="sm"><Plus className="mr-1 h-4 w-4" /> Scan</Button>
+            <Button size="sm" className="h-8 px-2.5 text-xs"><ScanLine className="mr-1 h-3.5 w-3.5" /> Scan</Button>
           </Link>
         </div>
       </div>
@@ -94,13 +95,14 @@ const Collection = () => {
       {showCardSearch && game === "mtg" && <MtgCardSearch onClose={() => setShowCardSearch(false)} />}
       {showCardSearch && game === "yugioh" && <YgoCardSearch onClose={() => setShowCardSearch(false)} />}
 
+      {/* Filters */}
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search cards…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input placeholder="Search cards…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 pl-8 text-sm" />
         </div>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-36"><SelectValue placeholder="Type" /></SelectTrigger>
+          <SelectTrigger className="h-8 w-28 text-xs sm:w-36"><SelectValue placeholder="Type" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All types</SelectItem>
             {uniqueTypes.map((t) => (<SelectItem key={t} value={t}>{t}</SelectItem>))}
@@ -109,15 +111,15 @@ const Collection = () => {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="text-muted-foreground">
+        <div className="py-16 text-center">
+          <p className="text-sm text-muted-foreground">
             {cards?.length === 0
               ? game === "pokemon" ? "No cards yet. Scan your first card!" : "No cards yet. Search or scan your first card!"
               : "No cards match your search."}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
           {filtered.map((card) => (
             <CardTile
               key={card.id}
@@ -151,13 +153,11 @@ const CardTile = ({
 
   return (
     <CardHoverPreview imageUrl={card.card_image_url} cardName={card.card_name}>
-      <div className="group relative overflow-hidden rounded-xl border bg-card transition-all duration-200 hover:shadow-lg hover:shadow-primary/5 hover:border-border/80">
+      <div className="group relative overflow-hidden rounded-lg border bg-card transition-all duration-200 hover:shadow-lg hover:shadow-primary/5 active:scale-[0.98]">
         <div className="cursor-pointer" onClick={onPreview}>
           {card.card_image_url ? (
             <div className="relative aspect-[2.5/3.5] overflow-hidden bg-muted">
-              {!imgLoaded && (
-                <div className="absolute inset-0 animate-pulse bg-muted" />
-              )}
+              {!imgLoaded && <div className="absolute inset-0 animate-pulse bg-muted" />}
               <img
                 src={card.card_image_url}
                 alt={card.card_name}
@@ -168,48 +168,47 @@ const CardTile = ({
                 loading="lazy"
                 onLoad={() => setImgLoaded(true)}
               />
-              {/* Quantity badge overlay */}
-              <div className="absolute right-1.5 top-1.5">
-                <Badge className="bg-background/80 text-foreground backdrop-blur-sm text-[10px] font-bold shadow-sm tabular-nums">
+              <div className="absolute right-1 top-1">
+                <Badge className="bg-background/80 text-foreground backdrop-blur-sm text-[9px] font-bold shadow-sm tabular-nums px-1 py-0">
                   ×{card.quantity}
                 </Badge>
               </div>
             </div>
           ) : (
-            <div className="flex aspect-[2.5/3.5] items-center justify-center bg-muted text-xs text-muted-foreground">No image</div>
+            <div className="flex aspect-[2.5/3.5] items-center justify-center bg-muted text-[10px] text-muted-foreground">No image</div>
           )}
         </div>
-        <div className="space-y-1.5 p-2">
-          <p className="truncate text-xs font-medium leading-tight">{card.card_name}</p>
+        <div className="space-y-1 p-1.5">
+          <p className="truncate text-[10px] font-medium leading-tight sm:text-xs">{card.card_name}</p>
           <div className="flex items-center justify-between">
             {game === "pokemon" && card.energy_type && (
-              <Badge variant="secondary" className={cn("text-[10px]", energyColors[card.energy_type] && `${energyColors[card.energy_type]} text-white`)}>
+              <Badge variant="secondary" className={cn("text-[8px] px-1 py-0 sm:text-[10px]", energyColors[card.energy_type] && `${energyColors[card.energy_type]} text-white`)}>
                 {card.energy_type}
               </Badge>
             )}
             {game === "mtg" && card.color_identity && card.color_identity.length > 0 && (
               <div className="flex gap-0.5">
                 {card.color_identity.map((c) => (
-                  <span key={c} className={cn("inline-flex h-4 w-4 items-center justify-center rounded-full text-[8px] font-bold", mtgColorMap[c] || "bg-muted")}>{c}</span>
+                  <span key={c} className={cn("inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[7px] font-bold", mtgColorMap[c] || "bg-muted")}>{c}</span>
                 ))}
               </div>
             )}
             {game === "mtg" && (!card.color_identity || card.color_identity.length === 0) && (
-              <Badge variant="secondary" className="text-[10px]">Colorless</Badge>
+              <Badge variant="secondary" className="text-[8px] px-1 py-0">Colorless</Badge>
             )}
             {game === "yugioh" && card.attribute && (
-              <Badge variant="secondary" className={cn("text-[10px]", ygoAttrColors[card.attribute] || "")}>
+              <Badge variant="secondary" className={cn("text-[8px] px-1 py-0 sm:text-[10px]", ygoAttrColors[card.attribute] || "")}>
                 {card.attribute}
               </Badge>
             )}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity - 1 })}
-                className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted active:bg-muted/80">
                 <Minus className="h-3 w-3" />
               </button>
-              <span className="min-w-[1rem] text-center text-xs font-medium tabular-nums">{card.quantity}</span>
+              <span className="min-w-[0.75rem] text-center text-[10px] font-medium tabular-nums">{card.quantity}</span>
               <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity + 1 })}
-                className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted active:bg-muted/80">
                 <Plus className="h-3 w-3" />
               </button>
             </div>
