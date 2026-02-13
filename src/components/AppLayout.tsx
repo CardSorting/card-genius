@@ -44,8 +44,8 @@ const AppLayout = () => {
         <Outlet />
       </main>
 
-      <nav className="sticky bottom-0 z-40 border-t bg-card/80 backdrop-blur-sm safe-area-bottom">
-        <div className="flex h-14 items-center justify-around px-1">
+      <nav className="sticky bottom-0 z-40 border-t bg-card/90 backdrop-blur-md safe-area-bottom">
+        <div className="flex h-16 items-center justify-around px-2">
           {navItems.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
@@ -53,8 +53,8 @@ const AppLayout = () => {
               end={to === "/dashboard"}
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center gap-0.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition-colors",
-                  isActive ? "text-primary" : "text-muted-foreground active:text-foreground"
+                  "flex flex-col items-center gap-0.5 rounded-xl px-3 py-2 min-w-[52px] text-[11px] font-medium transition-all",
+                  isActive ? "text-primary bg-primary/10" : "text-muted-foreground active:text-foreground active:bg-muted/50"
                 )
               }
             >
