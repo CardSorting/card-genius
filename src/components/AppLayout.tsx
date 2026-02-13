@@ -27,25 +27,25 @@ const AppLayout = () => {
   const appName = game === "pokemon" ? "⚡ PokéDex" : game === "mtg" ? "🔮 SpellBook" : "🌀 DuelVault";
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-[100dvh] flex-col bg-background">
       <header className="sticky top-0 z-40 border-b bg-card/80 backdrop-blur-sm">
-        <div className="container flex h-14 items-center justify-between">
-          <span className="text-lg font-bold tracking-tight">{appName}</span>
-          <div className="flex items-center gap-2">
+        <div className="flex h-12 items-center justify-between px-3 sm:px-6">
+          <span className="text-base font-bold tracking-tight sm:text-lg">{appName}</span>
+          <div className="flex items-center gap-1.5">
             <GameSwitcher />
-            <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign out">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleSignOut} title="Sign out">
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="container flex-1 py-6">
+      <main className="flex-1 px-3 py-4 sm:px-6 sm:py-6">
         <Outlet />
       </main>
 
-      <nav className="sticky bottom-0 z-40 border-t bg-card/80 backdrop-blur-sm">
-        <div className="container flex h-16 items-center justify-around">
+      <nav className="sticky bottom-0 z-40 border-t bg-card/80 backdrop-blur-sm safe-area-bottom">
+        <div className="flex h-14 items-center justify-around px-1">
           {navItems.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
@@ -53,8 +53,8 @@ const AppLayout = () => {
               end={to === "/dashboard"}
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center gap-1 px-3 py-1 text-xs transition-colors",
-                  isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                  "flex flex-col items-center gap-0.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition-colors",
+                  isActive ? "text-primary" : "text-muted-foreground active:text-foreground"
                 )
               }
             >
