@@ -73,21 +73,21 @@ const Collection = () => {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Collection</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">{uniqueCount} unique · {totalCards} total</p>
+          <h1 className="text-lg font-bold tracking-tight sm:text-2xl">Collection</h1>
+          <p className="text-[11px] text-muted-foreground sm:text-sm">{uniqueCount} unique · {totalCards} total</p>
         </div>
         <div className="flex shrink-0 gap-1.5">
           {(game === "mtg" || game === "yugioh") && (
-            <Button size="sm" variant="secondary" className="h-8 px-2.5 text-xs" onClick={() => setShowCardSearch(true)}>
+            <Button size="sm" variant="outline" className="h-8 px-2 text-[11px]" onClick={() => setShowCardSearch(true)}>
               <Search className="mr-1 h-3.5 w-3.5" /> Search
             </Button>
           )}
           <Link to="/dashboard/scanner">
-            <Button size="sm" className="h-8 px-2.5 text-xs"><ScanLine className="mr-1 h-3.5 w-3.5" /> Scan</Button>
+            <Button size="sm" className="h-8 px-2.5 text-[11px]"><ScanLine className="mr-1 h-3.5 w-3.5" /> Scan</Button>
           </Link>
         </div>
       </div>
@@ -96,13 +96,13 @@ const Collection = () => {
       {showCardSearch && game === "yugioh" && <YgoCardSearch onClose={() => setShowCardSearch(false)} />}
 
       {/* Filters */}
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search cards…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 pl-8 text-sm" />
+          <Input placeholder="Search cards…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-8 text-[13px]" />
         </div>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="h-8 w-28 text-xs sm:w-36"><SelectValue placeholder="Type" /></SelectTrigger>
+          <SelectTrigger className="h-9 w-24 text-[11px] sm:w-36"><SelectValue placeholder="Type" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All types</SelectItem>
             {uniqueTypes.map((t) => (<SelectItem key={t} value={t}>{t}</SelectItem>))}
@@ -178,37 +178,37 @@ const CardTile = ({
             <div className="flex aspect-[2.5/3.5] items-center justify-center bg-muted text-[10px] text-muted-foreground">No image</div>
           )}
         </div>
-        <div className="space-y-1 p-1.5">
-          <p className="truncate text-[10px] font-medium leading-tight sm:text-xs">{card.card_name}</p>
-          <div className="flex items-center justify-between">
+      <div className="space-y-0.5 p-1.5">
+          <p className="truncate text-[10px] font-semibold leading-tight sm:text-xs">{card.card_name}</p>
+          <div className="flex items-center justify-between gap-0.5">
             {game === "pokemon" && card.energy_type && (
-              <Badge variant="secondary" className={cn("text-[8px] px-1 py-0 sm:text-[10px]", energyColors[card.energy_type] && `${energyColors[card.energy_type]} text-white`)}>
+              <Badge variant="secondary" className={cn("text-[7px] px-1 py-0 sm:text-[9px]", energyColors[card.energy_type] && `${energyColors[card.energy_type]} text-white`)}>
                 {card.energy_type}
               </Badge>
             )}
             {game === "mtg" && card.color_identity && card.color_identity.length > 0 && (
               <div className="flex gap-0.5">
                 {card.color_identity.map((c) => (
-                  <span key={c} className={cn("inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[7px] font-bold", mtgColorMap[c] || "bg-muted")}>{c}</span>
+                  <span key={c} className={cn("inline-flex h-3 w-3 items-center justify-center rounded-full text-[6px] font-bold", mtgColorMap[c] || "bg-muted")}>{c}</span>
                 ))}
               </div>
             )}
             {game === "mtg" && (!card.color_identity || card.color_identity.length === 0) && (
-              <Badge variant="secondary" className="text-[8px] px-1 py-0">Colorless</Badge>
+              <Badge variant="secondary" className="text-[7px] px-1 py-0">C</Badge>
             )}
             {game === "yugioh" && card.attribute && (
-              <Badge variant="secondary" className={cn("text-[8px] px-1 py-0 sm:text-[10px]", ygoAttrColors[card.attribute] || "")}>
+              <Badge variant="secondary" className={cn("text-[7px] px-1 py-0 sm:text-[9px]", ygoAttrColors[card.attribute] || "")}>
                 {card.attribute}
               </Badge>
             )}
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center">
               <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity - 1 })}
-                className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted active:bg-muted/80">
+                className="rounded-l p-1.5 text-muted-foreground transition-colors hover:bg-muted active:bg-accent touch-manipulation">
                 <Minus className="h-3 w-3" />
               </button>
-              <span className="min-w-[0.75rem] text-center text-[10px] font-medium tabular-nums">{card.quantity}</span>
+              <span className="min-w-[1rem] text-center text-[10px] font-bold tabular-nums text-foreground">{card.quantity}</span>
               <button onClick={() => onUpdateQuantity({ id: card.id, quantity: card.quantity + 1 })}
-                className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted active:bg-muted/80">
+                className="rounded-r p-1.5 text-muted-foreground transition-colors hover:bg-muted active:bg-accent touch-manipulation">
                 <Plus className="h-3 w-3" />
               </button>
             </div>
