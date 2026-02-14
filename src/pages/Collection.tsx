@@ -1,11 +1,11 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useCollection, CollectionCard } from "@/hooks/useCollection";
 import { useGameContext } from "@/hooks/useGameContext";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Plus, Minus, Loader2, ScanLine, ArrowUpDown, LayoutGrid, CheckSquare, Trash2, Filter, Layers, Info, CheckCircle2 } from "lucide-react";
+import { Search, Plus, Minus, Loader2, ScanLine, ArrowUpDown, LayoutGrid, CheckSquare, Trash2, Filter, Layers, Info, CheckCircle2, MoreHorizontal, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import MtgCardSearch from "@/components/MtgCardSearch";
@@ -39,6 +39,53 @@ const ygoAttrColors: Record<string, string> = {
   DIVINE: "bg-yellow-500 text-yellow-900",
 };
 
+const SortDrawer = ({
+  value,
+  onValueChange,
+  open,
+  onOpenChange
+}: {
+  value: string;
+  onValueChange: (v: any) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) => {
+  const options = [
+    { value: "newest", label: "Newest First" },
+    { value: "name", label: "Name (A-Z)" },
+    { value: "quantity", label: "Quantity (High)" },
+    { value: "rarity", label: "Rarity (High)" },
+  ];
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="rounded-t-[20px] px-0 pb-safe">
+        <SheetHeader className="px-6 pb-2 pt-4">
+          <SheetTitle className="text-left text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Sort By</SheetTitle>
+        </SheetHeader>
+        <div className="flex flex-col">
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              onClick={() => {
+                onValueChange(opt.value);
+                onOpenChange(false);
+              }}
+              className={cn(
+                "flex items-center justify-between px-6 py-4 text-left transition-all active:bg-muted/50",
+                value === opt.value ? "bg-primary/5 text-primary font-bold" : "text-foreground font-medium"
+              )}
+            >
+              <span className="text-[13px]">{opt.label}</span>
+              {value === opt.value && <CheckCircle2 className="h-4 w-4" />}
+            </button>
+          ))}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+};
+
 const Collection = () => {
   const { data: cards, isLoading, updateQuantity, bulkDelete } = useCollection();
   const { game } = useGameContext();
@@ -53,6 +100,7 @@ const Collection = () => {
   const [previewCard, setPreviewCard] = useState<CollectionCard | null>(null);
   const [isManageMode, setIsManageMode] = useState(false);
   const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set());
+  const [isSortDrawerOpen, setIsSortDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
 
   const uniqueTypes = useMemo(() => {
@@ -258,18 +306,36 @@ const Collection = () => {
             />
           </div>
 
-          <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
-            <SelectTrigger className="h-10 w-[42px] px-0 justify-center sm:w-[130px] sm:px-3 text-[12px] font-bold shadow-sm">
-              <ArrowUpDown className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Sort</span>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="newest">Newest First</SelectItem>
-              <SelectItem value="name">Name (A-Z)</SelectItem>
-              <SelectItem value="quantity">Quantity (High)</SelectItem>
-              <SelectItem value="rarity">Rarity (High)</SelectItem>
-            </SelectContent>
-          </Select>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 shrink-0 sm:hidden"
+            onClick={() => setIsSortDrawerOpen(true)}
+          >
+            <ArrowUpDown className="h-4 w-4" />
+          </Button>
+
+          <div className="hidden sm:block">
+            <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
+              <SelectTrigger className="h-10 w-[130px] px-3 text-[12px] font-bold shadow-sm">
+                <ArrowUpDown className="h-4 w-4 mr-2" />
+                <span>Sort</span>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Newest First</SelectItem>
+                <SelectItem value="name">Name (A-Z)</SelectItem>
+                <SelectItem value="quantity">Quantity (High)</SelectItem>
+                <SelectItem value="rarity">Rarity (High)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <SortDrawer
+            value={sortBy}
+            onValueChange={setSortBy}
+            open={isSortDrawerOpen}
+            onOpenChange={setIsSortDrawerOpen}
+          />
 
           <Sheet>
             <SheetTrigger asChild>
@@ -415,17 +481,24 @@ const Collection = () => {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center opacity-50">
-          <div className="mb-4 rounded-full bg-muted p-4">
-            <Search className="h-8 w-8 text-muted-foreground" />
+        <div className="flex flex-col items-center justify-center py-24 text-center">
+          <div className="mb-6 rounded-3xl bg-muted/30 p-8 ring-1 ring-border shadow-inner">
+            <Search className="h-10 w-10 text-muted-foreground/40" />
           </div>
-          <p className="text-sm font-bold text-muted-foreground">
+          <h3 className="text-xl font-black tracking-tight mb-2">
+            {cards?.length === 0 ? "Empty Library" : "No results found"}
+          </h3>
+          <p className="max-w-[240px] text-xs font-medium text-muted-foreground leading-relaxed">
             {cards?.length === 0
-              ? `No ${game.toUpperCase()} cards yet.`
-              : "No cards match your search."}
+              ? `Your ${game.toUpperCase()} collection is waiting for its first card.`
+              : "Try adjusting your filters or searching for something else."}
           </p>
           {cards?.length === 0 && (
-            <p className="mt-1 text-xs text-muted-foreground">Scan your first card to begin your collection!</p>
+            <Link to="/dashboard/scanner" className="mt-8">
+              <Button className="rounded-full px-8 font-bold shadow-lg shadow-primary/20">
+                <ScanLine className="mr-2 h-4 w-4" /> Start Scanning
+              </Button>
+            </Link>
           )}
         </div>
       ) : viewMode === "grid" ? (
@@ -442,7 +515,10 @@ const Collection = () => {
               onToggleSelect={(id) => {
                 const next = new Set(selectedCards);
                 if (next.has(id)) next.delete(id);
-                else next.add(id);
+                else {
+                  next.add(id);
+                  setIsManageMode(true);
+                }
                 setSelectedCards(next);
               }}
             />
@@ -514,6 +590,48 @@ const Collection = () => {
           game={game}
         />
       )}
+
+      {/* Floating Action Button (FAB) - Mobile Only */}
+      {isMobile && !isManageMode && (
+        <div className="fixed bottom-6 right-6 z-40 animate-in fade-in zoom-in slide-in-from-bottom-10 duration-500">
+          <Link to="/dashboard/scanner">
+            <Button size="icon" className="h-14 w-14 rounded-full shadow-2xl shadow-primary/50 group active:scale-90 transition-transform">
+              <ScanLine className="h-6 w-6 transition-transform group-hover:rotate-12" />
+            </Button>
+          </Link>
+        </div>
+      )}
+
+      {/* Sticky Bottom Action Bar - Mobile Manage Mode */}
+      {isMobile && isManageMode && (
+        <div className="fixed bottom-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-t pb-safe shadow-[0_-10px_30px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom-full duration-300">
+          <div className="flex items-center justify-between p-4 px-6">
+            <div className="flex flex-col">
+              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Selection</span>
+              <span className="text-sm font-black">{selectedCards.size} Selected</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsManageMode(false)}
+                className="font-bold text-xs h-9"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={selectedCards.size === 0}
+                onClick={handleMassDelete}
+                className="font-bold text-xs h-9 px-4 shadow-lg shadow-destructive/20 active:scale-95 transition-all"
+              >
+                <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -530,6 +648,24 @@ const CardTile = ({
 }) => {
   const [imgLoaded, setImgLoaded] = useState(false);
   const isRare = card.rarity?.toLowerCase().includes("rare") || card.rarity?.toLowerCase().includes("mythic");
+  const longPressTimer = useRef<NodeJS.Timeout | null>(null);
+
+  const startLongPress = useCallback(() => {
+    longPressTimer.current = setTimeout(() => {
+      if (!isManageMode) {
+        onToggleSelect?.(card.id);
+        // Haptic feedback if available
+        if ("vibrate" in navigator) navigator.vibrate(50);
+      }
+    }, 500);
+  }, [card.id, isManageMode, onToggleSelect]);
+
+  const clearLongPress = useCallback(() => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  }, []);
 
   const handleClick = (e: React.MouseEvent) => {
     if (isManageMode) {
@@ -544,8 +680,13 @@ const CardTile = ({
     <CardHoverPreview imageUrl={card.card_image_url} cardName={card.card_name}>
       <div
         onClick={handleClick}
+        onMouseDown={startLongPress}
+        onMouseUp={clearLongPress}
+        onMouseLeave={clearLongPress}
+        onTouchStart={startLongPress}
+        onTouchEnd={clearLongPress}
         className={cn(
-          "group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-all duration-300 hover:shadow-xl active:scale-[0.98] cursor-pointer",
+          "group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-all duration-300 hover:shadow-xl active:scale-[0.98] cursor-pointer touch-action-none",
           isSelected ? "ring-2 ring-primary border-primary shadow-primary/20" : "hover:shadow-primary/10",
           isRare && "holographic-shine"
         )}
