@@ -378,6 +378,15 @@ STRATEGY NOTES — Write genuinely USEFUL competitive advice a tournament player
 💡 Advanced Lines: 2-3 non-obvious plays that separate good pilots from great ones. The "if you know, you know" tech plays. Hidden interactions within the deck that reward deep knowledge.
 🌟 The Signature Play: Name and describe the deck's defining moment — the play sequence that captures its identity. Step-by-step with card names.`;
 
+// Generate a random seed to force variety between builds
+function randomSeed(): string {
+  const adjectives = ["blazing", "frozen", "spectral", "crimson", "jade", "obsidian", "gilded", "phantom", "iron", "neon", "void", "amber", "shadow", "prism", "cobalt", "scarlet", "ivory", "onyx", "emerald", "violet", "silver", "copper", "sapphire", "ruby", "topaz", "opal", "celestial", "infernal", "arcane", "temporal"];
+  const nouns = ["tempest", "cascade", "protocol", "requiem", "engine", "meridian", "verdict", "bloom", "clockwork", "undertow", "guillotine", "armory", "aurora", "eclipse", "zenith", "vortex", "nexus", "bastion", "forge", "citadel", "sanctum", "oracle", "herald", "current", "pulse", "sigil", "aegis", "mantis", "serpent", "phoenix"];
+  const pick = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
+  const seed = Math.floor(Math.random() * 99999);
+  return `[Variation Seed: ${seed} — creative direction: "${pick(adjectives)} ${pick(nouns)}". Use this seed to ensure THIS build is UNIQUE and DIFFERENT from any previous build. Explore DIFFERENT card selections, ratios, and strategic angles than you normally would. Surprise the player with fresh choices.]`;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -401,9 +410,10 @@ serve(async (req) => {
         headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "google/gemini-2.5-flash",
+          temperature: 1.2,
           messages: [
             { role: "system", content: analyzePrompt },
-            { role: "user", content: `Here is my ${collection.length}-card collection. Execute your FULL 7-step analytical process with intellectual rigor and creative ambition.\n\nYour 3 suggestions MUST:\n1. Include at least ONE conventional/proven strategy (if the cards support it)\n2. Include at least ONE creative/rogue idea that a surface-level scan would MISS — prove your ingenuity\n3. Have FUNDAMENTALLY different playstyles (not 3 variants of the same approach)\n\nFor each suggestion, identify the SIGNATURE PLAY (a specific 2-4 card sequence that defines the deck) and the HIDDEN GEM (a card most builders would overlook).\n\nProve you read every card by referencing specific names and explaining WHY they synergize.\n\n${collSummary}` },
+            { role: "user", content: `${randomSeed()}\n\nHere is my ${collection.length}-card collection. Execute your FULL 7-step analytical process with intellectual rigor and creative ambition.\n\nYour 3 suggestions MUST:\n1. Include at least ONE conventional/proven strategy (if the cards support it)\n2. Include at least ONE creative/rogue idea that a surface-level scan would MISS — prove your ingenuity\n3. Have FUNDAMENTALLY different playstyles (not 3 variants of the same approach)\n\nFor each suggestion, identify the SIGNATURE PLAY (a specific 2-4 card sequence that defines the deck) and the HIDDEN GEM (a card most builders would overlook).\n\nProve you read every card by referencing specific names and explaining WHY they synergize.\n\n${collSummary}` },
           ],
           tools: [{
             type: "function",
@@ -468,9 +478,10 @@ serve(async (req) => {
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
+        temperature: 1.1,
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: `Build me a ${customPrompt ? `custom deck: "${customPrompt}"` : `"${archetype}" deck`}${format ? ` for ${format}` : ""} from my ${collection.length}-card collection.\n\nFollow your 6-step construction doctrine with absolute rigor:\n1. Build the SKELETON first (engine + win con + core synergy)\n2. Add FLESH (enablers + interaction + Plan B + flex)\n3. Run the OPTIMIZATION PASS (every card must earn its slot)\n4. STRESS TEST 5 opening hands mentally\n5. Identify the SIGNATURE PLAY\n6. Name it with soul\n\nMake it competitive, creative, and a genuine joy to pilot. Prove your analysis by explaining card choices.\n\n${collectionSummary}` },
+          { role: "user", content: `${randomSeed()}\n\nBuild me a ${customPrompt ? `custom deck: "${customPrompt}"` : `"${archetype}" deck`}${format ? ` for ${format}` : ""} from my ${collection.length}-card collection.\n\nFollow your 6-step construction doctrine with absolute rigor:\n1. Build the SKELETON first (engine + win con + core synergy)\n2. Add FLESH (enablers + interaction + Plan B + flex)\n3. Run the OPTIMIZATION PASS (every card must earn its slot)\n4. STRESS TEST 5 opening hands mentally\n5. Identify the SIGNATURE PLAY\n6. Name it with soul\n\nMake it competitive, creative, and a genuine joy to pilot. Prove your analysis by explaining card choices.\n\n${collectionSummary}` },
         ],
       }),
     });
