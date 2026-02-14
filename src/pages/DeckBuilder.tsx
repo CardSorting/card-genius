@@ -12,8 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Flame, Droplets, Zap, Leaf, Brain, Circle, Sword, Shield, Scale, Sparkles, Mountain, Skull, Sun, Wind, BookOpen, Users, Layers, Target, Wand2, ArrowLeft, CheckCircle2, AlertCircle, Star, Trophy, Lightbulb, GitCompare, Clock } from "lucide-react";
+import { Loader2, Flame, Droplets, Zap, Leaf, Brain, Circle, Sword, Shield, Scale, Sparkles, Mountain, Skull, Sun, Wind, BookOpen, Users, Layers, Target, Wand2, ArrowLeft, CheckCircle2, AlertCircle, Star, Trophy, Lightbulb, GitCompare, Clock, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
+import { RefineOptionsDialog } from "@/components/RefineOptionsDialog";
 
 const pokemonArchetypes = [
   { id: "fire-aggro", name: "Fire Aggro", desc: "Fast damage with Fire-type attackers", icon: Flame, color: "text-red-500" },
@@ -57,8 +58,12 @@ const mtgFormats = [
 ];
 
 type DeckCard = { card_id: string; card_name: string; card_image_url: string; card_type: string; quantity: number };
-type DeckResult = { name: string; archetype: string; strategy_notes: string; cards: DeckCard[]; total_cards: number };
-type AISuggestion = { id: string; name: string; strategy: string; confidence: string; key_cards: string[] };
+type StrategicAnalysis = {
+  signature_play: { title: string; description: string; sequence: string[] };
+  hidden_gem: { card_name: string; reason: string };
+};
+type DeckResult = { name: string; archetype: string; strategy_notes: string; cards: DeckCard[]; total_cards: number } & Partial<StrategicAnalysis>;
+type AISuggestion = { id: string; name: string; strategy: string; confidence: string; key_cards: string[] } & Partial<StrategicAnalysis>;
 
 function getTypeGroup(cardType: string): string {
   const t = cardType?.toLowerCase() || "";
@@ -89,6 +94,7 @@ const DeckBuilder = () => {
   const [customPrompt, setCustomPrompt] = useState("");
   const [buildTab, setBuildTab] = useState<string>("archetypes");
   const [competitiveMode, setCompetitiveMode] = useState<"creative" | "max">("creative");
+  const [isRefineDialogOpen, setIsRefineDialogOpen] = useState(false);
 
   const { data: recentDecks } = useQuery({
     queryKey: ["recent-decks", user?.id, game],
@@ -175,6 +181,30 @@ const DeckBuilder = () => {
     } finally { setBuilding(false); }
   };
 
+  const refineDeck = async (feedback: string) => {
+    if (!result || !collection || collection.length === 0) return;
+    setBuilding(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("build-deck", {
+        body: {
+          mode: "refine",
+          userFeedback: feedback,
+          currentDeck: result,
+          // currentCards: result.cards, // Removed as it's redundant with currentDeck in backend logic now
+          collection: collectionPayload,
+          game,
+          format: game === "mtg" ? mtgFormat : undefined,
+          competitiveMode,
+        },
+      });
+      if (error) throw error;
+      setResult(data);
+      toast({ title: "Deck refined!", description: "Strategic adjustments applied based on your feedback." });
+    } catch (error: any) {
+      toast({ title: "Refinement failed", description: error.message, variant: "destructive" });
+    } finally { setBuilding(false); }
+  };
+
   const saveDeck = async () => {
     if (!result || !user) return;
     try {
@@ -201,6 +231,13 @@ const DeckBuilder = () => {
     setCustomPrompt("");
   };
 
+  const exportDeck = () => {
+    if (!result) return;
+    const list = result.cards.map(c => `${c.quantity} ${c.card_name}`).join("\n");
+    navigator.clipboard.writeText(list);
+    toast({ title: "Copied to clipboard!", description: "Deck list is ready to paste." });
+  };
+
   const confidenceIcon = (c: string) => {
     if (c === "high") return <CheckCircle2 className="h-4 w-4 text-green-500" />;
     if (c === "medium") return <AlertCircle className="h-4 w-4 text-yellow-500" />;
@@ -214,66 +251,207 @@ const DeckBuilder = () => {
         <Button variant="ghost" size="sm" onClick={resetAll} className="gap-1">
           <ArrowLeft className="h-4 w-4" /> Back
         </Button>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-xl">{result.name}</CardTitle>
-            <CardDescription className="flex items-center gap-2 mt-1">
-              <Badge variant="secondary">{result.archetype}</Badge>
-              <span>{result.total_cards}/{targetSize} cards</span>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {result.strategy_notes && (
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs font-medium text-muted-foreground mb-1">Strategy</p>
-                <p className="text-sm whitespace-pre-line">{result.strategy_notes}</p>
+        <Card className="overflow-hidden border-2 border-primary/20 shadow-xl">
+          <CardHeader className="bg-gradient-to-br from-primary/5 via-transparent to-transparent pb-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                  {result.name}
+                </CardTitle>
+                <CardDescription className="flex items-center gap-2 mt-2">
+                  <Badge variant="secondary" className="font-semibold">{result.archetype}</Badge>
+                  <span className="text-sm font-medium text-muted-foreground">{result.total_cards}/{targetSize} cards</span>
+                </CardDescription>
               </div>
-            )}
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">Type Distribution</p>
-              <div className="flex h-3 rounded-full overflow-hidden border">
+              <Button size="sm" variant="outline" className="gap-2 h-9 px-4 rounded-full border-primary/30 hover:bg-primary/5 hover:border-primary/50" onClick={exportDeck}>
+                <Wand2 className="h-4 w-4" /> Export List
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-8 pt-0">
+            {/* Visual Distribution */}
+            <div className="space-y-3 p-4 rounded-xl bg-muted/30 border border-muted-foreground/5 mb-6">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70 flex items-center gap-1.5">
+                  <Layers className="h-3.5 w-3.5" /> Type Balance
+                </p>
+                <div className="px-2 py-0.5 rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                  {Math.round((result.total_cards / targetSize) * 100)}% COMPLETE
+                </div>
+              </div>
+              <div className="flex h-4 rounded-full overflow-hidden border border-background/50 shadow-inner">
                 {groupOrder.filter(g => groupedCards[g]).map((g, i) => {
                   const count = groupedCards[g].reduce((s, c) => s + c.quantity, 0);
-                  return <div key={g} className={barColors[i % barColors.length]} style={{ width: `${(count / result.total_cards) * 100}%` }} title={`${g}: ${count}`} />;
+                  const width = (count / result.total_cards) * 100;
+                  return (
+                    <div
+                      key={g}
+                      className={`${barColors[i % barColors.length]} relative group transition-all duration-500 ease-out hover:opacity-90`}
+                      style={{ width: `${width}%` }}
+                      title={`${g}: ${count}`}
+                    >
+                      {width > 8 && (
+                        <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-white drop-shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                          {count}
+                        </span>
+                      )}
+                    </div>
+                  );
                 })}
               </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+              <div className="flex flex-wrap gap-x-4 gap-y-2 text-[10px] font-medium text-muted-foreground pt-1">
                 {groupOrder.filter(g => groupedCards[g]).map((g, i) => {
                   const count = groupedCards[g].reduce((s, c) => s + c.quantity, 0);
-                  return <span key={g} className="flex items-center gap-1"><span className={`inline-block h-2 w-2 rounded-full ${barColors[i % barColors.length]}`} />{g} ({count})</span>;
+                  return (
+                    <span key={g} className="flex items-center gap-1.5 hover:text-foreground transition-colors cursor-default">
+                      <span className={`inline-block h-2 w-2 rounded-full ring-1 ring-inset ring-black/5 ${barColors[i % barColors.length]}`} />
+                      {g} <span className="text-foreground/60">({count})</span>
+                    </span>
+                  );
                 })}
               </div>
             </div>
-            {groupOrder.filter(g => groupedCards[g]).map((group) => (
-              <div key={group} className="space-y-2">
-                <h3 className="text-sm font-semibold border-b pb-1">{group} ({groupedCards[group].reduce((s, c) => s + c.quantity, 0)})</h3>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {groupedCards[group].map((c, i) => (
-                    <div key={i} className="flex items-center gap-3 rounded-lg border p-2 hover:bg-muted/30 transition-colors">
-                      {c.card_image_url ? (
-                        <img src={c.card_image_url} alt={c.card_name} className="h-14 w-10 rounded object-cover shadow-sm flex-shrink-0" />
-                      ) : (
-                        <div className="h-14 w-10 rounded bg-muted flex items-center justify-center flex-shrink-0"><Layers className="h-4 w-4 text-muted-foreground" /></div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{c.card_name}</p>
-                        <p className="text-xs text-muted-foreground truncate">{c.card_type}</p>
-                      </div>
-                      <Badge variant="outline" className="text-xs flex-shrink-0">×{c.quantity}</Badge>
+
+            {/* Strategic Analysis Grid */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-primary/10 bg-gradient-to-br from-primary/5 to-transparent p-5 space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <h3 className="font-bold text-sm tracking-tight text-primary">Signature Play</h3>
+                </div>
+                {result.signature_play ? (
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold">{result.signature_play.title}</p>
+                      <p className="text-xs text-muted-foreground leading-relaxed italic">"{result.signature_play.description}"</p>
                     </div>
+                    <div className="space-y-2 border-l-2 border-primary/20 pl-4 py-1">
+                      {result.signature_play.sequence.map((step, i) => (
+                        <div key={i} className="flex gap-2 text-xs">
+                          <span className="text-primary/50 font-mono font-bold">{i + 1}</span>
+                          <span className="text-foreground/80">{step}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground italic">AI analysis in progress...</p>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-amber-500/10 bg-gradient-to-br from-amber-500/5 to-transparent p-5 space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600">
+                    <Star className="h-4 w-4" />
+                  </div>
+                  <h3 className="font-bold text-sm tracking-tight text-amber-600">Hidden Gem</h3>
+                </div>
+                {result.hidden_gem ? (
+                  <div className="space-y-2">
+                    <Badge variant="outline" className="bg-amber-500/10 border-amber-500/30 text-amber-700 hover:bg-amber-500/20">
+                      {result.hidden_gem.card_name}
+                    </Badge>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {result.hidden_gem.reason}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground italic">Scanning for tech pieces...</p>
+                )}
+              </div>
+            </div>
+
+            {result.strategy_notes && (
+              <div className="rounded-xl bg-muted/40 p-5 border border-muted-foreground/10">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-3 flex items-center gap-2">
+                  <Brain className="h-3.5 w-3.5" /> Grandmaster Strategy
+                </p>
+                <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line font-medium italic">
+                  {result.strategy_notes.split('\n')[0]}
+                </p>
+                <div className="mt-4 grid grid-cols-1 gap-4">
+                  {result.strategy_notes.split('\n').slice(1).map((note, idx) => (
+                    note.trim() && (
+                      <div key={idx} className="flex gap-3 text-xs">
+                        <span className="shrink-0 text-primary">•</span>
+                        <span className="text-muted-foreground leading-normal">{note.trim()}</span>
+                      </div>
+                    )
                   ))}
                 </div>
               </div>
-            ))}
+            )}
+
+            {/* List Groups */}
+            <div className="space-y-8">
+              {groupOrder.filter(g => groupedCards[g]).map((group) => (
+                <div key={group} className="space-y-4">
+                  <div className="flex items-center gap-2 group">
+                    <h3 className="text-sm font-bold uppercase tracking-widest text-foreground flex items-center gap-2">
+                      {group}
+                      <span className="text-xs font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded-full ring-1 ring-inset ring-foreground/5">
+                        {groupedCards[group].reduce((s, c) => s + c.quantity, 0)}
+                      </span>
+                    </h3>
+                    <div className="h-[1px] flex-1 bg-gradient-to-r from-muted/50 via-muted to-transparent" />
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {groupedCards[group].map((c, i) => (
+                      <div key={i} className="flex items-center gap-4 group/card rounded-xl border border-border/50 bg-card p-2.5 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 active:scale-[0.98]">
+                        <div className="relative shrink-0">
+                          {c.card_image_url ? (
+                            <img src={c.card_image_url} alt={c.card_name} className="h-16 w-12 rounded-lg object-cover shadow-md transition-transform group-hover/card:scale-105" />
+                          ) : (
+                            <div className="h-16 w-12 rounded-lg bg-muted flex items-center justify-center shadow-inner"><Layers className="h-5 w-5 text-muted-foreground/50" /></div>
+                          )}
+                          <div className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-lg ring-2 ring-background">
+                            {c.quantity}
+                          </div>
+                        </div>
+                        <div className="flex-1 min-w-0 pr-2">
+                          <p className="text-sm font-bold truncate group-hover/card:text-primary transition-colors">{c.card_name}</p>
+                          <p className="text-[10px] font-medium text-muted-foreground/80 mt-0.5 flex items-center gap-1.5 uppercase tracking-tighter">
+                            <span className="inline-block h-1 w-1 rounded-full bg-muted-foreground/40" />
+                            {c.card_type}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
             {result.total_cards < targetSize && (
-              <p className="text-xs text-destructive">{targetSize - result.total_cards} empty slots — your collection lacks enough cards.</p>
+              <div className="flex items-center gap-3 p-4 rounded-xl bg-destructive/5 border border-destructive/10">
+                <AlertCircle className="h-5 w-5 text-destructive shrink-0" />
+                <div>
+                  <p className="text-xs font-bold text-destructive">Incomplete List detected</p>
+                  <p className="text-xs text-destructive/80 font-medium">{targetSize - result.total_cards} empty slots — your collection lacks enough cards for a valid {targetSize}-card build.</p>
+                </div>
+              </div>
             )}
           </CardContent>
         </Card>
-        <div className="flex gap-2">
-          <Button onClick={saveDeck}>Save Deck</Button>
-          <Button variant="secondary" onClick={resetAll}>Try Another</Button>
+        <div className="flex flex-wrap gap-3 justify-center pt-4">
+          <Button onClick={saveDeck} size="lg" className="rounded-full px-8 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all font-bold">
+            <CheckCircle2 className="mr-2 h-5 w-5" /> Save Final Choice
+          </Button>
+          <Button onClick={() => setIsRefineDialogOpen(true)} variant="outline" size="lg" className="rounded-full px-8 border-primary/30 hover:bg-primary/5 font-bold transition-all" disabled={building}>
+            {building ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5 border-primary" />} Refine Strategy
+          </Button>
+          <Button variant="ghost" onClick={resetAll} size="lg" className="rounded-full text-muted-foreground hover:text-foreground">
+            Try a different path
+          </Button>
         </div>
+        <RefineOptionsDialog
+          open={isRefineDialogOpen}
+          onOpenChange={setIsRefineDialogOpen}
+          onRefine={refineDeck}
+          isLoading={building}
+        />
       </div>
     );
   }
@@ -337,11 +515,10 @@ const DeckBuilder = () => {
       <div className="grid grid-cols-2 gap-3">
         <button
           onClick={() => setCompetitiveMode("creative")}
-          className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
-            competitiveMode === "creative"
-              ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
-              : "border-border bg-card/50 hover:border-muted-foreground/30"
-          }`}
+          className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${competitiveMode === "creative"
+            ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
+            : "border-border bg-card/50 hover:border-muted-foreground/30"
+            }`}
         >
           <Lightbulb className={`h-6 w-6 ${competitiveMode === "creative" ? "text-primary" : "text-muted-foreground"}`} />
           <span className="text-sm font-semibold">Creative Wins</span>
@@ -354,11 +531,10 @@ const DeckBuilder = () => {
         </button>
         <button
           onClick={() => setCompetitiveMode("max")}
-          className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
-            competitiveMode === "max"
-              ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
-              : "border-border bg-card/50 hover:border-muted-foreground/30"
-          }`}
+          className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${competitiveMode === "max"
+            ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
+            : "border-border bg-card/50 hover:border-muted-foreground/30"
+            }`}
         >
           <Trophy className={`h-6 w-6 ${competitiveMode === "max" ? "text-primary" : "text-muted-foreground"}`} />
           <span className="text-sm font-semibold">Max Win Rate</span>
