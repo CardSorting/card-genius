@@ -121,8 +121,63 @@ export const useCollection = () => {
         if (error) throw error;
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["collection"] }),
+    onMutate: async ({ id, quantity }) => {
+      await queryClient.cancelQueries({ queryKey: ["collection", user?.id, game] });
+      const previousCollection = queryClient.getQueryData<CollectionCard[]>(["collection", user?.id, game]);
+
+      if (previousCollection) {
+        queryClient.setQueryData<CollectionCard[]>(["collection", user?.id, game], (old) => {
+          if (!old) return [];
+          if (quantity <= 0) {
+            return old.filter((c) => c.id !== id);
+          }
+          return old.map((c) => (c.id === id ? { ...c, quantity } : c));
+        });
+      }
+
+      return { previousCollection };
+    },
+    onError: (err, variables, context) => {
+      if (context?.previousCollection) {
+        queryClient.setQueryData(["collection", user?.id, game], context.previousCollection);
+      }
+      toast({ title: "Error updating quantity", description: err.message, variant: "destructive" });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["collection"] });
+    },
   });
 
-  return { ...query, addCard, updateQuantity };
+  const bulkDelete = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const { error } = await supabase.from("collections").delete().in("id", ids);
+      if (error) throw error;
+    },
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: ["collection", user?.id, game] });
+      const previousCollection = queryClient.getQueryData<CollectionCard[]>(["collection", user?.id, game]);
+
+      if (previousCollection) {
+        queryClient.setQueryData<CollectionCard[]>(["collection", user?.id, game], (old) => {
+          if (!old) return [];
+          return old.filter((c) => !ids.includes(c.id));
+        });
+      }
+      return { previousCollection };
+    },
+    onSuccess: () => {
+      toast({ title: "Cards deleted successfully" });
+    },
+    onError: (err, ids, context) => {
+      if (context?.previousCollection) {
+        queryClient.setQueryData(["collection", user?.id, game], context.previousCollection);
+      }
+      toast({ title: "Error deleting cards", description: err.message, variant: "destructive" });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["collection"] });
+    },
+  });
+
+  return { ...query, addCard, updateQuantity, bulkDelete };
 };

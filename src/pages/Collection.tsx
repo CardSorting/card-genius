@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Plus, Minus, Loader2, ScanLine, ArrowUpDown, LayoutGrid, CheckSquare, Trash2 } from "lucide-react";
+import { Search, Plus, Minus, Loader2, ScanLine, ArrowUpDown, LayoutGrid, CheckSquare, Trash2, Filter, Layers, Info, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import MtgCardSearch from "@/components/MtgCardSearch";
@@ -16,6 +16,9 @@ import CardPreviewDrawer from "@/components/CardPreviewDrawer";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 const energyColors: Record<string, string> = {
   Fire: "bg-energy-fire", Water: "bg-energy-water", Grass: "bg-energy-grass",
@@ -37,10 +40,14 @@ const ygoAttrColors: Record<string, string> = {
 };
 
 const Collection = () => {
-  const { data: cards, isLoading, updateQuantity } = useCollection();
+  const { data: cards, isLoading, updateQuantity, bulkDelete } = useCollection();
   const { game } = useGameContext();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [rarityFilter, setRarityFilter] = useState("all");
+  const [setFilter, setSetFilter] = useState("all");
+  const [searchOracleText, setSearchOracleText] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "sets">("grid");
   const [sortBy, setSortBy] = useState<"name" | "quantity" | "rarity" | "newest">("newest");
   const [showCardSearch, setShowCardSearch] = useState(false);
   const [previewCard, setPreviewCard] = useState<CollectionCard | null>(null);
@@ -59,6 +66,16 @@ const Collection = () => {
     }
   }, [cards, game]);
 
+  const uniqueRarities = useMemo(() => {
+    if (!cards) return [];
+    return Array.from(new Set(cards.map((c) => c.rarity).filter(Boolean))) as string[];
+  }, [cards]);
+
+  const uniqueSets = useMemo(() => {
+    if (!cards) return [];
+    return Array.from(new Set(cards.map((c) => c.card_set).filter(Boolean))) as string[];
+  }, [cards]);
+
   const typeDistribution = useMemo(() => {
     if (!cards) return [];
     const dist: Record<string, number> = {};
@@ -74,10 +91,17 @@ const Collection = () => {
   const filtered = useMemo(() => {
     if (!cards) return [];
     let result = cards.filter((c) => {
-      const matchesSearch = c.card_name.toLowerCase().includes(search.toLowerCase());
+      const s = search.toLowerCase();
+      const nameMatch = c.card_name.toLowerCase().includes(s);
+      const oracleMatch = searchOracleText && c.oracle_text?.toLowerCase().includes(s);
+      const matchesSearch = nameMatch || oracleMatch;
+
       const filterField = game === "pokemon" ? c.energy_type : game === "yugioh" ? c.attribute : c.card_type;
       const matchesType = typeFilter === "all" || filterField === typeFilter;
-      return matchesSearch && matchesType;
+      const matchesRarity = rarityFilter === "all" || c.rarity === rarityFilter;
+      const matchesSet = setFilter === "all" || c.card_set === setFilter;
+
+      return matchesSearch && matchesType && matchesRarity && matchesSet;
     });
 
     // Apply Sorting
@@ -92,15 +116,44 @@ const Collection = () => {
           return (rarityOrder[b.rarity || ""] || 0) - (rarityOrder[a.rarity || ""] || 0);
         case "newest":
         default:
-          return 0; // Default Supabase order is usually fine or we could use id/created_at if available
+          return 0; // Default Supabase order
       }
     });
 
     return result;
-  }, [cards, search, typeFilter, game, sortBy]);
+  }, [cards, search, typeFilter, rarityFilter, setFilter, searchOracleText, game, sortBy]);
+
+  const groupedBySet = useMemo(() => {
+    const groups: Record<string, CollectionCard[]> = {};
+    filtered.forEach((c) => {
+      const setName = c.card_set || "Unknown Set";
+      if (!groups[setName]) groups[setName] = [];
+      groups[setName].push(c);
+    });
+    return Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [filtered]);
 
   const totalCards = cards?.reduce((sum, c) => sum + c.quantity, 0) ?? 0;
   const uniqueCount = cards?.length ?? 0;
+
+  const handleMassDelete = () => {
+    if (confirm(`Are you sure you want to delete ${selectedCards.size} cards?`)) {
+      bulkDelete.mutate(Array.from(selectedCards), {
+        onSuccess: () => {
+          setSelectedCards(new Set());
+          setIsManageMode(false);
+        }
+      });
+    }
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedCards.size === filtered.length) {
+      setSelectedCards(new Set());
+    } else {
+      setSelectedCards(new Set(filtered.map(c => c.id)));
+    }
+  };
 
   if (isLoading) {
     return (
@@ -193,12 +246,12 @@ const Collection = () => {
       {showCardSearch && game === "yugioh" && <YgoCardSearch onClose={() => setShowCardSearch(false)} />}
 
       {/* Filters & Actions (Sticky on mobile) */}
-      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-2 bg-background/80 px-4 py-2 backdrop-blur-md sm:relative sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-2 bg-background/80 px-4 py-2 backdrop-blur-md sm:relative sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none border-b sm:border-none">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search your library…"
+              placeholder="Search library..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-10 pl-9 text-[13px] font-bold shadow-sm transition-all focus:ring-2 focus:ring-primary/20"
@@ -208,7 +261,7 @@ const Collection = () => {
           <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
             <SelectTrigger className="h-10 w-[42px] px-0 justify-center sm:w-[130px] sm:px-3 text-[12px] font-bold shadow-sm">
               <ArrowUpDown className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Sort: {sortBy}</span>
+              <span className="hidden sm:inline">Sort</span>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="newest">Newest First</SelectItem>
@@ -217,6 +270,91 @@ const Collection = () => {
               <SelectItem value="rarity">Rarity (High)</SelectItem>
             </SelectContent>
           </Select>
+
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="icon" className="h-10 w-10 shrink-0">
+                <Filter className="h-4 w-4" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+              <SheetHeader>
+                <SheetTitle className="font-black uppercase tracking-widest text-sm">Advanced Filters</SheetTitle>
+                <SheetDescription>Refine your collection view with precise attributes.</SheetDescription>
+              </SheetHeader>
+              <div className="mt-8 space-y-6">
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Search Scope</Label>
+                  <div className="flex items-center justify-between rounded-xl border p-3 bg-muted/30">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-bold">Oracle / Effect Text</p>
+                      <p className="text-[10px] text-muted-foreground">Search card descriptions</p>
+                    </div>
+                    <Switch checked={searchOracleText} onCheckedChange={setSearchOracleText} />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Filter by Type</Label>
+                  <Select value={typeFilter} onValueChange={setTypeFilter}>
+                    <SelectTrigger className="font-bold text-xs ring-offset-background">
+                      <SelectValue placeholder="All Types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Types</SelectItem>
+                      {uniqueTypes.map((t) => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Filter by Rarity</Label>
+                  <Select value={rarityFilter} onValueChange={setRarityFilter}>
+                    <SelectTrigger className="font-bold text-xs">
+                      <SelectValue placeholder="All Rarities" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Rarities</SelectItem>
+                      {uniqueRarities.map((r) => (
+                        <SelectItem key={r} value={r}>{r}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Filter by Set</Label>
+                  <Select value={setFilter} onValueChange={setSetFilter}>
+                    <SelectTrigger className="font-bold text-xs">
+                      <SelectValue placeholder="All Sets" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Sets</SelectItem>
+                      {uniqueSets.map((s) => (
+                        <SelectItem key={s} value={s}>{s}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <SheetFooter className="absolute bottom-6 left-6 right-6">
+                <Button
+                  className="w-full font-bold"
+                  variant="secondary"
+                  onClick={() => {
+                    setTypeFilter("all");
+                    setRarityFilter("all");
+                    setSetFilter("all");
+                    setSearchOracleText(false);
+                  }}
+                >
+                  Reset All Filters
+                </Button>
+              </SheetFooter>
+            </SheetContent>
+          </Sheet>
 
           <Button
             variant={isManageMode ? "secondary" : "outline"}
@@ -232,22 +370,46 @@ const Collection = () => {
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:pb-0">
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="h-8 min-w-[100px] text-[11px] font-bold shadow-sm">
-              <SelectValue placeholder="All Types" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              {uniqueTypes.map((t) => (
-                <SelectItem key={t} value={t} className="text-xs font-medium">{t}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex bg-muted/50 p-1 rounded-lg shrink-0">
+            <button
+              onClick={() => setViewMode("grid")}
+              className={cn(
+                "px-3 py-1 text-[10px] font-bold rounded-md transition-all flex items-center gap-1.5",
+                viewMode === "grid" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground"
+              )}
+            >
+              <LayoutGrid className="h-3 w-3" /> Grid
+            </button>
+            <button
+              onClick={() => setViewMode("sets")}
+              className={cn(
+                "px-3 py-1 text-[10px] font-bold rounded-md transition-all flex items-center gap-1.5",
+                viewMode === "sets" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground"
+              )}
+            >
+              <Layers className="h-3 w-3" /> Sets
+            </button>
+          </div>
 
-          {isManageMode && selectedCards.size > 0 && (
-            <Button size="sm" variant="destructive" className="h-8 px-3 text-[11px] font-bold animate-in fade-in slide-in-from-left-2">
-              <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete ({selectedCards.size})
-            </Button>
+          <div className="h-8 w-[1px] bg-border/50 mx-1 shrink-0" />
+
+          {isManageMode ? (
+            <div className="flex items-center gap-2 animate-in fade-in slide-in-from-left-2 transition-all">
+              <Button size="sm" variant="ghost" onClick={toggleSelectAll} className="h-8 px-3 text-[10px] font-bold">
+                {selectedCards.size === filtered.length ? "Deselect All" : "Select All"}
+              </Button>
+              {selectedCards.size > 0 && (
+                <Button size="sm" variant="destructive" onClick={handleMassDelete} className="h-8 px-3 text-[11px] font-bold flex items-center gap-2">
+                  <Trash2 className="h-3.5 w-3.5" /> Delete {selectedCards.size}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="flex gap-2 shrink-0">
+              {typeFilter !== "all" && <Badge variant="secondary" onClick={() => setTypeFilter("all")} className="cursor-pointer h-7 text-[10px] font-bold bg-primary/10 hover:bg-primary/20">{typeFilter} ×</Badge>}
+              {rarityFilter !== "all" && <Badge variant="secondary" onClick={() => setRarityFilter("all")} className="cursor-pointer h-7 text-[10px] font-bold bg-primary/10 hover:bg-primary/20">{rarityFilter} ×</Badge>}
+              {setFilter !== "all" && <Badge variant="secondary" onClick={() => setSetFilter("all")} className="cursor-pointer h-7 text-[10px] font-bold bg-primary/10 hover:bg-primary/20 truncate max-w-[100px]">{setFilter} ×</Badge>}
+            </div>
           )}
         </div>
       </div>
@@ -266,7 +428,7 @@ const Collection = () => {
             <p className="mt-1 text-xs text-muted-foreground">Scan your first card to begin your collection!</p>
           )}
         </div>
-      ) : (
+      ) : viewMode === "grid" ? (
         <div className="grid grid-cols-2 gap-3 min-[450px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
           {filtered.map((card) => (
             <CardTile
@@ -284,6 +446,55 @@ const Collection = () => {
                 setSelectedCards(next);
               }}
             />
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-12">
+          {groupedBySet.map(([setName, setCards]) => (
+            <div key={setName} className="space-y-4">
+              <div className="flex items-center justify-between border-b pb-2">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary/5 text-primary">
+                    <Layers className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-black tracking-tight">{setName}</h3>
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                      <span>{setCards.length} Cards</span>
+                      <span>•</span>
+                      <span>{setCards.reduce((acc, c) => acc + c.quantity, 0)} Total</span>
+                    </div>
+                  </div>
+                </div>
+                {/* Completion tracker placeholder */}
+                <div className="hidden sm:flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Set Progress</p>
+                    <p className="text-xs font-black">---/---</p>
+                  </div>
+                  <CheckCircle2 className="h-5 w-5 text-muted-foreground/30" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 min-[450px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
+                {setCards.map((card) => (
+                  <CardTile
+                    key={card.id}
+                    card={card}
+                    game={game}
+                    onUpdateQuantity={updateQuantity.mutate}
+                    onPreview={() => setPreviewCard(card)}
+                    isManageMode={isManageMode}
+                    isSelected={selectedCards.has(card.id)}
+                    onToggleSelect={(id) => {
+                      const next = new Set(selectedCards);
+                      if (next.has(id)) next.delete(id);
+                      else next.add(id);
+                      setSelectedCards(next);
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       )}
