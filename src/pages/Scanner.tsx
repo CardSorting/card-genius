@@ -28,6 +28,19 @@ type ScanCandidate = {
   level?: number;
   attribute?: string;
   card_race?: string;
+  archetype?: string;
+  description?: string;
+  // Pokemon fields
+  hp?: string;
+  abilities?: any[];
+  attacks?: any[];
+  weaknesses?: any[];
+  retreat_cost?: number;
+  // MTG fields
+  power?: string;
+  toughness?: string;
+  flavor_text?: string;
+  keywords?: string[];
 };
 
 type ScanHistoryEntry = {
@@ -142,8 +155,33 @@ const Scanner = () => {
       card_image_url: card.card_image_url, card_set: card.card_set,
       card_number: card.card_number, card_type: card.card_type,
       energy_type: card.energy_type, quantity: 1,
-      ...(game === "mtg" ? { mana_cost: card.mana_cost, color_identity: card.color_identity, cmc: card.cmc, rarity: card.rarity, oracle_text: card.oracle_text } : {}),
-      ...(game === "yugioh" ? { atk: card.atk, def: card.def, level: card.level, attribute: card.attribute, card_race: card.card_race } : {}),
+      ...(game === "mtg" ? {
+        mana_cost: card.mana_cost,
+        color_identity: card.color_identity,
+        cmc: card.cmc,
+        rarity: card.rarity,
+        oracle_text: card.oracle_text,
+        power: card.power,
+        toughness: card.toughness,
+        flavor_text: card.flavor_text,
+        keywords: card.keywords
+      } : {}),
+      ...(game === "yugioh" ? {
+        atk: card.atk,
+        def: card.def,
+        level: card.level,
+        attribute: card.attribute,
+        card_race: card.card_race,
+        archetype: card.archetype,
+        description: card.description
+      } : {}),
+      ...(game === "pokemon" ? {
+        hp: card.hp,
+        abilities: card.abilities,
+        attacks: card.attacks,
+        weaknesses: card.weaknesses,
+        retreat_cost: card.retreat_cost
+      } : {}),
     });
     setScanHistory((prev) => [
       { card_name: card.card_name, card_image_url: card.card_image_url, confidence: card.confidence, auto_added: autoAdded },

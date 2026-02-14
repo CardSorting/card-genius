@@ -32,6 +32,15 @@ export type CollectionCard = {
   card_race: string | null;
   // Pokemon fields
   hp: string | null;
+  abilities: any[] | null;
+  attacks: any[] | null;
+  weaknesses: any[] | null;
+  retreat_cost: number | null;
+  // YGO fields
+  archetype: string | null;
+  description: string | null;
+  // MTG fields
+  keywords: string[] | null;
 };
 
 export const useCollection = () => {
@@ -73,14 +82,21 @@ export const useCollection = () => {
       power?: string;
       toughness?: string;
       flavor_text?: string;
+      keywords?: string[];
       // YGO fields
       atk?: number;
       def?: number;
       level?: number;
       attribute?: string;
       card_race?: string;
+      archetype?: string;
+      description?: string;
       // Pokemon fields
       hp?: string;
+      abilities?: any[];
+      attacks?: any[];
+      weaknesses?: any[];
+      retreat_cost?: number;
     }) => {
       const { data: existing } = await supabase
         .from("collections")

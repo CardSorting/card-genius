@@ -675,7 +675,7 @@ CRITICAL RULES:
     deckSize = 40;
     copyLimit = 3;
     summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lv:${c.level ?? "?"} Attr:${c.attribute || "?"} Race:${c.card_race || "?"} ×${c.quantity} id:${c.card_id}`
+      `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Attr:${c.attribute || "?"} Race:${c.card_race || "?"} Archetype:${c.archetype || "None"} ×${c.quantity} id:${c.card_id} — "${(c.description || "").slice(0, 160)}"`
     ).join("\n");
 
     archetypeDesc = customPrompt
@@ -703,7 +703,7 @@ CONSTRUCTION IMPERATIVES:
     deckSize = format === "commander" ? 100 : 60;
     copyLimit = format === "commander" ? 1 : 4;
     summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] Mana:${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`
+      `• ${c.card_name} [${c.card_type}] Mana:${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} P/T:${c.power ?? "?"}/${c.toughness ?? "?"} Keywords:${(c.keywords || []).join(", ") || "None"} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`
     ).join("\n");
 
     archetypeDesc = customPrompt
@@ -730,9 +730,11 @@ CONSTRUCTION IMPERATIVES:
   } else {
     deckSize = 60;
     copyLimit = 4;
-    summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] Energy:${c.energy_type || "Colorless"} ×${c.quantity} id:${c.card_id}`
-    ).join("\n");
+    summary = collection.map((c: any) => {
+      const abilities = (c.abilities || []).map((a: any) => a.name).join(", ");
+      const attacks = (c.attacks || []).map((a: any) => `${a.name}(${a.damage || "0"})`).join(", ");
+      return `• ${c.card_name} [${c.card_type}] HP:${c.hp || "?"} Energy:${c.energy_type || "Colorless"} ×${c.quantity} id:${c.card_id} ${abilities ? `Abilities:[${abilities}]` : ""} ${attacks ? `Attacks:[${attacks}]` : ""}`;
+    }).join("\n");
 
     archetypeDesc = customPrompt
       ? `CUSTOM BUILD REQUEST: "${customPrompt}"
@@ -793,19 +795,19 @@ function buildRefinePrompt(game: string, format: string | undefined, currentDeck
     deckSize = 40;
     gameRules = YGO_META_KNOWLEDGE;
     summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} ×${c.quantity} id:${c.card_id}`
+      `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Attr:${c.attribute || "?"} Archetype:${c.archetype || "None"} ×${c.quantity} id:${c.card_id}`
     ).join("\n");
   } else if (game === "mtg") {
     deckSize = format === "commander" ? 100 : 60;
     gameRules = MTG_META_KNOWLEDGE;
     summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] CMC:${c.cmc || 0} ×${c.quantity} id:${c.card_id}`
+      `• ${c.card_name} [${c.card_type}] CMC:${c.cmc || 0} P/T:${c.power ?? "?"}/${c.toughness ?? "?"} ×${c.quantity} id:${c.card_id}`
     ).join("\n");
   } else {
     deckSize = 60;
     gameRules = POKEMON_META_KNOWLEDGE;
     summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] ×${c.quantity} id:${c.card_id}`
+      `• ${c.card_name} [${c.card_type}] HP:${c.hp || "?"} ×${c.quantity} id:${c.card_id}`
     ).join("\n");
   }
 

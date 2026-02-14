@@ -119,6 +119,8 @@ If you can identify multiple possible cards, return an array of objects.`,
                 level: card.level,
                 attribute: card.attribute || id.attribute || "",
                 card_race: card.race || id.race || "",
+                archetype: card.archetype || "",
+                description: card.desc || "",
                 confidence: id.confidence || 0.5,
               });
             }
@@ -138,6 +140,8 @@ If you can identify multiple possible cards, return an array of objects.`,
               card_type: card.type_line?.split("—")[0]?.trim() || "", energy_type: "",
               mana_cost: card.mana_cost || "", color_identity: card.color_identity || [],
               cmc: card.cmc || 0, rarity: card.rarity || "", oracle_text: card.oracle_text || "",
+              power: card.power || "", toughness: card.toughness || "",
+              flavor_text: card.flavor_text || "", keywords: card.keywords || [],
               confidence: id.confidence || 0.5,
             });
           }
@@ -157,6 +161,11 @@ If you can identify multiple possible cards, return an array of objects.`,
                 card_image_url: card.images?.small || "",
                 card_set: card.set?.name || "", card_number: card.number || "",
                 card_type: card.supertype || "", energy_type: card.types?.[0] || "Colorless",
+                hp: card.hp || "",
+                abilities: card.abilities || [],
+                attacks: card.attacks || [],
+                weaknesses: card.weaknesses || [],
+                retreat_cost: card.retreatCost?.length || 0,
                 confidence: id.confidence || 0.5,
               });
             }
