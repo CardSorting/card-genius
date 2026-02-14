@@ -51,6 +51,7 @@ const Scanner = () => {
   const [selectedCard, setSelectedCard] = useState<ScanCandidate | null>(null);
   const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>([]);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
+  const [frozenFrame, setFrozenFrame] = useState<string | null>(null);
 
   // Clear the "just added" flash after 2s
   useEffect(() => {
@@ -127,9 +128,10 @@ const Scanner = () => {
     setCameraActive(false);
   }, []);
 
-  const triggerHaptic = (type: "success" | "error" = "success") => {
+  const triggerHaptic = (type: "success" | "error" | "click" = "success") => {
     if (navigator.vibrate) {
       if (type === "success") navigator.vibrate(200);
+      else if (type === "click") navigator.vibrate(50);
       else navigator.vibrate([100, 50, 100]);
     }
   };
@@ -167,7 +169,7 @@ const Scanner = () => {
             title: `✓ ${top.card_name}`,
             description: `Added to collection (${Math.round(top.confidence * 100)}% match)`,
           });
-          // Stay ready for next scan — don't show candidates
+          setFrozenFrame(null); // High confidence: clear freeze frame immediately
         } else {
           // Show candidates for manual selection
           setCandidates(data.candidates);
@@ -176,10 +178,12 @@ const Scanner = () => {
       } else {
         toast({ title: "No card detected", description: "Try again with better lighting.", variant: "destructive" });
         triggerHaptic("error");
+        setFrozenFrame(null);
       }
     } catch (error: any) {
       toast({ title: "Scan failed", description: error.message, variant: "destructive" });
       triggerHaptic("error");
+      setFrozenFrame(null);
     } finally {
       setScanning(false);
     }
@@ -187,12 +191,16 @@ const Scanner = () => {
 
   const captureAndScan = useCallback(async () => {
     if (!videoRef.current || !canvasRef.current) return;
+    triggerHaptic("click");
+
     const canvas = canvasRef.current;
     const video = videoRef.current;
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext("2d")!.drawImage(video, 0, 0);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+
+    setFrozenFrame(dataUrl); // Instant visual feedback
     // Don't stop camera — keep it running for continuous scanning
     await scanImage(dataUrl);
   }, []);
@@ -201,7 +209,11 @@ const Scanner = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = async (ev) => { await scanImage(ev.target?.result as string); };
+    reader.onload = async (ev) => {
+      const dataUrl = ev.target?.result as string;
+      setFrozenFrame(dataUrl);
+      await scanImage(dataUrl);
+    };
     reader.readAsDataURL(file);
     // Reset file input so same file can be re-selected
     e.target.value = "";
@@ -211,11 +223,13 @@ const Scanner = () => {
     addCardToCollection(card, false);
     setCandidates([]);
     setSelectedCard(null);
+    setFrozenFrame(null);
   };
 
   const resetScan = () => {
     setCandidates([]);
     setSelectedCard(null);
+    setFrozenFrame(null);
   };
 
   const getSubline = (c: ScanCandidate) => {
@@ -226,6 +240,25 @@ const Scanner = () => {
 
   return (
     <div className="mx-auto max-w-lg space-y-3 pb-2 h-full flex flex-col relative">
+      <style>{`
+        @keyframes scan-line {
+          0% { top: 10%; opacity: 0; }
+          10% { opacity: 1; }
+          90% { opacity: 1; }
+          100% { top: 90%; opacity: 0; }
+        }
+        .scan-animation {
+          position: absolute;
+          left: 5%;
+          right: 5%;
+          height: 2px;
+          background: linear-gradient(to right, transparent, #3b82f6, transparent);
+          box-shadow: 0 0 15px 2px #3b82f6;
+          z-index: 25;
+          animation: scan-line 2s ease-in-out infinite;
+        }
+      `}</style>
+
       {/* Compact header */}
       <div className="flex items-center justify-between z-10 px-1 relative">
         <div className="min-w-0">
@@ -245,7 +278,7 @@ const Scanner = () => {
 
       {/* Last-added flash — more prominent */}
       {lastAdded && (
-        <div className="absolute top-14 left-4 right-4 z-20 flex items-center gap-2.5 rounded-xl border border-primary/30 bg-background/90 backdrop-blur-md shadow-xl px-3.5 py-2.5 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="absolute top-14 left-4 right-4 z-40 flex items-center gap-2.5 rounded-xl border border-primary/30 bg-background/90 backdrop-blur-md shadow-xl px-3.5 py-2.5 animate-in fade-in slide-in-from-top-2 duration-300">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/20 shrink-0">
             <Sparkles className="h-4 w-4 text-primary" />
           </div>
@@ -260,7 +293,12 @@ const Scanner = () => {
       {/* Main Camera Area - Grows to fill */}
       <div className="flex-1 relative overflow-hidden rounded-2xl border border-border shadow-md bg-black">
         {cameraActive ? (
-          <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
+          <>
+            <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
+            {frozenFrame && (
+              <img src={frozenFrame} className="absolute inset-0 w-full h-full object-cover z-10" alt="Captured frame" />
+            )}
+          </>
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground bg-muted/20">
             {/* If camera fails/closed, show start button again just in case */}
@@ -280,7 +318,7 @@ const Scanner = () => {
         )}
 
         {/* Viewfinder overlay */}
-        {cameraActive && !candidates.length && (
+        {cameraActive && !candidates.length && !scanning && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="relative h-[65%] w-[80%] max-w-[300px]">
               {/* Corner brackets */}
@@ -293,6 +331,9 @@ const Scanner = () => {
             <div className="absolute inset-0 bg-black/40" style={{ clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 17.5%, 10% 17.5%, 10% 82.5%, 90% 82.5%, 90% 17.5%, 0% 17.5%)" }} />
           </div>
         )}
+
+        {/* Laser Scanning Animation */}
+        {scanning && <div className="scan-animation" />}
 
         {/* Candidates Overlay Layout */}
         {candidates.length > 0 && (
@@ -363,7 +404,7 @@ const Scanner = () => {
         {/* Loading / Action Overlay */}
         <div className="absolute inset-x-0 bottom-8 flex flex-col items-center gap-4 z-20 pointer-events-none">
           {scanning ? (
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/10 shadow-lg">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/10 shadow-lg animate-pulse">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
               <span className="text-sm font-medium">Identifying...</span>
             </div>
