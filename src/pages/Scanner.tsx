@@ -111,6 +111,14 @@ const Scanner = () => {
     }
   }, [toast]);
 
+  // Auto-start camera on mount
+  useEffect(() => {
+    startCamera();
+    return () => {
+      stopCamera();
+    };
+  }, [startCamera]);
+
   const stopCamera = useCallback(() => {
     if (videoRef.current?.srcObject) {
       (videoRef.current.srcObject as MediaStream).getTracks().forEach((t) => t.stop());
@@ -118,6 +126,13 @@ const Scanner = () => {
     }
     setCameraActive(false);
   }, []);
+
+  const triggerHaptic = (type: "success" | "error" = "success") => {
+    if (navigator.vibrate) {
+      if (type === "success") navigator.vibrate(200);
+      else navigator.vibrate([100, 50, 100]);
+    }
+  };
 
   const addCardToCollection = useCallback((card: ScanCandidate, autoAdded: boolean) => {
     addCard.mutate({
@@ -133,6 +148,7 @@ const Scanner = () => {
       ...prev,
     ]);
     setLastAdded(card.card_name);
+    triggerHaptic("success");
   }, [addCard, game]);
 
   const scanImage = async (imageDataUrl: string) => {
@@ -155,12 +171,15 @@ const Scanner = () => {
         } else {
           // Show candidates for manual selection
           setCandidates(data.candidates);
+          triggerHaptic("success"); // Feedback that scan found something
         }
       } else {
         toast({ title: "No card detected", description: "Try again with better lighting.", variant: "destructive" });
+        triggerHaptic("error");
       }
     } catch (error: any) {
       toast({ title: "Scan failed", description: error.message, variant: "destructive" });
+      triggerHaptic("error");
     } finally {
       setScanning(false);
     }
@@ -194,18 +213,21 @@ const Scanner = () => {
     setSelectedCard(null);
   };
 
+  const resetScan = () => {
+    setCandidates([]);
+    setSelectedCard(null);
+  };
+
   const getSubline = (c: ScanCandidate) => {
     if (game === "pokemon") return `${c.energy_type} · ${c.card_type}`;
     if (game === "mtg") return `${c.mana_cost || ""} · ${c.card_type}`;
     return `${c.attribute || ""} · ${c.card_type}${c.atk !== undefined ? ` · ATK ${c.atk}` : ""}`;
   };
 
-  const readyForScan = !candidates.length && !scanning;
-
   return (
-    <div className="mx-auto max-w-lg space-y-3 pb-2">
+    <div className="mx-auto max-w-lg space-y-3 pb-2 h-full flex flex-col relative">
       {/* Compact header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between z-10 px-1 relative">
         <div className="min-w-0">
           <h1 className="text-lg font-bold tracking-tight">Scan Card</h1>
           <p className="text-[11px] text-muted-foreground">
@@ -218,17 +240,12 @@ const Scanner = () => {
           {scanHistory.length > 0 && (
             <Badge variant="secondary" className="text-[10px] tabular-nums">{scanHistory.length} scanned</Badge>
           )}
-          {cameraActive && readyForScan && (
-            <Button size="sm" variant="outline" className="h-7 text-[11px] px-2" onClick={stopCamera}>
-              Close
-            </Button>
-          )}
         </div>
       </div>
 
       {/* Last-added flash — more prominent */}
       {lastAdded && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="absolute top-14 left-4 right-4 z-20 flex items-center gap-2.5 rounded-xl border border-primary/30 bg-background/90 backdrop-blur-md shadow-xl px-3.5 py-2.5 animate-in fade-in slide-in-from-top-2 duration-300">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/20 shrink-0">
             <Sparkles className="h-4 w-4 text-primary" />
           </div>
@@ -240,155 +257,142 @@ const Scanner = () => {
         </div>
       )}
 
-      {/* Camera / Upload area */}
-      {readyForScan && (
-        <>
-          {cameraActive ? (
-            <div className="relative overflow-hidden rounded-2xl border border-border shadow-lg">
-              <video ref={videoRef} className="w-full" playsInline muted />
-              {/* Viewfinder overlay with corner brackets */}
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="relative h-[70%] w-[60%]">
-                  {/* Corner brackets */}
-                  <div className="absolute left-0 top-0 h-6 w-6 rounded-tl-xl border-l-2 border-t-2 border-primary" />
-                  <div className="absolute right-0 top-0 h-6 w-6 rounded-tr-xl border-r-2 border-t-2 border-primary" />
-                  <div className="absolute bottom-0 left-0 h-6 w-6 rounded-bl-xl border-b-2 border-l-2 border-primary" />
-                  <div className="absolute bottom-0 right-0 h-6 w-6 rounded-br-xl border-b-2 border-r-2 border-primary" />
-                </div>
-                {/* Dim outside viewfinder */}
-                <div className="absolute inset-0 bg-background/30" style={{ clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 15%, 20% 15%, 20% 85%, 80% 85%, 80% 15%, 0% 15%)" }} />
+      {/* Main Camera Area - Grows to fill */}
+      <div className="flex-1 relative overflow-hidden rounded-2xl border border-border shadow-md bg-black">
+        {cameraActive ? (
+          <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground bg-muted/20">
+            {/* If camera fails/closed, show start button again just in case */}
+            <div className="flex flex-col items-center gap-4 p-6 text-center">
+              <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
+                <Camera className="h-8 w-8 opacity-50" />
               </div>
-              {/* Bottom controls bar */}
-              <div className="absolute inset-x-0 bottom-0 flex items-center justify-center pb-5 pt-10 bg-gradient-to-t from-background/60 to-transparent">
-                <button
-                  onClick={captureAndScan}
-                  disabled={scanning}
-                  className={cn(
-                    "flex h-[72px] w-[72px] items-center justify-center rounded-full border-[3px] border-primary/80 transition-all active:scale-90 disabled:opacity-50",
-                    scanning ? "bg-primary/10" : "bg-primary/20 backdrop-blur-md shadow-lg shadow-primary/20"
-                  )}
-                >
-                  {scanning ? (
-                    <Loader2 className="h-7 w-7 animate-spin text-primary" />
-                  ) : (
-                    <div className="h-[54px] w-[54px] rounded-full bg-primary/30 backdrop-blur-sm flex items-center justify-center">
-                      <Camera className="h-6 w-6 text-primary" />
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">Camera inactive</p>
+                <p className="text-xs max-w-[200px]">Check permissions or try uploading an image.</p>
+              </div>
+              <Button onClick={startCamera} size="sm" variant="secondary">
+                Open Camera
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Viewfinder overlay */}
+        {cameraActive && !candidates.length && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="relative h-[65%] w-[80%] max-w-[300px]">
+              {/* Corner brackets */}
+              <div className="absolute left-0 top-0 h-8 w-8 rounded-tl-xl border-l-4 border-t-4 border-white/80" />
+              <div className="absolute right-0 top-0 h-8 w-8 rounded-tr-xl border-r-4 border-t-4 border-white/80" />
+              <div className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-xl border-b-4 border-l-4 border-white/80" />
+              <div className="absolute bottom-0 right-0 h-8 w-8 rounded-br-xl border-b-4 border-r-4 border-white/80" />
+            </div>
+            {/* Dim outside viewfinder */}
+            <div className="absolute inset-0 bg-black/40" style={{ clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 17.5%, 10% 17.5%, 10% 82.5%, 90% 82.5%, 90% 17.5%, 0% 17.5%)" }} />
+          </div>
+        )}
+
+        {/* Candidates Overlay Layout */}
+        {candidates.length > 0 && (
+          <div className="absolute inset-x-0 bottom-0 top-0 z-30 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+            {/* Dismiss area (top part) */}
+            <div className="flex-1" onClick={resetScan} />
+
+            {/* Carousel / List */}
+            <div className="p-4 space-y-3 animate-in slide-in-from-bottom-10 duration-300">
+              <div className="flex items-center justify-between px-1">
+                <p className="text-xs font-semibold text-white/90 uppercase tracking-wider shadow-sm">
+                  Select match ({candidates.length})
+                </p>
+                <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-white/70 hover:text-white" onClick={resetScan}>
+                  <RotateCcw className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="grid gap-2 max-h-[50vh] overflow-y-auto pr-1">
+                {candidates.map((c) => (
+                  <div
+                    key={c.card_id}
+                    className={cn(
+                      "flex items-center gap-3 p-2 rounded-xl border backdrop-blur-md transition-all active:scale-[0.98] cursor-pointer",
+                      selectedCard?.card_id === c.card_id
+                        ? "bg-primary/90 border-primary text-primary-foreground"
+                        : "bg-black/60 border-white/10 text-white hover:bg-black/70"
+                    )}
+                    onClick={() => setSelectedCard(c)}
+                  >
+                    {c.card_image_url ? (
+                      <img src={c.card_image_url} alt={c.card_name} className="h-12 w-8.5 rounded object-cover shadow-sm bg-black/50" />
+                    ) : (
+                      <div className="h-12 w-8.5 rounded bg-white/10" />
+                    )}
+
+                    <div className="flex-1 min-w-0 text-left">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-medium truncate leading-tight">{c.card_name}</p>
+                        <Badge variant={selectedCard?.card_id === c.card_id ? "secondary" : "outline"} className="text-[9px] h-4 px-1 border-white/20">
+                          {Math.round(c.confidence * 100)}%
+                        </Badge>
+                      </div>
+                      <p className={cn("text-[10px] mt-0.5 opacity-80 truncate")}>
+                        {c.card_set} · #{c.card_number}
+                      </p>
                     </div>
-                  )}
-                </button>
+
+                    {selectedCard?.card_id === c.card_id && <Check className="h-4 w-4 shrink-0" />}
+                  </div>
+                ))}
               </div>
-              {/* Scanning status pill on camera */}
-              {scanning && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-background/80 backdrop-blur-sm px-3 py-1 shadow-sm">
-                  <Loader2 className="h-3 w-3 animate-spin text-primary" />
-                  <span className="text-[11px] font-medium text-foreground">Identifying…</span>
-                </div>
+
+              {selectedCard ? (
+                <Button className="w-full h-12 text-base font-semibold shadow-xl shadow-primary/20" onClick={() => handleManualAdd(selectedCard)} disabled={addCard.isPending}>
+                  {addCard.isPending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Check className="mr-2 h-5 w-5" />}
+                  Add Card
+                </Button>
+              ) : (
+                <Button variant="secondary" className="w-full h-10 bg-white/10 hover:bg-white/20 text-white border-0 backdrop-blur-md" onClick={resetScan}>
+                  Scan Again
+                </Button>
               )}
             </div>
-          ) : (
-            <div className="flex flex-col items-center gap-5 rounded-2xl border border-dashed border-border/80 bg-muted/30 p-10">
-              <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-primary/10 shadow-inner">
-                <Camera className="h-9 w-9 text-primary" />
-              </div>
-              <div className="text-center space-y-1">
-                <p className="text-sm font-semibold">Scan a {gameLabel} card</p>
-                <p className="text-xs text-muted-foreground max-w-[220px]">High-confidence matches are added to your collection automatically</p>
-              </div>
-              <div className="flex w-full flex-col gap-2 sm:flex-row sm:w-auto">
-                <Button onClick={startCamera} className="w-full sm:w-auto h-11 text-sm">
-                  <Camera className="mr-1.5 h-4 w-4" /> Open Camera
-                </Button>
-                <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="w-full sm:w-auto h-11 text-sm">
-                  <Upload className="mr-1.5 h-4 w-4" /> Upload Image
-                </Button>
-              </div>
-              <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
+          </div>
+        )}
+
+        {/* Loading / Action Overlay */}
+        <div className="absolute inset-x-0 bottom-8 flex flex-col items-center gap-4 z-20 pointer-events-none">
+          {scanning ? (
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/10 shadow-lg">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              <span className="text-sm font-medium">Identifying...</span>
             </div>
-          )}
-        </>
-      )}
-
-      {/* Scanning indicator (no camera, file upload) */}
-      {scanning && !cameraActive && (
-        <div className="flex flex-col items-center gap-3 py-14">
-          <div className="relative">
-            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <div className="absolute inset-0 animate-ping rounded-full bg-primary/10" />
-          </div>
-          <p className="text-sm text-muted-foreground">Identifying card…</p>
-        </div>
-      )}
-
-      {/* Low-confidence candidates — manual selection */}
-      {candidates.length > 0 && (
-        <div className="space-y-2.5">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Select the correct match
-          </p>
-          <div className="grid gap-1.5">
-            {candidates.map((c) => (
-              <Card
-                key={c.card_id}
-                className={cn(
-                  "cursor-pointer transition-all active:scale-[0.98]",
-                  selectedCard?.card_id === c.card_id ? "ring-2 ring-primary bg-primary/5" : "hover:border-primary/40"
-                )}
-                onClick={() => setSelectedCard(c)}
+          ) : (
+            !candidates.length && cameraActive && (
+              <button
+                onClick={captureAndScan}
+                className="pointer-events-auto h-16 w-16 rounded-full border-4 border-white/30 bg-white/20 backdrop-blur-sm flex items-center justify-center transition-transform active:scale-95 hover:bg-white/30 shadow-2xl"
               >
-                <CardContent className="flex items-center gap-3 p-2">
-                  {c.card_image_url && (
-                    <img src={c.card_image_url} alt={c.card_name} className="h-14 w-10 rounded object-cover shadow-sm" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-medium truncate">{c.card_name}</p>
-                    <p className="text-[10px] text-muted-foreground">{c.card_set} · #{c.card_number}</p>
-                    <p className="text-[10px] text-muted-foreground">{getSubline(c)}</p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <Badge variant="secondary" className="text-[9px] tabular-nums">
-                      {Math.round(c.confidence * 100)}%
-                    </Badge>
-                    {selectedCard?.card_id === c.card_id && (
-                      <Check className="h-4 w-4 text-primary" />
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          {selectedCard && (
-            <Button className="w-full h-11" onClick={() => handleManualAdd(selectedCard)} disabled={addCard.isPending}>
-              {addCard.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}
-              Add {selectedCard.card_name}
-            </Button>
+                <div className="h-12 w-12 rounded-full bg-white shadow-sm" />
+              </button>
+            )
           )}
+        </div>
 
-          <Button variant="ghost" className="w-full text-xs h-9" onClick={() => { setCandidates([]); setSelectedCard(null); }}>
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Scan again
+        {/* Upload Button (Small, Corner) */}
+        {!scanning && !candidates.length && (
+          <Button
+            variant="secondary"
+            size="icon"
+            className="absolute bottom-6 right-6 z-20 h-10 w-10 rounded-full bg-black/40 hover:bg-black/60 text-white border border-white/10 backdrop-blur-md shadow-lg"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload className="h-4 w-4" />
           </Button>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Scan history — horizontal scroll strip */}
-      {scanHistory.length > 0 && readyForScan && (
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Recent</p>
-          <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
-            {scanHistory.slice(0, 12).map((entry, i) => (
-              <div key={i} className="shrink-0 w-12 group">
-                {entry.card_image_url ? (
-                  <img src={entry.card_image_url} alt={entry.card_name}
-                    className="h-[68px] w-12 rounded-lg object-cover border border-border/50 shadow-sm transition-transform group-hover:scale-105" />
-                ) : (
-                  <div className="flex h-[68px] w-12 items-center justify-center rounded-lg border bg-muted text-[7px] text-muted-foreground">?</div>
-                )}
-                <p className="mt-0.5 truncate text-[7px] text-muted-foreground text-center">{entry.card_name}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
 
       <canvas ref={canvasRef} className="hidden" />
     </div>
