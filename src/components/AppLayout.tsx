@@ -40,7 +40,7 @@ const AppLayout = () => {
         </div>
       </header>
 
-      <main className="flex-1 px-3 py-4 sm:px-6 sm:py-6">
+      <main className="flex-1 px-3 py-4 sm:px-6 sm:py-6 flex flex-col min-h-0">
         <Outlet />
       </main>
 

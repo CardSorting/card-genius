@@ -239,7 +239,7 @@ const Scanner = () => {
   };
 
   return (
-    <div className="mx-auto max-w-lg space-y-3 pb-2 h-full flex flex-col relative">
+    <div className="mx-auto max-w-lg space-y-3 pb-2 flex-1 flex flex-col relative w-full h-full min-h-0">
       <style>{`
         @keyframes scan-line {
           0% { top: 10%; opacity: 0; }
@@ -260,7 +260,7 @@ const Scanner = () => {
       `}</style>
 
       {/* Compact header */}
-      <div className="flex items-center justify-between z-10 px-1 relative">
+      <div className="flex items-center justify-between z-10 px-1 relative shrink-0">
         <div className="min-w-0">
           <h1 className="text-lg font-bold tracking-tight">Scan Card</h1>
           <p className="text-[11px] text-muted-foreground">
@@ -291,17 +291,24 @@ const Scanner = () => {
       )}
 
       {/* Main Camera Area - Grows to fill */}
-      <div className="flex-1 relative overflow-hidden rounded-2xl border border-border shadow-md bg-black">
-        {cameraActive ? (
-          <>
-            <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
-            {frozenFrame && (
-              <img src={frozenFrame} className="absolute inset-0 w-full h-full object-cover z-10" alt="Captured frame" />
-            )}
-          </>
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground bg-muted/20">
-            {/* If camera fails/closed, show start button again just in case */}
+      <div className="flex-1 relative overflow-hidden rounded-2xl border border-border shadow-md bg-black w-full">
+        {/* VIDEO ELEMENT MUST BE IN DOM ALWAYS FOR REF TO WORK RELIABLY */}
+        <video
+          ref={videoRef}
+          className={cn(
+            "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
+            cameraActive ? "opacity-100" : "opacity-0"
+          )}
+          playsInline
+          muted
+        />
+
+        {frozenFrame && (
+          <img src={frozenFrame} className="absolute inset-0 w-full h-full object-cover z-10" alt="Captured frame" />
+        )}
+
+        {!cameraActive && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground bg-muted/20 z-20">
             <div className="flex flex-col items-center gap-4 p-6 text-center">
               <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
                 <Camera className="h-8 w-8 opacity-50" />
