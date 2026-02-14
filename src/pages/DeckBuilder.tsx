@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useCollection } from "@/hooks/useCollection";
 import { useGameContext } from "@/hooks/useGameContext";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Flame, Droplets, Zap, Leaf, Brain, Circle, Sword, Shield, Scale, Sparkles, Mountain, Skull, Sun, Wind, BookOpen, Users, Layers, Target, Wand2, ArrowLeft, CheckCircle2, AlertCircle, Star, Trophy, Lightbulb } from "lucide-react";
+import { Loader2, Flame, Droplets, Zap, Leaf, Brain, Circle, Sword, Shield, Scale, Sparkles, Mountain, Skull, Sun, Wind, BookOpen, Users, Layers, Target, Wand2, ArrowLeft, CheckCircle2, AlertCircle, Star, Trophy, Lightbulb, GitCompare, Clock } from "lucide-react";
+import { format } from "date-fns";
 
 const pokemonArchetypes = [
   { id: "fire-aggro", name: "Fire Aggro", desc: "Fast damage with Fire-type attackers", icon: Flame, color: "text-red-500" },
@@ -87,6 +89,21 @@ const DeckBuilder = () => {
   const [customPrompt, setCustomPrompt] = useState("");
   const [buildTab, setBuildTab] = useState<string>("archetypes");
   const [competitiveMode, setCompetitiveMode] = useState<"creative" | "max">("creative");
+
+  const { data: recentDecks } = useQuery({
+    queryKey: ["recent-decks", user?.id, game],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("decks")
+        .select("*")
+        .eq("game", game)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
 
   const archetypes = game === "pokemon" ? pokemonArchetypes : game === "mtg" ? mtgArchetypes : ygoArchetypes;
   const targetSize = game === "mtg" && mtgFormat === "commander" ? 100 : game === "yugioh" ? 40 : 60;
@@ -410,6 +427,40 @@ const DeckBuilder = () => {
           </Button>
         </TabsContent>
       </Tabs>
+
+      {/* Recent Builds */}
+      {recentDecks && recentDecks.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5" /> Recent Builds
+            </h2>
+            <Button variant="ghost" size="sm" className="text-xs gap-1 h-7" onClick={() => navigate("/dashboard/compare")}>
+              <GitCompare className="h-3.5 w-3.5" /> Compare
+            </Button>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {recentDecks.map((d) => (
+              <button
+                key={d.id}
+                onClick={() => navigate(`/dashboard/compare?a=${d.id}`)}
+                className="flex items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted/30 transition-colors"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium truncate">{d.name}</p>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <Badge variant="secondary" className="text-[10px]">{d.archetype}</Badge>
+                    <span className="text-[10px] text-muted-foreground">
+                      {format(new Date(d.created_at), "MMM d")}
+                    </span>
+                  </div>
+                </div>
+                <GitCompare className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

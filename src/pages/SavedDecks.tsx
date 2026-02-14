@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useGameContext } from "@/hooks/useGameContext";
@@ -7,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Copy, ChevronDown, ChevronUp, Trash2, Globe, Lock } from "lucide-react";
+import { Loader2, Copy, ChevronDown, ChevronUp, Trash2, Globe, Lock, GitCompare } from "lucide-react";
 import { format } from "date-fns";
 
 type DeckCard = {
@@ -32,6 +33,7 @@ const SavedDecks = () => {
   const { user } = useAuth();
   const { game } = useGameContext();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const { data: decks, isLoading, refetch } = useQuery({
@@ -103,7 +105,14 @@ const SavedDecks = () => {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Saved Decks</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">Saved Decks</h1>
+        {decks && decks.length >= 2 && (
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate("/dashboard/compare")}>
+            <GitCompare className="h-3.5 w-3.5" /> Compare
+          </Button>
+        )}
+      </div>
 
       {!decks?.length ? (
         <p className="py-12 text-center text-muted-foreground">No decks yet. Build your first deck!</p>
