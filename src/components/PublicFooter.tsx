@@ -36,7 +36,7 @@ const PublicFooter = () => (
             <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
               <Layers className="h-3.5 w-3.5" />
             </div>
-            CardVault
+            PlayMoreTCG
           </Link>
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
             The AI-powered TCG companion for players who want to build better decks and manage their collections smarter.
@@ -64,7 +64,7 @@ const PublicFooter = () => (
 
       <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border/40 pt-6 sm:flex-row">
         <p className="text-xs text-muted-foreground/60">
-          © {new Date().getFullYear()} CardVault. All rights reserved.
+          © {new Date().getFullYear()} PlayMoreTCG. All rights reserved.
         </p>
         <div className="flex gap-6 text-xs text-muted-foreground/60">
           <span className="cursor-default hover:text-muted-foreground">Privacy</span>

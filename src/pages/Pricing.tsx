@@ -23,21 +23,18 @@ const pricingPlans = [
     highlighted: false,
   },
   {
-    name: "Pro",
-    price: "$9",
-    period: "/month",
-    desc: "For serious collectors and competitive players.",
+    name: "PlayMoreTCG Pro",
+    price: "$12",
+    period: "/mo",
     features: [
-      "Unlimited cards",
-      "AI card scanner",
-      "Unlimited saved decks",
-      "Smart Suggest & Freestyle AI",
-      "All three games",
-      "Cloud sync across devices",
-      "Priority email support",
-      "Collection export",
+      "Unlimited Scans",
+      "Advanced AI Deck Builder",
+      "Meta Analysis Tools",
+      "Price Drop Alerts",
+      "Priority Support",
+      "PlayMoreTCG Pro Badge",
     ],
-    cta: "Start Free Trial",
+    cta: "Go Pro",
     highlighted: true,
   },
   {
@@ -91,9 +88,8 @@ const Pricing = () => (
           {pricingPlans.map((plan) => (
             <Card
               key={plan.name}
-              className={`relative flex flex-col transition-shadow hover:shadow-md ${
-                plan.highlighted ? "border-primary shadow-lg ring-1 ring-primary/20" : ""
-              }`}
+              className={`relative flex flex-col transition-shadow hover:shadow-md ${plan.highlighted ? "border-primary shadow-lg ring-1 ring-primary/20" : ""
+                }`}
             >
               {plan.highlighted && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">

@@ -10,7 +10,7 @@ const posts = [
   {
     slug: "ai-deck-building-guide",
     title: "How Our AI Builds Championship-Level Decks",
-    excerpt: "A deep dive into the reasoning engine behind CardVault's Smart Suggest and Freestyle deck builder modes.",
+    excerpt: "A deep dive into the reasoning engine behind PlayMoreTCG's Smart Suggest and Freestyle deck builder modes.",
     category: "Product",
     date: "Feb 8, 2026",
     readTime: "6 min read",
@@ -18,7 +18,7 @@ const posts = [
   {
     slug: "pokemon-tcg-meta-update",
     title: "Pokémon TCG Meta Update: Stellar Crown Impact",
-    excerpt: "Breaking down the top-performing archetypes after Stellar Crown's release and how CardVault helps you adapt.",
+    excerpt: "Breaking down the top-performing archetypes after Stellar Crown's release and how PlayMoreTCG helps you adapt.",
     category: "Meta Analysis",
     date: "Feb 3, 2026",
     readTime: "8 min read",
@@ -34,7 +34,7 @@ const posts = [
   {
     slug: "mtg-mana-math",
     title: "Frank Karsten's Mana Math, Automated",
-    excerpt: "How CardVault uses color pip analysis and probability models to build perfectly balanced MTG mana bases.",
+    excerpt: "How PlayMoreTCG uses color pip analysis and probability models to build perfectly balanced MTG mana bases.",
     category: "Strategy",
     date: "Jan 20, 2026",
     readTime: "5 min read",
@@ -50,7 +50,7 @@ const posts = [
   {
     slug: "multi-game-support-launch",
     title: "Now Supporting Three Games: MTG & Yu-Gi-Oh! Join Pokémon",
-    excerpt: "CardVault expands beyond Pokémon TCG with full support for Magic: The Gathering and Yu-Gi-Oh!",
+    excerpt: "PlayMoreTCG expands beyond Pokémon TCG with full support for Magic: The Gathering and Yu-Gi-Oh!",
     category: "Announcement",
     date: "Jan 7, 2026",
     readTime: "3 min read",
@@ -59,10 +59,10 @@ const posts = [
 
 const categoryColors: Record<string, string> = {
   Product: "bg-primary/10 text-primary",
-  "Meta Analysis": "bg-energy-fire/10 text-energy-fire",
-  Strategy: "bg-energy-water/10 text-energy-water",
-  Tips: "bg-energy-grass/10 text-energy-grass",
-  Announcement: "bg-energy-electric/10 text-energy-electric",
+  "Meta Analysis": "bg-primary/10 text-primary",
+  Strategy: "bg-primary/10 text-primary",
+  Tips: "bg-primary/10 text-primary",
+  Announcement: "bg-primary/10 text-primary",
 };
 
 const Blog = () => (
@@ -74,7 +74,7 @@ const Blog = () => (
       <div className="container relative py-20 text-center md:py-28">
         <Badge variant="secondary" className="mb-4 px-3 py-1 text-xs">Insights & Updates</Badge>
         <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
-          The CardVault <span className="text-primary">Blog</span>
+          The PlayMoreTCG <span className="text-primary">Blog</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
           Strategy guides, meta analysis, product updates, and tips to level up your game.
@@ -102,9 +102,11 @@ const Blog = () => (
                 <p className="flex-1 text-sm text-muted-foreground">{post.excerpt}</p>
                 <div className="mt-4 flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">{post.date}</span>
-                  <Button variant="ghost" size="sm" className="gap-1 text-primary">
-                    Read More <ArrowRight className="h-3 w-3" />
-                  </Button>
+                  <Link to={`/blog/${post.slug}`}>
+                    <Button variant="ghost" size="sm" className="gap-1 text-primary">
+                      Read More <ArrowRight className="h-3 w-3" />
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>

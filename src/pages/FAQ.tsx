@@ -36,7 +36,7 @@ const faqCategories = [
   {
     category: "Technical",
     items: [
-      { q: "Does CardVault work on mobile?", a: "Yes! CardVault is fully responsive and works great on phones and tablets. The card scanner uses your device's camera for on-the-go scanning." },
+      { q: "Does PlayMoreTCG work on mobile?", a: "Yes! PlayMoreTCG is fully responsive and works great on phones and tablets. The card scanner uses your device's camera for on-the-go scanning." },
       { q: "Is there an API available?", a: "API access is available on Team plans. Contact us for documentation and integration details." },
       { q: "My card scan isn't working. What should I do?", a: "Make sure you have good lighting, hold the card steady, and ensure the full card face is visible. Try using the file upload option as an alternative. If issues persist, contact support." },
     ],
@@ -62,7 +62,7 @@ const FAQ = () => {
             Frequently Asked <span className="text-primary">Questions</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-            Everything you need to know about CardVault. Can't find your answer? Contact us.
+            Everything you need to know about PlayMoreTCG. Can't find your answer? Contact us.
           </p>
         </div>
       </section>

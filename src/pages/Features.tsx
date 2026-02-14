@@ -56,7 +56,7 @@ const Features = () => (
           Powerful Tools for <span className="text-primary">Every Player</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-          From casual collectors to tournament grinders — CardVault has everything you need to manage, build, and win.
+          From casual collectors to tournament grinders — PlayMoreTCG has everything you need to manage, build, and win.
         </p>
       </div>
     </section>

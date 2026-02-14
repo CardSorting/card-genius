@@ -39,11 +39,9 @@ const Contact = () => {
         <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent" />
         <div className="container relative py-20 text-center md:py-28">
           <Badge variant="secondary" className="mb-4 px-3 py-1 text-xs">Get in Touch</Badge>
-          <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
-            We'd Love to <span className="text-primary">Hear from You</span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-            Have a question, feature request, or just want to chat about TCGs? Drop us a line.
+          <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Get in Touch</h1>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Have questions about PlayMoreTCG? We're here to help you build the perfect collection.
           </p>
         </div>
       </section>

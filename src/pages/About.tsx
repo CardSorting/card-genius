@@ -45,7 +45,7 @@ const About = () => (
           Built by Players, <span className="text-primary">for Players</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-          CardVault started as a weekend project by a group of friends tired of spreadsheets and scattered apps. Today, it's the all-in-one TCG platform we always wanted.
+          PlayMoreTCG started as a weekend project by a group of friends tired of spreadsheets and scattered apps. Today, it's the all-in-one TCG platform we always wanted.
         </p>
       </div>
     </section>
@@ -70,7 +70,7 @@ const About = () => (
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight">Our Mission</h2>
           <p className="mt-4 text-muted-foreground leading-relaxed">
-            We believe every TCG player deserves pro-level tools. Whether you're cracking your first booster pack or tuning a deck for regionals, CardVault gives you the intelligence edge — powered by AI that understands the game as deeply as you do.
+            We believe every TCG player deserves pro-level tools. Whether you're cracking your first booster pack or tuning a deck for regionals, PlayMoreTCG gives you the intelligence edge — powered by AI that understands the game as deeply as you do.
           </p>
         </div>
       </div>
@@ -118,7 +118,7 @@ const About = () => (
     {/* CTA */}
     <section className="border-t bg-card/30 py-16">
       <div className="container text-center">
-        <h2 className="text-2xl font-bold tracking-tight">Join the CardVault Community</h2>
+        <h2 className="text-2xl font-bold tracking-tight">Join the PlayMoreTCG Community</h2>
         <p className="mt-2 text-muted-foreground">Start building your collection today.</p>
         <Link to="/auth" className="mt-6 inline-block">
           <Button size="lg" className="gap-2 px-8">

@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/navigation-menu";
 
 const productLinks = [
-  { to: "/features", label: "Features", icon: Sparkles, desc: "Everything CardVault offers" },
+  { to: "/features", label: "Features", icon: Sparkles, desc: "Everything PlayMoreTCG offers" },
   { to: "/features#scanner", label: "Card Scanner", icon: ScanLine, desc: "AI-powered card recognition" },
   { to: "/features#deck-builder", label: "Deck Builder", icon: Archive, desc: "Smart deck suggestions" },
 ];
@@ -65,7 +65,7 @@ const PublicNavbar = () => {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shadow-primary/20">
             <Layers className="h-4 w-4" />
           </div>
-          <span>CardVault</span>
+          <span>PlayMoreTCG</span>
         </Link>
 
         {/* Desktop nav */}
