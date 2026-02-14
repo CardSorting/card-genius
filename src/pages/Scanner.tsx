@@ -60,7 +60,13 @@ const Scanner = () => {
   }, [lastAdded]);
 
   const startCamera = useCallback(async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast({ title: "Camera not supported", description: "Your browser does not support camera access.", variant: "destructive" });
+      return;
+    }
+
     try {
+      // Try with ideal constraints first (back camera, high res)
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } },
       });
@@ -69,8 +75,39 @@ const Scanner = () => {
         await videoRef.current.play();
         setCameraActive(true);
       }
-    } catch {
-      toast({ title: "Camera access denied", variant: "destructive" });
+    } catch (err: any) {
+      console.warn("High-quality camera init failed, trying fallback...", err);
+
+      try {
+        // Fallback: Try ANY camera with default settings
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+          setCameraActive(true);
+          toast({ title: "Camera started (Low Quality)", description: "Could not access high-quality back camera." });
+        }
+      } catch (fallbackErr: any) {
+        console.error("Camera init failed:", fallbackErr);
+
+        let title = "Camera error";
+        let description = "Could not start camera.";
+
+        if (fallbackErr.name === "NotAllowedError" || fallbackErr.name === "PermissionDeniedError") {
+          title = "Permission denied";
+          description = "Please allow camera access in your browser settings.";
+        } else if (fallbackErr.name === "NotFoundError" || fallbackErr.name === "DevicesNotFoundError") {
+          title = "No camera found";
+          description = "No camera device was found on your system.";
+        } else if (fallbackErr.name === "NotReadableError" || fallbackErr.name === "TrackStartError") {
+          title = "Camera in use";
+          description = "Camera is being used by another application.";
+        } else if (fallbackErr.message) {
+          description = fallbackErr.message;
+        }
+
+        toast({ title, description, variant: "destructive" });
+      }
     }
   }, [toast]);
 
