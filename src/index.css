@@ -79,6 +79,51 @@
   }
 }
 
+@layer utilities {
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+  .rotate-y-12 {
+    transform: rotateY(12deg);
+  }
+  
+  .holographic-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .holographic-shine::after {
+    content: "";
+    position: absolute;
+    inset: -100%;
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.2) 30%,
+      rgba(255, 255, 255, 0.5) 48%,
+      rgba(255, 255, 255, 0.7) 50%,
+      rgba(255, 255, 255, 0.5) 52%,
+      rgba(255, 255, 255, 0.2) 70%,
+      transparent 80%
+    );
+    z-index: 20;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    transform: translate(-50%, -50%) rotate(0deg);
+    animation: holo-shine 5s infinite linear;
+  }
+  
+  .holographic-shine:hover::after {
+    opacity: 1;
+  }
+
+  @keyframes holo-shine {
+    0% { transform: translate(-30%, -30%) rotate(0deg); }
+    100% { transform: translate(30%, 30%) rotate(0deg); }
+  }
+}
+
 @layer base {
   * {
     @apply border-border;

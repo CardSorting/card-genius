@@ -63,6 +63,7 @@ const YgoCardSearch = ({ onClose }: { onClose: () => void }) => {
       level: card.level,
       attribute: card.attribute,
       card_race: card.race,
+      oracle_text: card.desc,
     });
     setQuantities((prev) => ({ ...prev, [card.id]: 1 }));
   };

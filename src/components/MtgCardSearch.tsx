@@ -18,7 +18,10 @@ type ScryfallCard = {
   set_name: string;
   collector_number: string;
   image_uris?: { small: string; normal: string };
-  card_faces?: { image_uris?: { small: string; normal: string } }[];
+  card_faces?: { image_uris?: { small: string; normal: string }; oracle_text?: string; power?: string; toughness?: string; flavor_text?: string }[];
+  power?: string;
+  toughness?: string;
+  flavor_text?: string;
 };
 
 const MtgCardSearch = ({ onClose }: { onClose: () => void }) => {
@@ -74,7 +77,10 @@ const MtgCardSearch = ({ onClose }: { onClose: () => void }) => {
       color_identity: card.color_identity,
       cmc: card.cmc,
       rarity: card.rarity,
-      oracle_text: card.oracle_text,
+      oracle_text: card.oracle_text || card.card_faces?.[0]?.oracle_text,
+      power: card.power || card.card_faces?.[0]?.power,
+      toughness: card.toughness || card.card_faces?.[0]?.toughness,
+      flavor_text: card.flavor_text || card.card_faces?.[0]?.flavor_text,
       quantity: qty,
     });
     setQuantities((prev) => ({ ...prev, [card.id]: 1 }));

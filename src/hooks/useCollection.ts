@@ -21,12 +21,17 @@ export type CollectionCard = {
   cmc: number | null;
   rarity: string | null;
   oracle_text: string | null;
+  power: string | null;
+  toughness: string | null;
+  flavor_text: string | null;
   // YGO fields
   atk: number | null;
   def: number | null;
   level: number | null;
   attribute: string | null;
   card_race: string | null;
+  // Pokemon fields
+  hp: string | null;
 };
 
 export const useCollection = () => {
@@ -44,7 +49,7 @@ export const useCollection = () => {
         .eq("game", game)
         .order("card_name");
       if (error) throw error;
-      return data as CollectionCard[];
+      return data as unknown as CollectionCard[];
     },
     enabled: !!user,
   });
@@ -65,12 +70,17 @@ export const useCollection = () => {
       cmc?: number;
       rarity?: string;
       oracle_text?: string;
+      power?: string;
+      toughness?: string;
+      flavor_text?: string;
       // YGO fields
       atk?: number;
       def?: number;
       level?: number;
       attribute?: string;
       card_race?: string;
+      // Pokemon fields
+      hp?: string;
     }) => {
       const { data: existing } = await supabase
         .from("collections")
