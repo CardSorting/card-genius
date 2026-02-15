@@ -41,6 +41,30 @@ type ScanCandidate = {
   toughness?: string;
   flavor_text?: string;
   keywords?: string[];
+  produced_mana?: string[];
+  full_type_line?: string;
+  // YGO fields
+  pendulum_scale?: number;
+  pendulum_text?: string;
+  link_value?: number;
+  link_markers?: string[];
+  // Pokemon fields
+  evolves_from?: string;
+  subtypes?: string[];
+  resistances?: any[];
+  rules?: string[];
+  regulation_mark?: string;
+  ancient_trait?: any;
+  // Global
+  legalities?: any;
+  artist?: string;
+  // MTG fields (Tier 4)
+  loyalty?: string;
+  defense_stats?: string;
+  watermark?: string;
+  // YGO fields (Tier 4)
+  raw_type?: string;
+  frame_type?: string;
 };
 
 type ScanHistoryEntry = {
@@ -164,7 +188,14 @@ const Scanner = () => {
         power: card.power,
         toughness: card.toughness,
         flavor_text: card.flavor_text,
-        keywords: card.keywords
+        keywords: card.keywords,
+        produced_mana: card.produced_mana,
+        full_type_line: card.full_type_line,
+        legalities: card.legalities,
+        loyalty: card.loyalty,
+        defense_stats: card.defense_stats,
+        watermark: card.watermark,
+        artist: card.artist
       } : {}),
       ...(game === "yugioh" ? {
         atk: card.atk,
@@ -173,14 +204,30 @@ const Scanner = () => {
         attribute: card.attribute,
         card_race: card.card_race,
         archetype: card.archetype,
-        description: card.description
+        description: card.description,
+        pendulum_scale: card.pendulum_scale,
+        pendulum_text: card.pendulum_text,
+        link_value: card.link_value,
+        link_markers: card.link_markers,
+        legalities: card.legalities,
+        raw_type: card.raw_type,
+        frame_type: card.frame_type,
+        artist: card.artist
       } : {}),
       ...(game === "pokemon" ? {
         hp: card.hp,
         abilities: card.abilities,
         attacks: card.attacks,
         weaknesses: card.weaknesses,
-        retreat_cost: card.retreat_cost
+        retreat_cost: card.retreat_cost,
+        evolves_from: card.evolves_from,
+        subtypes: card.subtypes,
+        resistances: card.resistances,
+        legalities: card.legalities,
+        rules: card.rules,
+        regulation_mark: card.regulation_mark,
+        ancient_trait: card.ancient_trait,
+        artist: card.artist
       } : {}),
     });
     setScanHistory((prev) => [

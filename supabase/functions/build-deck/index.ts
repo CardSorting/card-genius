@@ -674,9 +674,12 @@ CRITICAL RULES:
   if (game === "yugioh") {
     deckSize = 40;
     copyLimit = 3;
-    summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Attr:${c.attribute || "?"} Race:${c.card_race || "?"} Archetype:${c.archetype || "None"} ×${c.quantity} id:${c.card_id} — "${(c.description || "").slice(0, 160)}"`
-    ).join("\n");
+    summary = collection.map((c: any) => {
+      const pScale = c.pendulum_scale ? `Scale:${c.pendulum_scale}` : "";
+      const lMarkers = (c.link_markers || []).length > 0 ? `Markers:[${c.link_markers.join(",")}]` : "";
+      const legalities = Object.entries(c.legalities || {}).filter(([_, v]) => v !== "Legal").map(([k, v]) => `${k}:${v}`).join(",");
+      return `• ${c.card_name} [${c.raw_type || c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Attr:${c.attribute || "?"} Race:${c.card_race || "?"} Archetype:${c.archetype || "None"} ×${c.quantity} id:${c.card_id} ${pScale} ${lMarkers} Frame:${c.frame_type || "?"} ${legalities ? `Limits:[${legalities}]` : ""} — "${(c.description || "").slice(0, 160)}"`;
+    }).join("\n");
 
     archetypeDesc = customPrompt
       ? `CUSTOM BUILD REQUEST: "${customPrompt}"
@@ -702,9 +705,13 @@ CONSTRUCTION IMPERATIVES:
   } else if (game === "mtg") {
     deckSize = format === "commander" ? 100 : 60;
     copyLimit = format === "commander" ? 1 : 4;
-    summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] Mana:${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} P/T:${c.power ?? "?"}/${c.toughness ?? "?"} Keywords:${(c.keywords || []).join(", ") || "None"} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`
-    ).join("\n");
+    summary = collection.map((c: any) => {
+      const manaProd = (c.produced_mana || []).length > 0 ? `Prod:${c.produced_mana.join("")}` : "";
+      const legalities = Object.entries(c.legalities || {}).filter(([_, v]) => v !== "legal").map(([k, v]) => `${k}:${v}`).join(",");
+      const loyalty = c.loyalty ? `Loyalty:${c.loyalty}` : "";
+      const defense = c.defense_stats ? `Defense:${c.defense_stats}` : "";
+      return `• ${c.card_name} [${c.full_type_line || c.card_type}] Mana:${c.mana_cost || "?"} CMC:${c.cmc || 0} P/T:${c.power ?? "?"}/${c.toughness ?? "?"} Keywords:${(c.keywords || []).join(", ") || "None"} ${manaProd} ${loyalty} ${defense} ${legalities ? `Limits:[${legalities}]` : ""} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`;
+    }).join("\n");
 
     archetypeDesc = customPrompt
       ? `CUSTOM BUILD REQUEST: "${customPrompt}"
@@ -733,7 +740,11 @@ CONSTRUCTION IMPERATIVES:
     summary = collection.map((c: any) => {
       const abilities = (c.abilities || []).map((a: any) => a.name).join(", ");
       const attacks = (c.attacks || []).map((a: any) => `${a.name}(${a.damage || "0"})`).join(", ");
-      return `• ${c.card_name} [${c.card_type}] HP:${c.hp || "?"} Energy:${c.energy_type || "Colorless"} ×${c.quantity} id:${c.card_id} ${abilities ? `Abilities:[${abilities}]` : ""} ${attacks ? `Attacks:[${attacks}]` : ""}`;
+      const evolvesFrom = c.evolves_from ? `From:${c.evolves_from}` : "";
+      const subtypes = (c.subtypes || []).join("/");
+      const legalities = Object.entries(c.legalities || {}).filter(([_, v]) => v !== "Legal").map(([k, v]) => `${k}:${v}`).join(",");
+      const rules = (c.rules || []).length > 0 ? `Rules:[${c.rules.join("|").slice(0, 100)}]` : "";
+      return `• ${c.card_name} [${subtypes || c.card_type}] HP:${c.hp || "?"} Energy:${c.energy_type || "Colorless"} ${evolvesFrom} ×${c.quantity} id:${c.card_id} ${rules} ${abilities ? `Abilities:[${abilities}]` : ""} ${attacks ? `Attacks:[${attacks}]` : ""} ${legalities ? `Limits:[${legalities}]` : ""}`;
     }).join("\n");
 
     archetypeDesc = customPrompt
@@ -806,9 +817,10 @@ function buildRefinePrompt(game: string, format: string | undefined, currentDeck
   } else {
     deckSize = 60;
     gameRules = POKEMON_META_KNOWLEDGE;
-    summary = collection.map((c: any) =>
-      `• ${c.card_name} [${c.card_type}] HP:${c.hp || "?"} ×${c.quantity} id:${c.card_id}`
-    ).join("\n");
+    summary = collection.map((c: any) => {
+      const evolvesFrom = c.evolves_from ? `From:${c.evolves_from}` : "";
+      return `• ${c.card_name} [${c.card_type}] HP:${c.hp || "?"} ${evolvesFrom} ×${c.quantity} id:${c.card_id}`;
+    }).join("\n");
   }
 
   const refinerPersona = competitiveMode === "max"

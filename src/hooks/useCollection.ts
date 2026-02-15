@@ -36,11 +36,30 @@ export type CollectionCard = {
   attacks: any[] | null;
   weaknesses: any[] | null;
   retreat_cost: number | null;
+  evolves_from: string | null;
+  subtypes: string[] | null;
+  resistances: any[] | null;
   // YGO fields
   archetype: string | null;
   description: string | null;
-  // MTG fields
-  keywords: string[] | null;
+  pendulum_scale: number | null;
+  pendulum_text: string | null;
+  link_value: number | null;
+  link_markers: string[] | null;
+  // Global
+  legalities: any | null;
+  artist: string | null;
+  // Pokemon fields (Tier 4)
+  rules: string[] | null;
+  regulation_mark: string | null;
+  ancient_trait: any | null;
+  // MTG fields (Tier 4)
+  loyalty: string | null;
+  defense_stats: string | null;
+  watermark: string | null;
+  // YGO fields (Tier 4)
+  raw_type: string | null;
+  frame_type: string | null;
 };
 
 export const useCollection = () => {
@@ -83,6 +102,11 @@ export const useCollection = () => {
       toughness?: string;
       flavor_text?: string;
       keywords?: string[];
+      produced_mana?: string[];
+      full_type_line?: string;
+      loyalty?: string;
+      defense_stats?: string;
+      watermark?: string;
       // YGO fields
       atk?: number;
       def?: number;
@@ -91,12 +115,27 @@ export const useCollection = () => {
       card_race?: string;
       archetype?: string;
       description?: string;
+      pendulum_scale?: number;
+      pendulum_text?: string;
+      link_value?: number;
+      link_markers?: string[];
+      raw_type?: string;
+      frame_type?: string;
       // Pokemon fields
       hp?: string;
       abilities?: any[];
       attacks?: any[];
       weaknesses?: any[];
       retreat_cost?: number;
+      evolves_from?: string;
+      subtypes?: string[];
+      resistances?: any[];
+      rules?: string[];
+      regulation_mark?: string;
+      ancient_trait?: any;
+      // Global
+      legalities?: any;
+      artist?: string;
     }) => {
       const { data: existing } = await supabase
         .from("collections")
