@@ -1,6 +1,5 @@
 import { YGO_META_KNOWLEDGE } from "../prompts/yugioh.ts";
 import { MTG_META_KNOWLEDGE } from "../prompts/mtg.ts";
-import { POKEMON_META_KNOWLEDGE } from "../prompts/pokemon.ts";
 import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE } from "../prompts/doctrines.ts";
 
 // ─── HELPER: Build Analyze Prompt ───
@@ -8,6 +7,7 @@ export function buildAnalyzePrompt(game: string, format: string | undefined, col
     const competitiveDirective = competitiveMode === "max"
         ? `\n\nCOMPETITIVE MODE: MAXIMUM WIN RATE. Prioritize PROVEN tournament strategies, optimal ratios, meta staples, and mathematically correct builds. Creativity is secondary to raw competitive power. Every suggestion should be the STRONGEST possible deck from this collection, optimized for win percentage above all else. Favor established archetypes over rogue builds. Prioritize consistency and power ceiling over fun or uniqueness. Think like a pro player preparing for a championship — every card slot must maximize expected match win rate.`
         : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Build decks that win through UNEXPECTED synergies and clever card interactions. Find hidden gems and rogue strategies that catch opponents off-guard. Balance competitive viability with creative deckbuilding — the goal is to win games in ways nobody sees coming. Emphasize Signature Plays, Hidden Gems, and Archetype Fusions that make these decks uniquely yours while still being tournament-viable.`;
+
     let summary: string;
     let gameSpecific: string;
 
@@ -19,7 +19,8 @@ export function buildAnalyzePrompt(game: string, format: string | undefined, col
 ${YGO_META_KNOWLEDGE}
 
 ANALYSIS FOCUS: Perform archetype fingerprinting on every card. Identify named archetype clusters (cards that reference each other by name), attribute/type tribal density, Extra Deck synergy lines (which Synchro/Xyz/Link/Fusion targets can be summoned from available materials?), satellite engine compatibility, hand trap suite quality, starter count and combo ceiling, choke point vulnerability, and any anti-meta or stun potential. Pay special attention to BRIDGE CARDS that connect two otherwise separate clusters. When clusters are incomplete, evaluate ARCHETYPE FUSION potential — can two partial archetypes merge into something greater than either alone?`;
-    } else if (game === "mtg") {
+    } else {
+        // Default to MTG
         summary = collection.map((c: any) =>
             `• ${c.card_name} [${c.card_type}] ${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`
         ).join("\n");
@@ -27,14 +28,6 @@ ANALYSIS FOCUS: Perform archetype fingerprinting on every card. Identify named a
 ${MTG_META_KNOWLEDGE}
 
 ANALYSIS FOCUS: READ ORACLE TEXT of EVERY card with extreme care — hidden synergies live in rules text that superficial analysis misses. Look for "whenever" triggers that chain, "instead" replacements that break symmetry, and activated abilities that don't tap. Analyze color pair/wedge/shard density, tribal critical mass (12+ of a creature type?), keyword concentration (flying, deathtouch, flash — enough for a theme?), combo piece identification, removal suite quality and coverage, mana curve shape, land/fixing availability, ETB/death trigger density for blink/aristocrats potential${format === "commander" ? ", commander candidates (legendary creatures with powerful build-around abilities — evaluate each legendary as a potential commander)" : ""}. When you find incomplete archetypes, evaluate FUSION potential — can partial Enchantress + partial Voltron merge into "Constellation Blade"? Can partial Aristocrats + partial Tokens create a complete sacrifice engine?`;
-    } else {
-        summary = collection.map((c: any) =>
-            `• ${c.card_name} [${c.card_type}] Energy:${c.energy_type || "Colorless"} ×${c.quantity}`
-        ).join("\n");
-        gameSpecific = `GAME: Pokémon TCG
-${POKEMON_META_KNOWLEDGE}
-
-ANALYSIS FOCUS: Map ALL evolution lines (are they complete? Any orphaned evolutions without basics?). Count energy type density per type. Evaluate Trainer engine completeness: draw supporters (need 4-6), search items (need 6-10), switching options (need 2-4) — rate as Excellent/Adequate/Lacking. Identify V/VMAX/ex/GX headliners and their viability. Find ability synergy chains (bench abilities that support active attackers — these DON'T need to match the attacker's type!). Calculate prize trade balance (mix of 1-prize and multi-prize attackers?). Check energy acceleration availability. Identify the FASTEST viable attacker path (which Pokémon can be attacking by T2?). Look for CROSS-TYPE SUPPORT: a Colorless Pokémon with a draw ability supports ANY type deck; a Water-type healer can work in a Fire deck if the energy costs align.`;
     }
 
     const prompt = `${CREATIVE_ANALYSIS_PREAMBLE}
@@ -49,6 +42,7 @@ export function buildBuildPrompt(game: string, format: string | undefined, arche
     const competitiveBuildDirective = competitiveMode === "max"
         ? `\n\nCOMPETITIVE MODE: MAXIMUM WIN RATE ACTIVATED. You are building a TOURNAMENT-WINNING deck. Every single card must maximize expected match win rate. Prioritize: proven staples over creative techs, mathematically optimal ratios (Frank Karsten mana math, Ratio Science), maximum consistency engine density, the strongest available interaction suite, and battle-tested win conditions. Do NOT sacrifice competitive edge for creativity or style — this deck exists to WIN. If a "boring" staple outperforms a "cool" synergy card, run the staple. Optimize like a pro player with a championship on the line.`
         : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Build a deck that wins through INGENUITY. Find the unexpected synergies, the hidden gems, the Archetype Fusions that make opponents say "I've never seen that before." The deck must still be competitive and capable of winning games — but it wins through clever interactions, surprising tech choices, and creative card pairings rather than copying established meta lists. Emphasize the Signature Play and Hidden Gem cards.`;
+
     let summary: string;
     let copyLimit: number;
     let deckSize: number;
@@ -110,7 +104,8 @@ CONSTRUCTION IMPERATIVES:
 - STRESS TEST: Before finalizing, mentally deal 5 opening hands. Are 4/5 playable? If not, increase starters.
 - SIGNATURE PLAY: Identify and name the deck's defining combo sequence. This should be achievable in 40%+ of games.`;
 
-    } else if (game === "mtg") {
+    } else {
+        // Default to MTG
         deckSize = format === "commander" ? 100 : 60;
         copyLimit = format === "commander" ? 1 : 4;
         summary = collection.map((c: any) => {
@@ -141,50 +136,11 @@ CONSTRUCTION IMPERATIVES:
 - Card advantage: 6-10 sources of card draw/selection/advantage. Running out of gas = losing.
 - STRESS TEST: Mentally simulate 5 opening hands. 4/5 must be keepable with a clear T1-T3 plan.
 - SIGNATURE PLAY: Identify and name the deck's defining moment — a 2-4 card interaction that captures the strategy's soul.`;
-
-    } else {
-        deckSize = 60;
-        copyLimit = 4;
-        summary = collection.map((c: any) => {
-            const abilities = (c.abilities || []).map((a: any) => a.name).join(", ");
-            const attacks = (c.attacks || []).map((a: any) => `${a.name}(${a.damage || "0"})`).join(", ");
-            const evolvesFrom = c.evolves_from ? `From:${c.evolves_from}` : "";
-            const subtypes = (c.subtypes || []).join("/");
-            const legalities = Object.entries(c.legalities || {}).filter(([_, v]) => v !== "Legal").map(([k, v]) => `${k}:${v}`).join(",");
-            const rules = (c.rules || []).length > 0 ? `Rules:[${c.rules.join("|").slice(0, 100)}]` : "";
-            return `• ${c.card_name} [${subtypes || c.card_type}] HP:${c.hp || "?"} Energy:${c.energy_type || "Colorless"} ${evolvesFrom} ×${c.quantity} id:${c.card_id} ${rules} ${abilities ? `Abilities:[${abilities}]` : ""} ${attacks ? `Attacks:[${attacks}]` : ""} ${legalities ? `Limits:[${legalities}]` : ""}`;
-        }).join("\n");
-
-        archetypeDesc = customPrompt
-            ? `CUSTOM BUILD REQUEST: "${customPrompt}"
-
-Build this vision with championship-caliber precision. Find the optimal attackers for this concept, the ideal support bench (which MAY include off-type Pokémon with useful abilities!), and an airtight Trainer engine. The player should feel like a tournament contender when they sleeve this up. Look beyond the obvious — a Colorless Bibarel provides draw power to ANY deck type. A Water-type Inteleon's Quick Shooting ability works alongside Fire attackers. Think in ROLES (draw engine, search, energy accel, boss guest) not just types.`
-            : `Build a "${archetype}" deck using competitive Pokémon TCG principles. CRITICAL ORDER: Lay the CONSISTENCY ENGINE FIRST (draw supporters + search items + switching), THEN layer the strategic pieces on top. A deck with perfect strategy cards but no consistency engine is just a pile of good cards that can't find each other. Consider cross-type support Pokémon whose abilities complement the main attacker.`;
-
-        gameRules = `${POKEMON_META_KNOWLEDGE}
-
-CONSTRUCTION IMPERATIVES:
-- EXACTLY 60 cards. No more, no less.
-- Max 4 copies of any non-basic-Energy card (unlimited basic Energy copies).
-- BUILD IN THIS ORDER:
-  1. Consistency engine: Draw supporters (4-6), search items (6-10), switching (2-4). This is NON-NEGOTIABLE.
-  2. Main attacker line: Complete evolution line (verify #Basics ≥ #Stage 1 ≥ #Stage 2).
-  3. Support Pokémon: Bench abilities, secondary attackers, pivot Pokémon — these DO NOT need to match the attacker's energy type!
-  4. Energy: Count attack costs × expected turns to power up. With accel: 8-11. Without: 12-14.
-  5. Tech/flex: Stadiums (2-3), recovery (1-3), specific counters.
-- IRON LAW: NEVER include a Stage 1 or Stage 2 without its pre-evolution (or Rare Candy for Stage 2). CHECK EVERY LINE.
-- IRON LAW: #Basics ≥ #Stage 1s ≥ #Stage 2s in EVERY evolution line. NO EXCEPTIONS.
-- IRON LAW: The deck needs 3+ different Basic Pokémon that can be benched T1 for safe starts.
-- Never exceed owned quantity.
-- ENERGY MATH: Verify that your main attacker's energy cost is achievable by T2-T3 with your energy count + acceleration.
-- Prize trade planning: Ideally mix 1-prize and multi-prize attackers so opponent can't optimize their KO math.
-- STRESS TEST: Mentally simulate 5 opening hands. 4/5 must have a playable basic + supporter/search.
-- SIGNATURE PLAY: Identify and name the deck's defining T2-T3 sequence — the play pattern that captures its identity.`;
     }
 
     const prompt = `${CREATIVE_BUILD_PREAMBLE}
 
-GAME: ${game === "yugioh" ? "Yu-Gi-Oh!" : game === "mtg" ? `Magic: The Gathering${format ? ` (${format})` : ""}` : "Pokémon TCG"}
+GAME: ${game === "yugioh" ? "Yu-Gi-Oh!" : "Magic: The Gathering"}${game === "mtg" && format ? ` (${format})` : ""}
 
 ${gameRules}
 
@@ -213,19 +169,13 @@ export function buildRefinePrompt(game: string, format: string | undefined, curr
         summary = collection.map((c: any) =>
             `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Attr:${c.attribute || "?"} Archetype:${c.archetype || "None"} ×${c.quantity} id:${c.card_id}`
         ).join("\n");
-    } else if (game === "mtg") {
+    } else {
+        // Default to MTG
         deckSize = format === "commander" ? 100 : 60;
         gameRules = MTG_META_KNOWLEDGE;
         summary = collection.map((c: any) =>
             `• ${c.card_name} [${c.card_type}] CMC:${c.cmc || 0} P/T:${c.power ?? "?"}/${c.toughness ?? "?"} ×${c.quantity} id:${c.card_id}`
         ).join("\n");
-    } else {
-        deckSize = 60;
-        gameRules = POKEMON_META_KNOWLEDGE;
-        summary = collection.map((c: any) => {
-            const evolvesFrom = c.evolves_from ? `From:${c.evolves_from}` : "";
-            return `• ${c.card_name} [${c.card_type}] HP:${c.hp || "?"} ${evolvesFrom} ×${c.quantity} id:${c.card_id}`;
-        }).join("\n");
     }
 
     const refinerPersona = competitiveMode === "max"
@@ -267,6 +217,7 @@ ${jsonSchema}
 
     return { prompt, summary };
 }
+
 export const YGO_OUTPUT_CONTRACT = `
 STRICT INVENTORY DECK CONSTRUCTION MODE
 

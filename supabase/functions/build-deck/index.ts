@@ -22,7 +22,7 @@ serve(async (req: Request) => {
     const {
       archetype,
       collection,
-      game = "pokemon",
+      game = "mtg",
       format,
       mode = "build",
       customPrompt,

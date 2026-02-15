@@ -29,7 +29,7 @@ export interface Deck {
 export interface BuildRequest {
     archetype?: string;
     collection: Card[];
-    game?: "pokemon" | "yugioh" | "mtg";
+    game?: "yugioh" | "mtg";
     format?: string;
     mode?: "build" | "analyze" | "refine";
     customPrompt?: string;
