@@ -1,0 +1,39 @@
+export interface Card {
+    card_id: string;
+    card_name: string;
+    card_image_url?: string;
+    card_type: string;
+    quantity: number;
+    [key: string]: any;
+}
+
+export interface Collection extends Array<Card> { }
+
+export interface Deck {
+    name: string;
+    archetype: string;
+    strategy_notes: string;
+    signature_play: {
+        title: string;
+        description: string;
+        sequence: string[];
+    };
+    hidden_gem: {
+        card_name: string;
+        reason: string;
+    };
+    cards: Card[];
+    total_cards: number;
+}
+
+export interface BuildRequest {
+    archetype?: string;
+    collection: Card[];
+    game?: "pokemon" | "yugioh" | "mtg";
+    format?: string;
+    mode?: "build" | "analyze" | "refine";
+    customPrompt?: string;
+    competitiveMode?: "creative" | "max";
+    userFeedback?: string;
+    currentDeck?: any;
+}
