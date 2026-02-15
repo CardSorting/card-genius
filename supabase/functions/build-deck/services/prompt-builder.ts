@@ -2,7 +2,7 @@ import { YGO_META_KNOWLEDGE } from "../prompts/yugioh.ts";
 import { MTG_MAX_WIN_PROFILES, MTG_CREATIVE_WIN_PROFILES } from "../prompts/mtg.ts";
 import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE, LARGE_COLLECTION_RESILIENCE } from "../prompts/doctrines.ts";
 
-// ─── HELPER: Semantic Compression (Phase 3) ───
+// ─── HELPER: Semantic Compression (Phase 4: Adaptive Distillation) ───
 function formatCollectionTiered(game: string, collection: any[], archetype?: string, customPrompt?: string) {
     const signalTerms = [
         ...(archetype ? archetype.toLowerCase().split(/\s+/) : []),
@@ -23,10 +23,17 @@ function formatCollectionTiered(game: string, collection: any[], archetype?: str
     const isHighSignal = (c: any) => {
         if (isKeyStaple(c)) return true;
         const text = `${c.card_name} ${c.oracle_text || c.description || ""} ${c.full_type_line || c.card_type || ""} ${c.archetype || ""}`.toLowerCase();
-        const strongKeywords = ["combo", "draw", "search", "tutor", "win", "infinite", "commander", "reanimate", "storm"];
         const matchesSignal = signalTerms.some(term => text.includes(term));
         const isRare = ["rare", "mythic", "ultra rare", "secret rare"].includes((c.rarity || "").toLowerCase());
+        const strongKeywords = ["combo", "draw", "search", "tutor", "win", "infinite", "commander", "reanimate", "storm"];
         const hasStrongKeyword = strongKeywords.some(kw => text.includes(kw));
+
+        // Phase 4: Archetype Masking - if a massive collection and specific archetype requested, dampen keywords that don't match
+        const isMassive = collection.length > 2500;
+        if (isMassive && archetype && !matchesSignal && !isKeyStaple(c)) {
+            return false; // Mask out non-staple/non-match cards in massive pools
+        }
+
         return matchesSignal || isRare || hasStrongKeyword || c.quantity > 3;
     };
 
@@ -39,14 +46,22 @@ function formatCollectionTiered(game: string, collection: any[], archetype?: str
         return Object.entries(counts).map(([val, count]) => `${val}: ${"█".repeat(Math.min(count, 10))}${count > 10 ? "+" : ""}`).join(" | ");
     };
 
+    // Phase 4: Adaptive Distillation Logic
+    const fullTier1 = collection.filter(isHighSignal);
+    const tier1Limit = 50;
+    const tier1 = fullTier1.slice(0, tier1Limit);
+    const overflow = fullTier1.slice(tier1Limit);
+
+    // For extreme collections (>5000), we skip the "remaining" samples to save tokens
+    const isExtreme = collection.length > 5000;
+
     if (game === "yugioh") {
-        const tier1 = collection.filter(isHighSignal);
         const remaining = collection.filter(c => !tier1.includes(c));
 
         const getArchetypeSynthesis = (cards: any[]) => {
             const archs: Record<string, number> = {};
             cards.forEach(c => { if (c.archetype) archs[c.archetype] = (archs[c.archetype] || 0) + 1; });
-            return Object.entries(archs).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} (${v})`).join(", ");
+            return Object.entries(archs).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} (${v})`).join(", ");
         };
 
         const getFunctionalClusteringYgo = (cards: any[]) => {
@@ -75,17 +90,20 @@ function formatCollectionTiered(game: string, collection: any[], archetype?: str
 
         const formatYgo = (c: any) => `- ${c.card_name} [${c.raw_type || c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Archetype:${c.archetype || "None"} x${c.quantity} id:${c.card_id}`;
 
-        let outputStr = `### TIER 1: CRITICAL ENGINE PIECES\n${tier1.map(formatYgo).join("\n") || "None"}\n`;
+        let outputStr = `### TIER 1: CRITICAL ENGINE PIECES (Capped at ${tier1Limit})\n${tier1.map(formatYgo).join("\n") || "None"}\n`;
+        if (overflow.length > 0) outputStr += `\n*Overflow Tier 1 (${overflow.length} cards) demoted to summary synthesis to prevent context saturation.*\n`;
+
         outputStr += `\n### ARCHETYPE DENSITY SUMMARY\n${getArchetypeSynthesis(collection) || "None detected"}\n`;
         outputStr += `\n### FUNCTIONAL SUPPORT BUCKETS\n${getFunctionalClusteringYgo(remaining)}\n`;
         outputStr += `\n### EXTRA DECK POTENTIAL\n${getExtraDeckPotential(collection)}\n`;
         outputStr += `\n### COLLECTION CURVE HISTOGRAM (Lvl/Rank)\n${getCurveDensity(collection)}\n`;
-        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${remaining.length} | Samples: ${remaining.slice(0, 5).map(c => c.card_name).join(", ")}...)`;
+
+        const bulkSamples = isExtreme ? "" : ` | Samples: ${remaining.slice(0, 5).map(c => c.card_name).join(", ")}`;
+        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${remaining.length}${bulkSamples}...)`;
 
         return outputStr;
     } else {
-        // MTG Tiered Logic (Phase 3 Synthesis)
-        const tier1 = collection.filter(isHighSignal);
+        // MTG Tiered Logic (Phase 4 Adaptive)
         const lands = collection.filter(c => (c.full_type_line || c.card_type || "").includes("Land"));
         const spells = collection.filter(c => !tier1.includes(c) && !lands.includes(c));
 
@@ -119,11 +137,16 @@ function formatCollectionTiered(game: string, collection: any[], archetype?: str
 
         const formatMtg = (c: any) => `• ${c.card_name} [${c.full_type_line || c.card_type}] CMC:${c.cmc} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${c.oracle_text.slice(0, 80)}"` : ""}`;
 
-        let outputStr = `### TIER 1: STRATEGIC SIGNAL\n${tier1.map(formatMtg).join("\n") || "None"}\n`;
+        let outputStr = `### TIER 1: STRATEGIC SIGNAL (Capped at ${tier1Limit})\n${tier1.map(formatMtg).join("\n") || "None"}\n`;
+        if (overflow.length > 0) outputStr += `\n*Note: ${overflow.length} high-signal cards were truncated to prevent API overwhelm.*\n`;
+
         outputStr += `\n### MANA BASE SYNTHESIS\n${getManaSynthesis(lands)}\n`;
         outputStr += `\n### FUNCTIONAL SUPPORT BUCKETS\n${getFunctionalClustering(spells)}\n`;
         outputStr += `\n### COLLECTION CURVE HISTOGRAM\n${getCurveDensity(collection)}\n`;
-        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${spells.filter(c => !isHighSignal(c)).length} | Samples: ${spells.slice(0, 5).map(c => c.card_name).join(", ")}...)`;
+
+        const bulkCount = spells.filter(c => !isHighSignal(c)).length;
+        const bulkSamples = isExtreme ? "" : ` | Samples: ${spells.slice(0, 5).map(c => c.card_name).join(", ")}`;
+        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${bulkCount}${bulkSamples}...)`;
 
         return outputStr;
     }
