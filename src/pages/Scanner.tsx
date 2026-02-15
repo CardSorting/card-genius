@@ -226,7 +226,7 @@ const Scanner = () => {
             title: `✓ ${top.card_name}`,
             description: `Added to collection (${Math.round(top.confidence * 100)}% match)`,
           });
-          setFrozenFrame(null); // High confidence: clear freeze frame immediately
+          setFrozenFrame(null);
         } else {
           // Show candidates for manual selection
           setCandidates(data.candidates);

@@ -82,108 +82,136 @@ export const useCollection = () => {
     enabled: !!user,
   });
 
+  const buildDbPayload = (card: Record<string, any>) => ({
+    card_id: card.card_id,
+    card_name: card.card_name,
+    card_image_url: card.card_image_url || null,
+    card_set: card.card_set || null,
+    card_number: card.card_number || null,
+    card_type: card.card_type || null,
+    energy_type: card.energy_type || null,
+    mana_cost: card.mana_cost || null,
+    color_identity: card.color_identity || null,
+    cmc: card.cmc ?? null,
+    rarity: card.rarity || null,
+    oracle_text: card.oracle_text || null,
+    atk: card.atk ?? null,
+    def: card.def ?? null,
+    level: card.level ?? null,
+    attribute: card.attribute || null,
+    card_race: card.card_race || null,
+    power: card.power || null,
+    toughness: card.toughness || null,
+    flavor_text: card.flavor_text || null,
+    loyalty: card.loyalty || null,
+    defense_stats: card.defense_stats || null,
+    watermark: card.watermark || null,
+    archetype: card.archetype || null,
+    description: card.description || null,
+    pendulum_scale: card.pendulum_scale ?? null,
+    pendulum_text: card.pendulum_text || null,
+    link_value: card.link_value ?? null,
+    link_markers: card.link_markers || null,
+    raw_type: card.raw_type || null,
+    frame_type: card.frame_type || null,
+    hp: card.hp || null,
+    abilities: card.abilities || null,
+    attacks: card.attacks || null,
+    weaknesses: card.weaknesses || null,
+    retreat_cost: card.retreat_cost ?? null,
+    evolves_from: card.evolves_from || null,
+    subtypes: card.subtypes || null,
+    resistances: card.resistances || null,
+    rules: card.rules || null,
+    regulation_mark: card.regulation_mark || null,
+    ancient_trait: card.ancient_trait || null,
+    legalities: card.legalities || null,
+    artist: card.artist || null,
+  });
+
+  // Retry helper with exponential backoff
+  const withRetry = async <T>(fn: () => Promise<T>, retries = 3): Promise<T> => {
+    for (let attempt = 0; attempt < retries; attempt++) {
+      try {
+        return await fn();
+      } catch (err) {
+        if (attempt === retries - 1) throw err;
+        await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 500));
+      }
+    }
+    throw new Error("Retry exhausted");
+  };
+
   const addCard = useMutation({
     mutationFn: async (card: {
       card_id: string;
       card_name: string;
-      card_image_url?: string;
-      card_set?: string;
-      card_number?: string;
-      card_type?: string;
-      energy_type?: string;
-      quantity?: number;
-      mana_cost?: string;
-      color_identity?: string[];
-      cmc?: number;
-      rarity?: string;
-      oracle_text?: string;
-      atk?: number;
-      def?: number;
-      level?: number;
-      attribute?: string;
-      card_race?: string;
-      // Allow extra fields to be passed but we'll strip them
       [key: string]: any;
     }) => {
-      const { data: existing } = await supabase
-        .from("collections")
-        .select("id, quantity")
-        .eq("card_id", card.card_id)
-        .eq("game", game)
-        .maybeSingle();
+      if (!user) throw new Error("You must be logged in to add cards");
 
-      // Only include columns that exist in the collections table
-      const dbPayload = {
-        card_id: card.card_id,
-        card_name: card.card_name,
-        card_image_url: card.card_image_url || null,
-        card_set: card.card_set || null,
-        card_number: card.card_number || null,
-        card_type: card.card_type || null,
-        energy_type: card.energy_type || null,
-        mana_cost: card.mana_cost || null,
-        color_identity: card.color_identity || null,
-        cmc: card.cmc ?? null,
-        rarity: card.rarity || null,
-        oracle_text: card.oracle_text || null,
-        atk: card.atk ?? null,
-        def: card.def ?? null,
-        level: card.level ?? null,
-        attribute: card.attribute || null,
-        card_race: card.card_race || null,
-        // MTG extended
-        power: card.power || null,
-        toughness: card.toughness || null,
-        flavor_text: card.flavor_text || null,
-        loyalty: card.loyalty || null,
-        defense_stats: card.defense_stats || null,
-        watermark: card.watermark || null,
-        // YGO extended
-        archetype: card.archetype || null,
-        description: card.description || null,
-        pendulum_scale: card.pendulum_scale ?? null,
-        pendulum_text: card.pendulum_text || null,
-        link_value: card.link_value ?? null,
-        link_markers: card.link_markers || null,
-        raw_type: card.raw_type || null,
-        frame_type: card.frame_type || null,
-        // Pokemon extended
-        hp: card.hp || null,
-        abilities: card.abilities || null,
-        attacks: card.attacks || null,
-        weaknesses: card.weaknesses || null,
-        retreat_cost: card.retreat_cost ?? null,
-        evolves_from: card.evolves_from || null,
-        subtypes: card.subtypes || null,
-        resistances: card.resistances || null,
-        rules: card.rules || null,
-        regulation_mark: card.regulation_mark || null,
-        ancient_trait: card.ancient_trait || null,
-        // Global
-        legalities: card.legalities || null,
-        artist: card.artist || null,
-      };
+      const dbPayload = buildDbPayload(card);
 
-      if (existing) {
-        const { error } = await supabase
+      return withRetry(async () => {
+        const { data: existing, error: lookupError } = await supabase
           .from("collections")
-          .update({ quantity: existing.quantity + (card.quantity || 1) })
-          .eq("id", existing.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("collections")
-          .insert({ ...dbPayload, user_id: user!.id, quantity: card.quantity || 1, game });
-        if (error) throw error;
+          .select("id, quantity")
+          .eq("card_id", card.card_id)
+          .eq("game", game)
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (lookupError) throw lookupError;
+
+        if (existing) {
+          const { error } = await supabase
+            .from("collections")
+            .update({ quantity: existing.quantity + (card.quantity || 1) })
+            .eq("id", existing.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase
+            .from("collections")
+            .insert({ ...dbPayload, user_id: user.id, quantity: card.quantity || 1, game });
+          if (error) throw error;
+        }
+      });
+    },
+    onMutate: async (card) => {
+      // Optimistic update — show card in collection immediately
+      await queryClient.cancelQueries({ queryKey: ["collection", user?.id, game] });
+      const previous = queryClient.getQueryData<CollectionCard[]>(["collection", user?.id, game]);
+
+      if (previous) {
+        const existingIdx = previous.findIndex((c) => c.card_id === card.card_id);
+        if (existingIdx >= 0) {
+          const updated = [...previous];
+          updated[existingIdx] = { ...updated[existingIdx], quantity: updated[existingIdx].quantity + (card.quantity || 1) };
+          queryClient.setQueryData(["collection", user?.id, game], updated);
+        } else {
+          queryClient.setQueryData(["collection", user?.id, game], [
+            ...previous,
+            { ...buildDbPayload(card), id: `temp-${Date.now()}`, quantity: card.quantity || 1, game } as CollectionCard,
+          ]);
+        }
       }
+      return { previous };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["collection"] });
-      toast({ title: "Card added to collection" });
     },
-    onError: (e: Error) => {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+    onError: (e: Error, _card, context) => {
+      // Roll back optimistic update
+      if (context?.previous) {
+        queryClient.setQueryData(["collection", user?.id, game], context.previous);
+      }
+      toast({ title: "Failed to save card", description: e.message, variant: "destructive" });
     },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["collection"] });
+    },
+    // Allow multiple concurrent scan saves without waiting
+    retry: false,
   });
 
   const updateQuantity = useMutation({
