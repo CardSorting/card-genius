@@ -131,6 +131,37 @@ export const useCollection = () => {
         level: card.level ?? null,
         attribute: card.attribute || null,
         card_race: card.card_race || null,
+        // MTG extended
+        power: card.power || null,
+        toughness: card.toughness || null,
+        flavor_text: card.flavor_text || null,
+        loyalty: card.loyalty || null,
+        defense_stats: card.defense_stats || null,
+        watermark: card.watermark || null,
+        // YGO extended
+        archetype: card.archetype || null,
+        description: card.description || null,
+        pendulum_scale: card.pendulum_scale ?? null,
+        pendulum_text: card.pendulum_text || null,
+        link_value: card.link_value ?? null,
+        link_markers: card.link_markers || null,
+        raw_type: card.raw_type || null,
+        frame_type: card.frame_type || null,
+        // Pokemon extended
+        hp: card.hp || null,
+        abilities: card.abilities || null,
+        attacks: card.attacks || null,
+        weaknesses: card.weaknesses || null,
+        retreat_cost: card.retreat_cost ?? null,
+        evolves_from: card.evolves_from || null,
+        subtypes: card.subtypes || null,
+        resistances: card.resistances || null,
+        rules: card.rules || null,
+        regulation_mark: card.regulation_mark || null,
+        ancient_trait: card.ancient_trait || null,
+        // Global
+        legalities: card.legalities || null,
+        artist: card.artist || null,
       };
 
       if (existing) {
