@@ -1,6 +1,133 @@
 import { YGO_META_KNOWLEDGE } from "../prompts/yugioh.ts";
 import { MTG_MAX_WIN_PROFILES, MTG_CREATIVE_WIN_PROFILES } from "../prompts/mtg.ts";
-import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE } from "../prompts/doctrines.ts";
+import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE, LARGE_COLLECTION_RESILIENCE } from "../prompts/doctrines.ts";
+
+// ─── HELPER: Semantic Compression (Phase 3) ───
+function formatCollectionTiered(game: string, collection: any[], archetype?: string, customPrompt?: string) {
+    const signalTerms = [
+        ...(archetype ? archetype.toLowerCase().split(/\s+/) : []),
+        ...(customPrompt ? customPrompt.toLowerCase().split(/\s+/) : []),
+    ].filter(t => t.length > 3);
+
+    const isKeyStaple = (c: any) => {
+        const name = c.card_name.toLowerCase();
+        const staples = [
+            // MTG
+            "sol ring", "counterspell", "swords to plowshares", "lightning bolt", "brainstorm", "dark ritual", "path to exile", "thoughtseize", "fatal push",
+            // YGO
+            "ash blossom & joyous spring", "maxx \"c\"", "nibiru, the primal being", "infinite impermanence", "effect veiler", "called by the grave", "ghost belle & haunted mansion", "harpie's feather duster", "pot of prosperity", "pot of extravagance", "triple tactics talent"
+        ];
+        return staples.includes(name);
+    };
+
+    const isHighSignal = (c: any) => {
+        if (isKeyStaple(c)) return true;
+        const text = `${c.card_name} ${c.oracle_text || c.description || ""} ${c.full_type_line || c.card_type || ""} ${c.archetype || ""}`.toLowerCase();
+        const strongKeywords = ["combo", "draw", "search", "tutor", "win", "infinite", "commander", "reanimate", "storm"];
+        const matchesSignal = signalTerms.some(term => text.includes(term));
+        const isRare = ["rare", "mythic", "ultra rare", "secret rare"].includes((c.rarity || "").toLowerCase());
+        const hasStrongKeyword = strongKeywords.some(kw => text.includes(kw));
+        return matchesSignal || isRare || hasStrongKeyword || c.quantity > 3;
+    };
+
+    const getCurveDensity = (cards: any[]) => {
+        const counts: Record<number, number> = {};
+        cards.forEach(c => {
+            const val = Math.floor(c.cmc || c.level || 0);
+            counts[val] = (counts[val] || 0) + 1;
+        });
+        return Object.entries(counts).map(([val, count]) => `${val}: ${"█".repeat(Math.min(count, 10))}${count > 10 ? "+" : ""}`).join(" | ");
+    };
+
+    if (game === "yugioh") {
+        const tier1 = collection.filter(isHighSignal);
+        const remaining = collection.filter(c => !tier1.includes(c));
+
+        const getArchetypeSynthesis = (cards: any[]) => {
+            const archs: Record<string, number> = {};
+            cards.forEach(c => { if (c.archetype) archs[c.archetype] = (archs[c.archetype] || 0) + 1; });
+            return Object.entries(archs).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} (${v})`).join(", ");
+        };
+
+        const getFunctionalClusteringYgo = (cards: any[]) => {
+            const roles: Record<string, number> = { "Hand Traps": 0, "Starters/Searchers": 0, "Interaction/Removal": 0, "Board Breakers": 0 };
+            cards.forEach(c => {
+                const desc = (c.description || "").toLowerCase();
+                if (desc.includes("during either player's turn") && desc.includes("from your hand")) roles["Hand Traps"]++;
+                else if (desc.includes("add 1") && desc.includes("from your deck")) roles["Starters/Searchers"]++;
+                else if (desc.includes("destroy") || desc.includes("banish") || desc.includes("negate")) roles["Interaction/Removal"]++;
+                else if (desc.includes("tribute all") || desc.includes("uneffected by other")) roles["Board Breakers"]++;
+            });
+            return Object.entries(roles).filter(([_, v]) => v > 0).map(([k, v]) => `${k}: ${v}`).join(" | ");
+        };
+
+        const getExtraDeckPotential = (cards: any[]) => {
+            const xTypes: Record<string, number> = { Fusion: 0, Synchro: 0, Xyz: 0, Link: 0 };
+            cards.forEach(c => {
+                const type = (c.card_type || "").toLowerCase();
+                if (type.includes("fusion")) xTypes.Fusion++;
+                else if (type.includes("synchro")) xTypes.Synchro++;
+                else if (type.includes("xyz")) xTypes.Xyz++;
+                else if (type.includes("link")) xTypes.Link++;
+            });
+            return Object.entries(xTypes).filter(([_, v]) => v > 0).map(([k, v]) => `${k}: ${v}`).join(" | ");
+        };
+
+        const formatYgo = (c: any) => `- ${c.card_name} [${c.raw_type || c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Archetype:${c.archetype || "None"} x${c.quantity} id:${c.card_id}`;
+
+        let outputStr = `### TIER 1: CRITICAL ENGINE PIECES\n${tier1.map(formatYgo).join("\n") || "None"}\n`;
+        outputStr += `\n### ARCHETYPE DENSITY SUMMARY\n${getArchetypeSynthesis(collection) || "None detected"}\n`;
+        outputStr += `\n### FUNCTIONAL SUPPORT BUCKETS\n${getFunctionalClusteringYgo(remaining)}\n`;
+        outputStr += `\n### EXTRA DECK POTENTIAL\n${getExtraDeckPotential(collection)}\n`;
+        outputStr += `\n### COLLECTION CURVE HISTOGRAM (Lvl/Rank)\n${getCurveDensity(collection)}\n`;
+        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${remaining.length} | Samples: ${remaining.slice(0, 5).map(c => c.card_name).join(", ")}...)`;
+
+        return outputStr;
+    } else {
+        // MTG Tiered Logic (Phase 3 Synthesis)
+        const tier1 = collection.filter(isHighSignal);
+        const lands = collection.filter(c => (c.full_type_line || c.card_type || "").includes("Land"));
+        const spells = collection.filter(c => !tier1.includes(c) && !lands.includes(c));
+
+        const getManaSynthesis = (landsCount: any[]) => {
+            const types = { fetch: 0, shock: 0, dual: 0, utility: 0, basic: 0 };
+            const prod: Record<string, number> = {};
+            landsCount.forEach(l => {
+                const text = (l.oracle_text || "").toLowerCase();
+                if (text.includes("pay 1 life") && text.includes("search your library")) types.fetch++;
+                else if (text.includes("pay 2 life") && text.includes("enters the battlefield tapped")) types.shock++;
+                else if (l.rarity === "rare" && l.full_type_line?.includes(" — ")) types.dual++;
+                else if (l.full_type_line?.includes("Basic")) types.basic++;
+                else types.utility++;
+
+                (l.produced_mana || []).forEach((m: string) => prod[m] = (prod[m] || 0) + 1);
+            });
+            return `Lands: ${landsCount.length} [Basic:${types.basic}, Fetch:${types.fetch}, Shock:${types.shock}, Tech:${types.utility}] | Prod: [${Object.entries(prod).map(([k, v]) => `${k}:${v}`).join(",")}]`;
+        };
+
+        const getFunctionalClustering = (cards: any[]) => {
+            const roles: Record<string, number> = { "Removal/Interaction": 0, "Mana Ramp": 0, "Card Draw": 0, "Other": 0 };
+            cards.forEach(c => {
+                const text = (c.oracle_text || "").toLowerCase();
+                if (text.includes("destroy") || text.includes("exile") || text.includes("counter target")) roles["Removal/Interaction"]++;
+                else if (text.includes("add ") || text.includes("search your library for a land")) roles["Mana Ramp"]++;
+                else if (text.includes("draw ") || text.includes("scry")) roles["Card Draw"]++;
+                else roles["Other"]++;
+            });
+            return Object.entries(roles).filter(([_, v]) => v > 0).map(([k, v]) => `${k}: ${v} cards`).join(" | ");
+        };
+
+        const formatMtg = (c: any) => `• ${c.card_name} [${c.full_type_line || c.card_type}] CMC:${c.cmc} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${c.oracle_text.slice(0, 80)}"` : ""}`;
+
+        let outputStr = `### TIER 1: STRATEGIC SIGNAL\n${tier1.map(formatMtg).join("\n") || "None"}\n`;
+        outputStr += `\n### MANA BASE SYNTHESIS\n${getManaSynthesis(lands)}\n`;
+        outputStr += `\n### FUNCTIONAL SUPPORT BUCKETS\n${getFunctionalClustering(spells)}\n`;
+        outputStr += `\n### COLLECTION CURVE HISTOGRAM\n${getCurveDensity(collection)}\n`;
+        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${spells.filter(c => !isHighSignal(c)).length} | Samples: ${spells.slice(0, 5).map(c => c.card_name).join(", ")}...)`;
+
+        return outputStr;
+    }
+}
 
 // ─── HELPER: Build Analyze Prompt ───
 export function buildAnalyzePrompt(game: string, format: string | undefined, collection: any[], competitiveMode: string) {
@@ -12,9 +139,7 @@ export function buildAnalyzePrompt(game: string, format: string | undefined, col
     let gameSpecific: string;
 
     if (game === "yugioh") {
-        summary = collection.map((c: any) =>
-            `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lv:${c.level ?? "?"} Attr:${c.attribute || "?"} Race:${c.card_race || "?"} ×${c.quantity}`
-        ).join("\n");
+        summary = formatCollectionTiered("yugioh", collection);
         gameSpecific = `GAME: Yu-Gi-Oh!
 ${YGO_META_KNOWLEDGE}
 
@@ -22,9 +147,7 @@ ANALYSIS FOCUS: Perform archetype fingerprinting on every card. Identify named a
     } else {
         // Default to MTG
         const mtgKnowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
-        summary = collection.map((c: any) =>
-            `• ${c.card_name} [${c.card_type}] ${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`
-        ).join("\n");
+        summary = formatCollectionTiered("mtg", collection);
         gameSpecific = `GAME: Magic: The Gathering (Modern Format)
 ${mtgKnowledge}
 
@@ -33,7 +156,9 @@ ANALYSIS FOCUS: READ ORACLE TEXT of EVERY card with extreme care — hidden syne
 
     const prompt = `${CREATIVE_ANALYSIS_PREAMBLE}
 
-${gameSpecific}${competitiveDirective}`;
+${gameSpecific}${competitiveDirective}
+
+${LARGE_COLLECTION_RESILIENCE}`;
 
     return { prompt, summary };
 }
@@ -42,7 +167,7 @@ ${gameSpecific}${competitiveDirective}`;
 export function buildBuildPrompt(game: string, format: string | undefined, archetype: string | undefined, customPrompt: string | undefined, collection: any[], competitiveMode: string) {
     const competitiveBuildDirective = competitiveMode === "max"
         ? `\n\nCOMPETITIVE MODE: MAXIMUM WIN RATE ACTIVATED. You are building a TOURNAMENT-WINNING deck. Every single card must maximize expected match win rate. Prioritize: proven staples over creative techs, mathematically optimal ratios (Frank Karsten mana math, Ratio Science), maximum consistency engine density, the strongest available interaction suite, and battle-tested win conditions. Do NOT sacrifice competitive edge for creativity or style — this deck exists to WIN. If a "boring" staple outperforms a "cool" synergy card, run the staple. Optimize like a pro player with a championship on the line.`
-        : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Build a deck that wins through INGENUITY. Find the unexpected synergies, the hidden gems, the Archetype Fusions that make opponents say "I've never seen that before." The deck must still be competitive and capable of winning games — but it wins through clever interactions, surprising tech choices, and creative card pairings rather than copying established meta lists. Emphasize the Signature Play and Hidden Gem cards.`;
+        : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Build a deck that win through INGENUITY. Find the unexpected synergies, the hidden gems, the Archetype Fusions that make opponents say "I've never seen that before." The deck must still be competitive and capable of winning games — but it wins through clever interactions, surprising tech choices, and creative card pairings rather than copying established meta lists. Emphasize the Signature Play and Hidden Gem cards.`;
 
     let summary: string;
     let copyLimit: number;
@@ -77,65 +202,36 @@ CRITICAL RULES:
     if (game === "yugioh") {
         deckSize = 40;
         copyLimit = 3;
-        summary = collection.map((c: any) => {
-            const pScale = c.pendulum_scale ? `Scale:${c.pendulum_scale}` : "";
-            const lMarkers = (c.link_markers || []).length > 0 ? `Markers:[${c.link_markers.join(",")}]` : "";
-            const legalities = Object.entries(c.legalities || {}).filter(([_, v]) => v !== "Legal").map(([k, v]) => `${k}:${v}`).join(",");
-            return `• ${c.card_name} [${c.raw_type || c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Attr:${c.attribute || "?"} Race:${c.card_race || "?"} Archetype:${c.archetype || "None"} ×${c.quantity} id:${c.card_id} ${pScale} ${lMarkers} Frame:${c.frame_type || "?"} ${legalities ? `Limits:[${legalities}]` : ""} — "${(c.description || "").slice(0, 160)}"`;
-        }).join("\n");
+        summary = formatCollectionTiered("yugioh", collection, archetype, customPrompt);
 
         archetypeDesc = customPrompt
-            ? `CUSTOM BUILD REQUEST: "${customPrompt}"
-
-Interpret this creative vision with mastery. Think like the rogue deckbuilder who tops regionals with builds nobody expected. If the request is vague, crystallize it into a razor-sharp strategy with a clear win condition and a named Signature Play. If it's specific, optimize every single slot with surgical precision. Find cards in the collection that serve this concept in UNEXPECTED ways — look beyond archetype names to card EFFECTS and MECHANICS. A card named "Mystical Elf" might be useless, but its Level/Attribute/Type might be exactly what a combo needs. Cross-reference mechanics, not just names.`
-            : `Build a "${archetype}" strategy. Apply your deep knowledge of how ${archetype} strategies have performed across competitive eras, but ADAPT to what's actually available in this collection. If the ideal cards are missing, find creative substitutes that serve the same FUNCTIONAL ROLE (starter, extender, payoff, interaction) — not just the same name or type. If the archetype is only partially present, consider FUSING it with complementary cards to create a hybrid that's stronger than either half alone. A master deckbuilder creates brilliance with the tools at hand.`;
+            ? `CUSTOM BUILD REQUEST: "${customPrompt}"`
+            : `Build a "${archetype}" strategy.`;
 
         gameRules = `${YGO_META_KNOWLEDGE}
 
 CONSTRUCTION IMPERATIVES:
-- TARGET: EXACTLY 40 cards. Not 41. Not 39. 40. This is mathematically optimal and non-negotiable.
-- Max 3 copies of any card. Never exceed owned quantity.
-- BEFORE SELECTING CARDS: Mentally map your ideal combo line (Starter → Step 2 → Step 3 → End Board). Then map Plan B (what if Starter gets Ash'd?).
-- Starters: 8-12 cards that independently begin your game plan without requiring other specific cards in hand.
-- Extenders: 4-8 cards that continue combos after starters resolve.
-- Interaction: 3-8 hand traps / traps / board breakers (you MUST be able to respond to the opponent).
-- Garnets: 0-2 ABSOLUTE MAXIMUM. Each garnet is a potential dead draw. If you have 3+ garnets, redesign.
-- Normal Summon slots: 2-3 MAX (you only get 1 Normal Summon per turn — multiple NS-reliant cards WILL conflict).
-- Extra Deck: If relevant, plan all 15 slots — main combo line (3-5) + generic toolbox (3-5) + flex answers (2-4).
-- STRESS TEST: Before finalizing, mentally deal 5 opening hands. Are 4/5 playable? If not, increase starters.
-- SIGNATURE PLAY: Identify and name the deck's defining combo sequence. This should be achievable in 40%+ of games.`;
+- TARGET: EXACTLY 40 cards.
+- Max 3 copies of any card.
+- Mentally map your ideal combo line.`;
 
     } else {
         // Default to MTG
         const mtgKnowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
         deckSize = 60;
         copyLimit = 4;
-        summary = collection.map((c: any) => {
-            const manaProd = (c.produced_mana || []).length > 0 ? `Prod:[${c.produced_mana.join("")}]` : "";
-            const legalities = Object.entries(c.legalities || {}).filter(([_, v]) => v !== "legal").map(([k, v]) => `${k}:${v}`).join(",");
-            const loyalty = c.loyalty ? `Loyalty:${c.loyalty}` : "";
-            const defense = c.defense_stats ? `Defense:${c.defense_stats}` : "";
-            return `• ${c.card_name} [${c.full_type_line || c.card_type}] Mana:${c.mana_cost || "?"} CMC:${c.cmc || 0} P/T:${c.power ?? "?"}/${c.toughness ?? "?"} Keywords:${(c.keywords || []).join(", ") || "None"} ${manaProd} ${loyalty} ${defense} ${legalities ? `Limits:[${legalities}]` : ""} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`;
-        }).join("\n");
+        summary = formatCollectionTiered("mtg", collection, archetype, customPrompt);
 
         archetypeDesc = customPrompt
-            ? `CUSTOM BUILD REQUEST: "${customPrompt}"
-
-READ the oracle text of EVERY card with obsessive attention — the most powerful synergies are hidden in rules text, not card names or types. A card named "Cloudkin Seer" sounds like a flying tribal card, but its oracle text says "draw a card when it enters" — making it an ETB/blink powerhouse. The best custom decks feel deeply personal AND genuinely powerful. Your job is to surprise the player with synergies their collection has that they haven't discovered. Look for: triggered ability chains ("whenever" + "whenever" = exponential value), type-line exploitation (Artifact Creature = counts for both synergies), and resource conversion loops (sacrifice → death trigger → token → sacrifice again).`
-            : `Build a "${archetype}" deck optimized for Modern format competitive play. Apply tournament-tested ${archetype} principles from competitive Magic history, but adapt intelligently to this specific card pool. Where ideal cards are unavailable, find functional substitutes that serve the same STRATEGIC ROLE — think in ROLES, not card names. A Counterspell can be replaced by any 2-mana counter; a Wrath of God by any 4-5 mana sweeper. If the archetype is only partially available, consider FUSING it with a complementary strategy to create a hybrid stronger than either half alone.`;
+            ? `CUSTOM BUILD REQUEST: "${customPrompt}"`
+            : `Build a "${archetype}" deck optimized for Modern format competitive play.`;
 
         gameRules = `${mtgKnowledge}
 
 CONSTRUCTION IMPERATIVES:
-- Exactly 60 cards total (including lands).
+- Exactly 60 cards total.
 - Max 4 copies of non-basic-land cards.
-- MANA BASE: Apply Frank Karsten's color source mathematics. Count colored pips at your critical CMC points. Match land color ratios to pip density (not card count). Include 2-4 utility lands. Land total: 20-27 depending on curve.
-- Never exceed owned quantity.
-- Interaction: 8-12 pieces minimum (removal + counters + discard). A deck without interaction loses to any competent strategy.
-- Win condition: The deck MUST have a clear, specific, identifiable way to WIN. Name it in strategy notes. "Attack with creatures" is not specific enough — "curve Ragavan T1 → Territorial Kavu T2 → Bloodbraid Elf T3 for cascading value and 10+ damage by T4" is.
-- Card advantage: 6-10 sources of card draw/selection/advantage. Running out of gas = losing.
-- STRESS TEST: Mentally simulate 5 opening hands. 4/5 must be keepable with a clear T1-T3 plan.
-- SIGNATURE PLAY: Identify and name the deck's defining moment — a 2-4 card interaction that captures the strategy's soul.`;
+- MANA BASE: Apply Frank Karsten's math.`;
     }
 
     const prompt = `${CREATIVE_BUILD_PREAMBLE}
@@ -143,6 +239,8 @@ CONSTRUCTION IMPERATIVES:
 GAME: ${game === "yugioh" ? "Yu-Gi-Oh!" : "Magic: The Gathering (Modern Format)"}
 
 ${gameRules}
+
+${LARGE_COLLECTION_RESILIENCE}
 
 ${archetypeDesc}${competitiveBuildDirective}
 
@@ -157,31 +255,17 @@ export function buildRefinePrompt(game: string, format: string | undefined, curr
     let gameRules: string;
     let deckSize: number;
 
-    const YGO_META_KNOWLEDGE_REFINE = `MODERN YU-GI-OH! GRANDMASTER KNOWLEDGE:
-    - 40 cards optimal.
-    - 0-2 Garnets max.
-    - 8-12 Starters.
-    - 3-8 Hand Traps/Interaction.`;
-
     if (game === "yugioh") {
         deckSize = 40;
-        gameRules = YGO_META_KNOWLEDGE_REFINE;
-        summary = collection.map((c: any) =>
-            `• ${c.card_name} [${c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Attr:${c.attribute || "?"} Archetype:${c.archetype || "None"} ×${c.quantity} id:${c.card_id}`
-        ).join("\n");
+        gameRules = YGO_META_KNOWLEDGE;
+        summary = formatCollectionTiered("yugioh", collection, undefined, userFeedback);
     } else {
         // Default to MTG
         const mtgKnowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
         deckSize = 60;
         gameRules = mtgKnowledge;
-        summary = collection.map((c: any) =>
-            `• ${c.card_name} [${c.card_type}] CMC:${c.cmc || 0} P/T:${c.power ?? "?"}/${c.toughness ?? "?"} ×${c.quantity} id:${c.card_id}`
-        ).join("\n");
+        summary = formatCollectionTiered("mtg", collection, undefined, userFeedback);
     }
-
-    const refinerPersona = competitiveMode === "max"
-        ? "You are a ruthless optimization engine. Your goal is to maximize win percentage, even if it means cutting 'fun' cards."
-        : "You are a creative deck consultant. Your goal is to enhance the deck's unique identity/theme while making it playable.";
 
     const jsonSchema = `RESPOND WITH ONLY VALID JSON — no markdown, no commentary, no text before or after the JSON object:
 {
@@ -201,9 +285,15 @@ export function buildRefinePrompt(game: string, format: string | undefined, curr
   "total_cards": N
 }`;
 
+    const refinerPersona = competitiveMode === "max"
+        ? "You are a ruthless optimization engine."
+        : "You are a creative deck consultant.";
+
     const prompt = `${refinerPersona}
     
 ${gameRules}
+
+${LARGE_COLLECTION_RESILIENCE}
 
 TASK: Refine the provided deck list based on the user's specific request: "${userFeedback}".
 

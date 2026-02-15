@@ -42,3 +42,11 @@ HARD RULES:
 
 OUTPUT STRICT JSON ONLY.
 `;
+export const LARGE_COLLECTION_RESILIENCE = `
+LARGE COLLECTION STRATEGY:
+When handling an extremely large inventory, apply the "Signal-to-Noise" filter:
+1) Identify the POWER CENTERS: 2-4 cards with the highest synergy potential or individual power level.
+2) De-noise: Aggressively ignore 80% of the collection if it doesn't support the Power Centers.
+3) Radial Expansion: Build outwards from the Power Centers. If a core synergy needs a "Cheap Flyer" and the ideal one is missing, scan for ANY functional equivalent in the inventory.
+4) Role Density: In a large pool, prioritize redundancy of roles (Starters, Interaction, Payoffs) over marginal quality differences.
+`;
