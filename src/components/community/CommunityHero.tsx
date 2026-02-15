@@ -3,15 +3,6 @@ import { Trophy, Zap, ThumbsUp, Users } from "lucide-react";
 import { Game } from "@/hooks/useGameContext";
 
 export const GAME_CONFIG: Record<Game, { label: string; emoji: string; bg: string; border: string; text: string; glow: string; accent: string }> = {
-  pokemon: {
-    label: "Pokémon",
-    emoji: "⚡",
-    bg: "bg-[hsl(48_95%_52%/0.1)]",
-    border: "border-[hsl(48_95%_52%/0.3)]",
-    text: "text-[hsl(48_95%_52%)]",
-    glow: "shadow-[0_0_20px_hsl(48_95%_52%/0.08)]",
-    accent: "hsl(48 95% 52%)",
-  },
   mtg: {
     label: "Magic",
     emoji: "🔮",
