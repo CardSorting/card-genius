@@ -1,5 +1,5 @@
 import { YGO_META_KNOWLEDGE } from "../prompts/yugioh.ts";
-import { MTG_META_KNOWLEDGE } from "../prompts/mtg.ts";
+import { MTG_MAX_WIN_PROFILES, MTG_CREATIVE_WIN_PROFILES } from "../prompts/mtg.ts";
 import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE } from "../prompts/doctrines.ts";
 
 // ─── HELPER: Build Analyze Prompt ───
@@ -21,13 +21,14 @@ ${YGO_META_KNOWLEDGE}
 ANALYSIS FOCUS: Perform archetype fingerprinting on every card. Identify named archetype clusters (cards that reference each other by name), attribute/type tribal density, Extra Deck synergy lines (which Synchro/Xyz/Link/Fusion targets can be summoned from available materials?), satellite engine compatibility, hand trap suite quality, starter count and combo ceiling, choke point vulnerability, and any anti-meta or stun potential. Pay special attention to BRIDGE CARDS that connect two otherwise separate clusters. When clusters are incomplete, evaluate ARCHETYPE FUSION potential — can two partial archetypes merge into something greater than either alone?`;
     } else {
         // Default to MTG
+        const mtgKnowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
         summary = collection.map((c: any) =>
             `• ${c.card_name} [${c.card_type}] ${c.mana_cost || "?"} Colors:${(c.color_identity || []).join("") || "C"} CMC:${c.cmc || 0} ×${c.quantity}${c.oracle_text ? ` — "${(c.oracle_text).slice(0, 160)}"` : ""}`
         ).join("\n");
-        gameSpecific = `GAME: Magic: The Gathering${format ? ` (${format})` : ""}
-${MTG_META_KNOWLEDGE}
+        gameSpecific = `GAME: Magic: The Gathering (Modern Format)
+${mtgKnowledge}
 
-ANALYSIS FOCUS: READ ORACLE TEXT of EVERY card with extreme care — hidden synergies live in rules text that superficial analysis misses. Look for "whenever" triggers that chain, "instead" replacements that break symmetry, and activated abilities that don't tap. Analyze color pair/wedge/shard density, tribal critical mass (12+ of a creature type?), keyword concentration (flying, deathtouch, flash — enough for a theme?), combo piece identification, removal suite quality and coverage, mana curve shape, land/fixing availability, ETB/death trigger density for blink/aristocrats potential${format === "commander" ? ", commander candidates (legendary creatures with powerful build-around abilities — evaluate each legendary as a potential commander)" : ""}. When you find incomplete archetypes, evaluate FUSION potential — can partial Enchantress + partial Voltron merge into "Constellation Blade"? Can partial Aristocrats + partial Tokens create a complete sacrifice engine?`;
+ANALYSIS FOCUS: READ ORACLE TEXT of EVERY card with extreme care — hidden synergies live in rules text that superficial analysis misses. Look for "whenever" triggers that chain, "instead" replacements that break symmetry, and activated abilities that don't tap. Analyze color pair/wedge/shard density, tribal critical mass (12+ of a creature type?), keyword concentration (flying, deathtouch, flash — enough for a theme?), combo piece identification, removal suite quality and coverage, mana curve shape, land/fixing availability, ETB/death trigger density for blink/aristocrats potential. When you find incomplete archetypes, evaluate FUSION potential — can partial Enchantress + partial Voltron merge into "Constellation Blade"? Can partial Aristocrats + partial Tokens create a complete sacrifice engine?`;
     }
 
     const prompt = `${CREATIVE_ANALYSIS_PREAMBLE}
@@ -106,8 +107,9 @@ CONSTRUCTION IMPERATIVES:
 
     } else {
         // Default to MTG
-        deckSize = format === "commander" ? 100 : 60;
-        copyLimit = format === "commander" ? 1 : 4;
+        const mtgKnowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
+        deckSize = 60;
+        copyLimit = 4;
         summary = collection.map((c: any) => {
             const manaProd = (c.produced_mana || []).length > 0 ? `Prod:[${c.produced_mana.join("")}]` : "";
             const legalities = Object.entries(c.legalities || {}).filter(([_, v]) => v !== "legal").map(([k, v]) => `${k}:${v}`).join(",");
@@ -120,16 +122,14 @@ CONSTRUCTION IMPERATIVES:
             ? `CUSTOM BUILD REQUEST: "${customPrompt}"
 
 READ the oracle text of EVERY card with obsessive attention — the most powerful synergies are hidden in rules text, not card names or types. A card named "Cloudkin Seer" sounds like a flying tribal card, but its oracle text says "draw a card when it enters" — making it an ETB/blink powerhouse. The best custom decks feel deeply personal AND genuinely powerful. Your job is to surprise the player with synergies their collection has that they haven't discovered. Look for: triggered ability chains ("whenever" + "whenever" = exponential value), type-line exploitation (Artifact Creature = counts for both synergies), and resource conversion loops (sacrifice → death trigger → token → sacrifice again).`
-            : `Build a "${archetype}" deck optimized for ${format || "casual"} play. Apply tournament-tested ${archetype} principles from competitive Magic history, but adapt intelligently to this specific card pool. Where ideal cards are unavailable, find functional substitutes that serve the same STRATEGIC ROLE — think in ROLES, not card names. A Counterspell can be replaced by any 2-mana counter; a Wrath of God by any 4-5 mana sweeper. If the archetype is only partially available, consider FUSING it with a complementary strategy to create a hybrid stronger than either half alone.`;
+            : `Build a "${archetype}" deck optimized for Modern format competitive play. Apply tournament-tested ${archetype} principles from competitive Magic history, but adapt intelligently to this specific card pool. Where ideal cards are unavailable, find functional substitutes that serve the same STRATEGIC ROLE — think in ROLES, not card names. A Counterspell can be replaced by any 2-mana counter; a Wrath of God by any 4-5 mana sweeper. If the archetype is only partially available, consider FUSING it with a complementary strategy to create a hybrid stronger than either half alone.`;
 
-        gameRules = `${MTG_META_KNOWLEDGE}
+        gameRules = `${mtgKnowledge}
 
 CONSTRUCTION IMPERATIVES:
-- Exactly ${deckSize} cards total (including lands).
-- Max ${copyLimit} copies of non-basic-land cards${format === "commander" ? " (singleton — exactly 1 copy of each non-basic)" : ""}.
-- ${format === "commander"
-                ? "COMMANDER: Choose the BEST legendary creature as commander based on build-around potential — the commander defines the deck's identity. ALL cards must fit within the commander's color identity (WUBRG check every card). Run 36-38 lands + 8-12 ramp sources (Sol Ring, Signets, Talismans, land ramp). Include 8+ targeted removal, 3-5 board wipes, 8+ card advantage sources, 2-4 recursion/protection. The deck should have a coherent theme that the commander enables."
-                : `MANA BASE: Apply Frank Karsten's color source mathematics. Count colored pips at your critical CMC points. Match land color ratios to pip density (not card count). Include 2-4 utility lands. Land total: ${deckSize === 60 ? "20-27 depending on curve" : "36-38"}.`}
+- Exactly 60 cards total (including lands).
+- Max 4 copies of non-basic-land cards.
+- MANA BASE: Apply Frank Karsten's color source mathematics. Count colored pips at your critical CMC points. Match land color ratios to pip density (not card count). Include 2-4 utility lands. Land total: 20-27 depending on curve.
 - Never exceed owned quantity.
 - Interaction: 8-12 pieces minimum (removal + counters + discard). A deck without interaction loses to any competent strategy.
 - Win condition: The deck MUST have a clear, specific, identifiable way to WIN. Name it in strategy notes. "Attack with creatures" is not specific enough — "curve Ragavan T1 → Territorial Kavu T2 → Bloodbraid Elf T3 for cascading value and 10+ damage by T4" is.
@@ -140,7 +140,7 @@ CONSTRUCTION IMPERATIVES:
 
     const prompt = `${CREATIVE_BUILD_PREAMBLE}
 
-GAME: ${game === "yugioh" ? "Yu-Gi-Oh!" : "Magic: The Gathering"}${game === "mtg" && format ? ` (${format})` : ""}
+GAME: ${game === "yugioh" ? "Yu-Gi-Oh!" : "Magic: The Gathering (Modern Format)"}
 
 ${gameRules}
 
@@ -171,8 +171,9 @@ export function buildRefinePrompt(game: string, format: string | undefined, curr
         ).join("\n");
     } else {
         // Default to MTG
-        deckSize = format === "commander" ? 100 : 60;
-        gameRules = MTG_META_KNOWLEDGE;
+        const mtgKnowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
+        deckSize = 60;
+        gameRules = mtgKnowledge;
         summary = collection.map((c: any) =>
             `• ${c.card_name} [${c.card_type}] CMC:${c.cmc || 0} P/T:${c.power ?? "?"}/${c.toughness ?? "?"} ×${c.quantity} id:${c.card_id}`
         ).join("\n");

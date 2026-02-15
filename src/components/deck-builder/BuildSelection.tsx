@@ -8,16 +8,14 @@ import {
     Star, Layers, Wand2, Lightbulb, Trophy, Sparkles,
     Rocket
 } from "lucide-react";
-import { Archetype, mtgFormats } from "./types";
-import { MtgOptions, YgoOptions } from "./GameOptions";
+import { Archetype } from "./types";
+import { YgoOptions } from "./GameOptions";
 
 interface BuildSelectionProps {
     game: string;
     targetSize: number;
     competitiveMode: "creative" | "max";
     setCompetitiveMode: (mode: "creative" | "max") => void;
-    mtgFormat: string;
-    setMtgFormat: (format: string) => void;
     buildTab: string;
     setBuildTab: (tab: string) => void;
     analyzeCollection: () => void;
@@ -36,8 +34,6 @@ export function BuildSelection({
     targetSize,
     competitiveMode,
     setCompetitiveMode,
-    mtgFormat,
-    setMtgFormat,
     buildTab,
     setBuildTab,
     analyzeCollection,
@@ -57,7 +53,7 @@ export function BuildSelection({
                 <p className="text-sm text-muted-foreground leading-relaxed">
                     Build a legal {targetSize}-card deck from your collection.
                     {game === "yugioh" && " (40–60 Main Deck + 15 Extra Deck)"}
-                    {game === "mtg" && " (Commander, Standard, or Modern)"}
+                    {game === "mtg" && " (Modern Format - 60 Cards)"}
                 </p>
             </div>
 
@@ -126,9 +122,6 @@ export function BuildSelection({
 
             {/* Game-Specific Advanced Options */}
             <div className="space-y-4">
-                {game === "mtg" && (
-                    <MtgOptions mtgFormat={mtgFormat} setMtgFormat={setMtgFormat} />
-                )}
                 {game === "yugioh" && (
                     <YgoOptions focusExtraDeck={ygoExtraDeckFocus} setFocusExtraDeck={setYgoExtraDeckFocus} />
                 )}

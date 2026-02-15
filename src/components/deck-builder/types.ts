@@ -32,11 +32,6 @@ export const ygoArchetypes: Archetype[] = [
     { id: "mill", name: "Mill / Deck-out", desc: "Force opponent to deck out", icon: BookOpen, color: "text-indigo-500" },
 ];
 
-export const mtgFormats = [
-    { id: "standard", label: "Standard (60 cards)" },
-    { id: "modern", label: "Modern (60 cards)" },
-    { id: "commander", label: "Commander (100 cards)" },
-];
 
 export type DeckCard = {
     card_id: string;

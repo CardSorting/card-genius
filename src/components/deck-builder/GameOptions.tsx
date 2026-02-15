@@ -2,32 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { mtgFormats } from "./types";
 
-interface MtgOptionsProps {
-    mtgFormat: string;
-    setMtgFormat: (val: string) => void;
-}
-
-export function MtgOptions({ mtgFormat, setMtgFormat }: MtgOptionsProps) {
-    return (
-        <div className="space-y-4 p-4 rounded-xl border border-primary/10 bg-primary/5">
-            <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">MTG Format</Label>
-                <Select value={mtgFormat} onValueChange={setMtgFormat}>
-                    <SelectTrigger className="w-full bg-background">
-                        <SelectValue placeholder="Select Format" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {mtgFormats.map((f) => (
-                            <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
-        </div>
-    );
-}
 
 interface PokemonOptionsProps {
     energyRatio: number;

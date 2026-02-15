@@ -21,7 +21,6 @@ export function useDeckBuilderLogic() {
     const [result, setResult] = useState<DeckResult | null>(null);
     const [suggestions, setSuggestions] = useState<AISuggestion[] | null>(null);
     const [selectedArchetype, setSelectedArchetype] = useState<string | null>(null);
-    const [mtgFormat, setMtgFormat] = useState("standard");
     const [customPrompt, setCustomPrompt] = useState("");
     const [buildTab, setBuildTab] = useState<string>("archetypes");
     const [competitiveMode, setCompetitiveMode] = useState<"creative" | "max">("creative");
@@ -45,7 +44,7 @@ export function useDeckBuilderLogic() {
     });
 
     const archetypes = game === "mtg" ? mtgArchetypes : ygoArchetypes;
-    const targetSize = game === "mtg" && mtgFormat === "commander" ? 100 : game === "yugioh" ? 40 : 60;
+    const targetSize = game === "yugioh" ? 40 : 60;
 
     const collectionPayload = useMemo(() => {
         if (!collection) return [];
@@ -83,7 +82,7 @@ export function useDeckBuilderLogic() {
                 body: {
                     mode: "analyze",
                     game,
-                    format: game === "mtg" ? mtgFormat : undefined,
+                    format: game === "mtg" ? "modern" : undefined,
                     collection: collectionPayload,
                     competitiveMode,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
@@ -108,7 +107,7 @@ export function useDeckBuilderLogic() {
                 body: {
                     mode: "analyze",
                     game,
-                    format: game === "mtg" ? mtgFormat : undefined,
+                    format: game === "mtg" ? "modern" : undefined,
                     collection: collectionPayload,
                     competitiveMode,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
@@ -124,7 +123,7 @@ export function useDeckBuilderLogic() {
                     mode: "build",
                     archetype: topSuggestion.id,
                     game,
-                    format: game === "mtg" ? mtgFormat : undefined,
+                    format: game === "mtg" ? "modern" : undefined,
                     collection: collectionPayload,
                     competitiveMode,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
@@ -156,7 +155,7 @@ export function useDeckBuilderLogic() {
                     archetype: archetypeId || undefined,
                     customPrompt: prompt || undefined,
                     game,
-                    format: game === "mtg" ? mtgFormat : undefined,
+                    format: game === "mtg" ? "modern" : undefined,
                     collection: collectionPayload,
                     competitiveMode,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
@@ -180,7 +179,7 @@ export function useDeckBuilderLogic() {
                     currentDeck: result,
                     collection: collectionPayload,
                     game,
-                    format: game === "mtg" ? mtgFormat : undefined,
+                    format: game === "mtg" ? "modern" : undefined,
                     competitiveMode,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
                 },
@@ -198,7 +197,7 @@ export function useDeckBuilderLogic() {
         try {
             const { data: deck, error: deckError } = await supabase
                 .from("decks")
-                .insert({ user_id: user.id, name: result.name, archetype: result.archetype, strategy_notes: result.strategy_notes, game, format: game === "mtg" ? mtgFormat : null })
+                .insert({ user_id: user.id, name: result.name, archetype: result.archetype, strategy_notes: result.strategy_notes, game, format: game === "mtg" ? "modern" : null })
                 .select().single();
             if (deckError) throw deckError;
             const deckCards = result.cards.map((c) => ({
@@ -229,14 +228,12 @@ export function useDeckBuilderLogic() {
         result,
         suggestions,
         selectedArchetype,
-        mtgFormat,
         customPrompt,
         buildTab,
         competitiveMode,
         isRefineDialogOpen,
         archetypes,
         targetSize,
-        setMtgFormat,
         setCustomPrompt,
         setBuildTab,
         setCompetitiveMode,
