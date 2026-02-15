@@ -84,6 +84,7 @@ const DeckBuilder = () => {
         exportDeck={exportDeck}
         saveDeck={saveDeck}
         refineDeck={refineDeck}
+        isCommander={game === "mtg" && mtgFormat === "commander"}
       />
     );
   }

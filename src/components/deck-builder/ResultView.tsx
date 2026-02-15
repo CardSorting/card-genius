@@ -20,6 +20,7 @@ interface ResultViewProps {
     exportDeck: () => void;
     saveDeck: () => void;
     refineDeck: (feedback: string) => void;
+    isCommander?: boolean;
 }
 
 export function ResultView({
@@ -33,8 +34,18 @@ export function ResultView({
     exportDeck,
     saveDeck,
     refineDeck,
+    isCommander,
 }: ResultViewProps) {
     const totalCards = useMemo(() => result.cards.reduce((acc, c) => acc + c.quantity, 0), [result.cards]);
+
+    const isSingleton = useMemo(() => {
+        if (!isCommander) return true;
+        const basics = ["plains", "island", "swamp", "mountain", "forest", "snow-covered plains", "snow-covered island", "snow-covered swamp", "snow-covered mountain", "snow-covered forest"];
+        return result.cards.every(c => {
+            if (basics.includes(c.card_name.toLowerCase())) return true;
+            return c.quantity === 1;
+        });
+    }, [result.cards, isCommander]);
 
     const stats = useMemo(() => {
         if (game === "mtg") {
@@ -80,9 +91,73 @@ export function ResultView({
             groups[group].push(card);
         }
         for (const g of Object.keys(groups)) {
-            groups[g].sort((a, b) => a.card_name.localeCompare(b.card_name));
+            groups[g].sort((a, b) => {
+                if (game === "mtg") {
+                    // Sort by CMC, then Name
+                    if (a.cmc !== b.cmc) return (a.cmc || 0) - (b.cmc || 0);
+                }
+                if (game === "yugioh") {
+                    // Sort by Level (desc), then ATK (desc), then Name
+                    if (a.level !== b.level) return (b.level || 0) - (a.level || 0);
+                    if (a.atk !== b.atk) return (b.atk || 0) - (a.atk || 0);
+                }
+                if (game === "pokemon") {
+                    // Sort by HP (desc), then Name
+                    const hpA = parseInt(a.hp?.replace(/\D/g, '') || "0");
+                    const hpB = parseInt(b.hp?.replace(/\D/g, '') || "0");
+                    if (hpA !== hpB) return hpB - hpA;
+                }
+                return a.card_name.localeCompare(b.card_name);
+            });
         }
         return groups;
+    }, [result, game]);
+
+    // Calculate dominant identity color
+    const identityColor = useMemo(() => {
+        const counts: Record<string, number> = {};
+        result.cards.forEach(c => {
+            if (game === "mtg") {
+                c.color_identity?.forEach(color => {
+                    counts[color] = (counts[color] || 0) + c.quantity;
+                });
+            } else if (game === "pokemon") {
+                if (c.energy_type) counts[c.energy_type] = (counts[c.energy_type] || 0) + c.quantity;
+            } else if (game === "yugioh") {
+                if (c.attribute) counts[c.attribute] = (counts[c.attribute] || 0) + c.quantity;
+            }
+        });
+        const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+        const id = top ? top[0].toLowerCase() : "";
+
+        if (game === "mtg") {
+            if (id === "w") return "border-yellow-200/50 from-yellow-100/20";
+            if (id === "u") return "border-blue-500/50 from-blue-500/10";
+            if (id === "b") return "border-zinc-800/50 from-zinc-900/10";
+            if (id === "r") return "border-red-500/50 from-red-500/10";
+            if (id === "g") return "border-green-500/50 from-green-500/10";
+        }
+        if (game === "pokemon") {
+            if (id.includes("fire")) return "border-red-500/50 from-red-500/10";
+            if (id.includes("water")) return "border-blue-500/50 from-blue-500/10";
+            if (id.includes("grass")) return "border-green-500/50 from-green-500/10";
+            if (id.includes("lightning")) return "border-yellow-400/50 from-yellow-400/10";
+            if (id.includes("psychic")) return "border-purple-500/50 from-purple-500/10";
+            if (id.includes("fighting")) return "border-orange-600/50 from-orange-600/10";
+            if (id.includes("dark")) return "border-zinc-800/50 from-zinc-900/10";
+            if (id.includes("metal")) return "border-slate-400/50 from-slate-400/10";
+            if (id.includes("fairy")) return "border-pink-400/50 from-pink-400/10";
+        }
+        if (game === "yugioh") {
+            if (id === "dark") return "border-purple-900/50 from-purple-900/10";
+            if (id === "light") return "border-yellow-200/50 from-yellow-100/10";
+            if (id === "earth") return "border-amber-700/50 from-amber-700/10";
+            if (id === "water") return "border-blue-500/50 from-blue-500/10";
+            if (id === "fire") return "border-red-500/50 from-red-500/10";
+            if (id === "wind") return "border-green-400/50 from-green-400/10";
+        }
+
+        return "border-primary/20 from-primary/5";
     }, [result, game]);
 
     return (
@@ -91,8 +166,8 @@ export function ResultView({
                 <ArrowLeft className="h-4 w-4" /> Back
             </Button>
 
-            <Card className="overflow-hidden border-2 border-primary/20 shadow-xl">
-                <CardHeader className="bg-gradient-to-br from-primary/5 via-transparent to-transparent pb-6">
+            <Card className={`overflow-hidden border-2 shadow-xl ${identityColor.split(" ")[0]}`}>
+                <CardHeader className={`pb-6 bg-gradient-to-br to-transparent ${identityColor.split(" ")[1] || "from-primary/5"}`}>
                     <div className="flex items-center justify-between">
                         <div>
                             <CardTitle className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
@@ -394,6 +469,16 @@ export function ResultView({
                             </div>
                         </div>
                     )}
+
+                    {isCommander && !isSingleton && (
+                        <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                            <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+                            <div>
+                                <p className="text-xs font-bold text-amber-600">Commander Rule Violation</p>
+                                <p className="text-xs text-amber-700/80 font-medium">Commander decks must be singleton (only 1 copy of each non-basic land card). Please refine the list.</p>
+                            </div>
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
@@ -415,6 +500,6 @@ export function ResultView({
                 onRefine={refineDeck}
                 isLoading={building}
             />
-        </div>
+        </div >
     );
 }
