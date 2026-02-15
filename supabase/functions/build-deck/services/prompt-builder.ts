@@ -267,3 +267,41 @@ ${jsonSchema}
 
     return { prompt, summary };
 }
+export const YGO_OUTPUT_CONTRACT = `
+STRICT INVENTORY DECK CONSTRUCTION MODE
+
+HARD RULES:
+- Use ONLY cards listed in INVENTORY.
+- Never exceed inventory quantity.
+- Main Deck must be EXACTLY 40 cards.
+- Extra Deck must contain 0–15 cards.
+- Fusion Monster, Synchro Monster, Xyz Monster, and Link Monster cards MUST be placed in Extra Deck.
+- All other cards (Monster, Spell, Trap) MUST be placed in Main Deck.
+- No Side Deck.
+- If a legal 40-card Main Deck cannot be formed, return an error.
+
+OUTPUT STRICT JSON ONLY — NO MARKDOWN, NO EXTRA TEXT:
+
+{
+  "deck_name": "string",
+  "main": [{"card_id": "string", "name": "string", "quantity": number}],
+  "extra": [{"card_id": "string", "name": "string", "quantity": number}],
+  "strategy": {
+    "win_condition": "string",
+    "primary_starters": ["string"],
+    "extenders": ["string"],
+    "signature_play": "string"
+  },
+  "validation": {
+    "main_count": number,
+    "extra_count": number
+  }
+}
+
+Before returning:
+- Count main cards yourself.
+- Count extra cards yourself.
+- Ensure main_count = 40.
+- Ensure extra_count ≤ 15.
+- If invalid, fix before returning.
+`;

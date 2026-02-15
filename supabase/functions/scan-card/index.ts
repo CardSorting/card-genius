@@ -48,8 +48,22 @@ If you can identify multiple possible cards, return an array of objects.`,
 - Level/Rank (number) — for monsters only
 - ATK and DEF values — for monsters only
 - Monster type/race (e.g. Warrior, Spellcaster, Dragon)
+- Passcode (8-digit number, usually in the bottom-left corner)
+- Set Code (e.g., LOB-001, SDY-006, located below the image on the right)
 
-Respond with ONLY valid JSON: {"name": "...", "type": "...", "attribute": "...", "level": N, "atk": N, "def": N, "race": "...", "confidence": 0.0-1.0}
+VISUAL CUES: 
+- Purple frame = Fusion Monster
+- White frame = Synchro Monster
+- Black frame = Xyz Monster
+- Blue frame = Link Monster
+- Dark Blue frame = Ritual Monster
+- Split-tone (Monster/Green) = Pendulum Monster
+- Green frame = Spell Card
+- Pink frame = Trap Card
+
+CRITICAL: Prioritize reading the bracketed text above the description (e.g., [Dragon / Fusion / Effect]) to identify specific subtypes accurately.
+
+Respond with ONLY valid JSON: {"name": "...", "type": "...", "attribute": "...", "level": N, "atk": N, "def": N, "race": "...", "passcode": "...", "set_code": "...", "confidence": 0.0-1.0}
 If you can identify multiple possible cards, return an array of objects.`,
     };
 
@@ -61,7 +75,7 @@ If you can identify multiple possible cards, return an array of objects.`,
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: "google/gemini-2.0-flash-exp",
         messages: [
           { role: "system", content: systemPrompts[game] || systemPrompts.pokemon },
           {
@@ -98,40 +112,95 @@ If you can identify multiple possible cards, return an array of objects.`,
     const candidates = [];
 
     if (game === "yugioh") {
+      const getSpecificYgoType = (type: string = "") => {
+        if (type.includes("Fusion")) return "Fusion Monster";
+        if (type.includes("Synchro")) return "Synchro Monster";
+        if (type.includes("Xyz")) return "Xyz Monster";
+        if (type.includes("Link")) return "Link Monster";
+        if (type.includes("Ritual")) return "Ritual Monster";
+        if (type.includes("Pendulum")) {
+          if (type.includes("Fusion")) return "Fusion Pendulum Monster";
+          if (type.includes("Synchro")) return "Synchro Pendulum Monster";
+          if (type.includes("Xyz")) return "Xyz Pendulum Monster";
+          return "Pendulum Monster";
+        }
+        if (type.includes("Token")) return "Token";
+        if (type.includes("Skill")) return "Skill Card";
+        if (type.includes("Monster")) return type.includes("Normal") ? "Normal Monster" : "Effect Monster";
+        if (type.includes("Spell")) return "Spell Card";
+        if (type.includes("Trap")) return "Trap Card";
+        return type || "Monster";
+      };
+
       for (const id of identifications.slice(0, 3)) {
         try {
-          const searchName = encodeURIComponent(id.name);
-          const ygoRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${searchName}&num=1&offset=0`);
-          if (ygoRes.ok) {
-            const ygoData = await ygoRes.json();
-            const card = ygoData.data?.[0];
-            if (card) {
-              candidates.push({
-                card_id: String(card.id),
-                card_name: card.name,
-                card_image_url: card.card_images?.[0]?.image_url_small || "",
-                card_set: "",
-                card_number: "",
-                card_type: card.type?.includes("Monster") ? "Monster" : card.type?.includes("Spell") ? "Spell" : "Trap",
-                energy_type: "",
-                atk: card.atk,
-                def: card.def,
-                level: card.level,
-                attribute: card.attribute || id.attribute || "",
-                card_race: card.race || id.race || "",
-                archetype: card.archetype || "",
-                description: card.desc || "",
-                pendulum_scale: card.scale || null,
-                pendulum_text: card.pend_desc || "",
-                link_value: card.linkval || null,
-                link_markers: card.linkmarkers || [],
-                legalities: card.banlist_info || {},
-                raw_type: card.type || "",
-                frame_type: card.frameType || "",
-                artist: card.misc_info?.[0]?.artist || "",
-                confidence: id.confidence || 0.5,
-              });
+          let ygoData: any;
+
+          // Strategy 1: Passcode Search (Most Accurate)
+          if (id.passcode && id.passcode.length === 8 && !id.passcode.startsWith("0000")) {
+            const passRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${id.passcode}`);
+            if (passRes.ok) {
+              ygoData = await passRes.json();
             }
+          }
+
+          // Strategy 2: Name Search + Stats Disambiguation
+          if (!ygoData || !ygoData.data?.[0]) {
+            const searchName = encodeURIComponent(id.name);
+            const nameRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${searchName}`);
+            if (nameRes.ok) {
+              const results = await nameRes.json();
+              const fullData = results.data || [];
+
+              if (fullData.length === 1) {
+                ygoData = { data: [fullData[0]] };
+              } else if (fullData.length > 1) {
+                // Find best stat match
+                const bestMatch = fullData.sort((a: any, b: any) => {
+                  let scoreA = 0;
+                  let scoreB = 0;
+                  if (a.atk === id.atk) scoreA += 2;
+                  if (b.atk === id.atk) scoreB += 2;
+                  if (a.def === id.def) scoreA += 2;
+                  if (b.def === id.def) scoreB += 2;
+                  if (a.level === id.level) scoreA += 1;
+                  if (b.level === id.level) scoreB += 1;
+                  if (a.type === id.type) scoreA += 1;
+                  if (b.type === id.type) scoreB += 1;
+                  return scoreB - scoreA;
+                })[0];
+                ygoData = { data: [bestMatch] };
+              }
+            }
+          }
+
+          const card = ygoData?.data?.[0];
+          if (card) {
+            candidates.push({
+              card_id: String(card.id),
+              card_name: card.name,
+              card_image_url: card.card_images?.[0]?.image_url_small || "",
+              card_set: id.set_code || "",
+              card_number: "",
+              card_type: getSpecificYgoType(card.type),
+              energy_type: "",
+              atk: card.atk,
+              def: card.def,
+              level: card.level,
+              attribute: card.attribute || id.attribute || "",
+              card_race: card.race || id.race || "",
+              archetype: card.archetype || "",
+              description: card.desc || "",
+              pendulum_scale: card.scale || null,
+              pendulum_text: card.pend_desc || "",
+              link_value: card.linkval || null,
+              link_markers: card.linkmarkers || [],
+              legalities: card.banlist_info || {},
+              raw_type: card.type || "",
+              frame_type: card.frameType || "",
+              artist: card.misc_info?.[0]?.artist || "",
+              confidence: id.confidence || 0.5,
+            });
           }
         } catch { /* skip */ }
       }

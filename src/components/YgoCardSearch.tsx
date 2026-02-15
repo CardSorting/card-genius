@@ -15,6 +15,7 @@ type YgoCard = {
   level?: number;
   race: string;
   attribute?: string;
+  frameType?: string;
   card_images: { id: number; image_url: string; image_url_small: string; image_url_cropped: string }[];
 };
 
@@ -44,10 +45,23 @@ const YgoCardSearch = ({ onClose }: { onClose: () => void }) => {
   };
 
   const getCardType = (type: string) => {
-    if (type.includes("Monster")) return "Monster";
-    if (type.includes("Spell")) return "Spell";
-    if (type.includes("Trap")) return "Trap";
-    return "Other";
+    if (type.includes("Fusion")) return "Fusion Monster";
+    if (type.includes("Synchro")) return "Synchro Monster";
+    if (type.includes("Xyz")) return "Xyz Monster";
+    if (type.includes("Link")) return "Link Monster";
+    if (type.includes("Ritual")) return "Ritual Monster";
+    if (type.includes("Pendulum")) {
+      if (type.includes("Fusion")) return "Fusion Pendulum Monster";
+      if (type.includes("Synchro")) return "Synchro Pendulum Monster";
+      if (type.includes("Xyz")) return "Xyz Pendulum Monster";
+      return "Pendulum Monster";
+    }
+    if (type.includes("Token")) return "Token";
+    if (type.includes("Skill")) return "Skill Card";
+    if (type.includes("Monster")) return type.includes("Normal") ? "Normal Monster" : "Effect Monster";
+    if (type.includes("Spell")) return "Spell Card";
+    if (type.includes("Trap")) return "Trap Card";
+    return "Monster";
   };
 
   const handleAdd = (card: YgoCard) => {
@@ -64,6 +78,8 @@ const YgoCardSearch = ({ onClose }: { onClose: () => void }) => {
       attribute: card.attribute,
       card_race: card.race,
       oracle_text: card.desc,
+      raw_type: card.type,
+      frame_type: card.frameType || "",
     });
     setQuantities((prev) => ({ ...prev, [card.id]: 1 }));
   };
