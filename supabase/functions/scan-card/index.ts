@@ -9,7 +9,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { image, game = "pokemon" } = await req.json();
+    const { image, game = "mtg" } = await req.json();
     if (!image) {
       return new Response(JSON.stringify({ error: "No image provided" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -20,15 +20,6 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const systemPrompts: Record<string, string> = {
-      pokemon: `You are a Pokémon TCG card identifier. Given an image of a Pokémon card, extract:
-- Card name (exactly as printed)
-- Set name
-- Card number (e.g. "25/102")
-- Card type (Pokémon, Trainer, or Energy)
-- Energy type (Fire, Water, Grass, Lightning, Psychic, Fighting, Darkness, Metal, Fairy, Dragon, Colorless)
-
-Respond with ONLY valid JSON: {"name": "...", "set": "...", "number": "...", "type": "...", "energy_type": "...", "confidence": 0.0-1.0}
-If you can identify multiple possible cards, return an array of objects.`,
 
       mtg: `You are a Magic: The Gathering card identifier. Given an image of an MTG card, extract:
 - Card name (exactly as printed)
@@ -62,7 +53,7 @@ If you can identify multiple possible cards, return an array of objects.`,
     };
 
     const gameLabels: Record<string, string> = {
-      pokemon: "Pokémon TCG", mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!",
+      mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!",
     };
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -71,11 +62,11 @@ If you can identify multiple possible cards, return an array of objects.`,
       body: JSON.stringify({
         model: "google/gemini-2.0-flash-exp",
         messages: [
-          { role: "system", content: systemPrompts[game] || systemPrompts.pokemon },
+          { role: "system", content: systemPrompts[game] || systemPrompts.mtg },
           {
             role: "user",
             content: [
-              { type: "text", text: `Identify this ${gameLabels[game] || "Pokémon TCG"} card:` },
+              { type: "text", text: `Identify this ${gameLabels[game] || "Magic: The Gathering"} card:` },
               { type: "image_url", image_url: { url: image } },
             ],
           },
@@ -230,38 +221,6 @@ If you can identify multiple possible cards, return an array of objects.`,
           await new Promise(r => setTimeout(r, 100));
         } catch { /* skip */ }
       }
-    } else {
-      for (const id of identifications.slice(0, 3)) {
-        try {
-          const tcgResponse = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:"${encodeURIComponent(id.name)}"&pageSize=1`);
-          if (tcgResponse.ok) {
-            const tcgData = await tcgResponse.json();
-            const card = tcgData.data?.[0];
-            if (card) {
-              candidates.push({
-                card_id: card.id, card_name: card.name,
-                card_image_url: card.images?.small || "",
-                card_set: card.set?.name || "", card_number: card.number || "",
-                card_type: card.supertype || "", energy_type: card.types?.[0] || "Colorless",
-                hp: card.hp || "",
-                abilities: card.abilities || [],
-                attacks: card.attacks || [],
-                weaknesses: card.weaknesses || [],
-                retreat_cost: card.retreatCost?.length || 0,
-                evolves_from: card.evolvesFrom || "",
-                subtypes: card.subtypes || [],
-                resistances: card.resistances || [],
-                legalities: card.legalities || {},
-                rules: card.rules || [],
-                regulation_mark: card.regulationMark || "",
-                ancient_trait: card.ancientTrait || null,
-                artist: card.artist || "",
-                confidence: id.confidence || 0.5,
-              });
-            }
-          }
-        } catch { /* skip */ }
-      }
     }
 
     // Fallback
@@ -270,8 +229,8 @@ If you can identify multiple possible cards, return an array of objects.`,
       const fallback: any = {
         card_id: `manual-${Date.now()}`, card_name: id.name || "Unknown",
         card_image_url: "", card_set: id.set || "", card_number: id.number || "",
-        card_type: id.type || (game === "mtg" ? "Creature" : game === "yugioh" ? "Monster" : "Pokémon"),
-        energy_type: id.energy_type || "Colorless",
+        card_type: id.type || (game === "mtg" ? "Creature" : "Monster"),
+        energy_type: "",
         confidence: (id.confidence || 0.5) * 0.7,
       };
       if (game === "yugioh") { fallback.atk = id.atk; fallback.def = id.def; fallback.level = id.level; fallback.attribute = id.attribute || ""; fallback.card_race = id.race || ""; }
