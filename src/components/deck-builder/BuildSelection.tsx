@@ -9,6 +9,7 @@ import {
     Rocket
 } from "lucide-react";
 import { Archetype, mtgFormats } from "./types";
+import { MtgOptions, PokemonOptions, YgoOptions } from "./GameOptions";
 
 interface BuildSelectionProps {
     game: string;
@@ -26,6 +27,10 @@ interface BuildSelectionProps {
     buildDeck: (archetypeId?: string, prompt?: string) => void;
     customPrompt: string;
     setCustomPrompt: (prompt: string) => void;
+    pokemonEnergyRatio: number;
+    setPokemonEnergyRatio: (val: number) => void;
+    ygoExtraDeckFocus: boolean;
+    setYgoExtraDeckFocus: (val: boolean) => void;
 }
 
 export function BuildSelection({
@@ -44,6 +49,10 @@ export function BuildSelection({
     buildDeck,
     customPrompt,
     setCustomPrompt,
+    pokemonEnergyRatio,
+    setPokemonEnergyRatio,
+    ygoExtraDeckFocus,
+    setYgoExtraDeckFocus,
 }: BuildSelectionProps) {
     return (
         <div className="mx-auto max-w-3xl space-y-6">
@@ -51,7 +60,9 @@ export function BuildSelection({
                 <h1 className="text-2xl font-bold tracking-tight">Deck Builder</h1>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                     Build a legal {targetSize}-card deck from your collection.
-                    {game === "yugioh" && " (40–60 main deck)"}
+                    {game === "yugioh" && " (40–60 Main Deck + 15 Extra Deck)"}
+                    {game === "pokemon" && " (Standard / Expanded formats supported)"}
+                    {game === "mtg" && " (Commander, Standard, or Modern)"}
                 </p>
             </div>
 
@@ -87,8 +98,8 @@ export function BuildSelection({
                 <button
                     onClick={() => setCompetitiveMode("creative")}
                     className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${competitiveMode === "creative"
-                            ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
-                            : "border-border bg-card/50 hover:border-muted-foreground/30"
+                        ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
+                        : "border-border bg-card/50 hover:border-muted-foreground/30"
                         }`}
                 >
                     <Lightbulb className={`h-6 w-6 ${competitiveMode === "creative" ? "text-primary" : "text-muted-foreground"}`} />
@@ -103,8 +114,8 @@ export function BuildSelection({
                 <button
                     onClick={() => setCompetitiveMode("max")}
                     className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${competitiveMode === "max"
-                            ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
-                            : "border-border bg-card/50 hover:border-muted-foreground/30"
+                        ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
+                        : "border-border bg-card/50 hover:border-muted-foreground/30"
                         }`}
                 >
                     <Trophy className={`h-6 w-6 ${competitiveMode === "max" ? "text-primary" : "text-muted-foreground"}`} />
@@ -118,18 +129,18 @@ export function BuildSelection({
                 </button>
             </div>
 
-            {game === "mtg" && (
-                <Select value={mtgFormat} onValueChange={setMtgFormat}>
-                    <SelectTrigger className="w-full bg-card">
-                        <SelectValue placeholder="Select Format" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {mtgFormats.map((f) => (
-                            <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            )}
+            {/* Game-Specific Advanced Options */}
+            <div className="space-y-4">
+                {game === "mtg" && (
+                    <MtgOptions mtgFormat={mtgFormat} setMtgFormat={setMtgFormat} />
+                )}
+                {game === "pokemon" && (
+                    <PokemonOptions energyRatio={pokemonEnergyRatio} setEnergyRatio={setPokemonEnergyRatio} />
+                )}
+                {game === "yugioh" && (
+                    <YgoOptions focusExtraDeck={ygoExtraDeckFocus} setFocusExtraDeck={setYgoExtraDeckFocus} />
+                )}
+            </div>
 
             <Tabs value={buildTab} onValueChange={setBuildTab}>
                 <TabsList className="grid w-full grid-cols-3 h-12 bg-muted/50 p-1">

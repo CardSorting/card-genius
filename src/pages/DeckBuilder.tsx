@@ -31,6 +31,10 @@ const DeckBuilder = () => {
     setBuildTab,
     setCompetitiveMode,
     setIsRefineDialogOpen,
+    pokemonEnergyRatio,
+    setPokemonEnergyRatio,
+    ygoExtraDeckFocus,
+    setYgoExtraDeckFocus,
     analyzeCollection,
     handleAutoBuild,
     buildDeck,
@@ -71,6 +75,7 @@ const DeckBuilder = () => {
     return (
       <ResultView
         result={result}
+        game={game}
         targetSize={targetSize}
         building={building}
         isRefineDialogOpen={isRefineDialogOpen}
@@ -114,6 +119,10 @@ const DeckBuilder = () => {
         buildDeck={buildDeck}
         customPrompt={customPrompt}
         setCustomPrompt={setCustomPrompt}
+        pokemonEnergyRatio={pokemonEnergyRatio}
+        setPokemonEnergyRatio={setPokemonEnergyRatio}
+        ygoExtraDeckFocus={ygoExtraDeckFocus}
+        setYgoExtraDeckFocus={setYgoExtraDeckFocus}
       />
 
       {/* Recent Builds - Placed here to keep BuildSelection focused */}

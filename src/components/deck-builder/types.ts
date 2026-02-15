@@ -55,17 +55,31 @@ export type DeckCard = {
     card_image_url: string;
     card_type: string;
     quantity: number;
-    energy_type?: string;
+    // MTG specific
     mana_cost?: string;
     color_identity?: string[];
     cmc?: number;
-    rarity?: string;
     oracle_text?: string;
+    power?: string;
+    toughness?: string;
+    // Pokémon specific
+    energy_type?: string;
+    hp?: string;
+    stage?: string;
+    retreat_cost?: string;
+    weakness?: string;
+    resistance?: string;
+    // Yu-Gi-Oh! specific
     atk?: number;
     def?: number;
     level?: number;
     attribute?: string;
     card_race?: string;
+    // General
+    rarity?: string;
+    expansion?: string;
+    set_name?: string;
+    collector_number?: string;
 };
 
 export type StrategicAnalysis = {
@@ -89,15 +103,45 @@ export type AISuggestion = {
     key_cards: string[];
 } & Partial<StrategicAnalysis>;
 
-export function getTypeGroup(cardType: string): string {
+export function getTypeGroup(cardType: string, game?: string): string {
     const t = cardType?.toLowerCase() || "";
-    if (t.includes("monster") || t.includes("creature") || t.includes("pokémon") || t.includes("pokemon")) return "Monsters / Creatures";
-    if (t.includes("spell") || t.includes("sorcery") || t.includes("instant") || t.includes("trainer")) return "Spells / Trainers";
-    if (t.includes("trap")) return "Traps";
-    if (t.includes("enchantment") || t.includes("artifact") || t.includes("planeswalker")) return "Other Permanents";
-    if (t.includes("energy") || t.includes("land")) return "Energy / Lands";
+
+    if (game === "pokemon") {
+        if (t.includes("pokemon") || t.includes("pokémon")) return "Pokémon";
+        if (t.includes("trainer") || t.includes("item") || t.includes("supporter") || t.includes("stadium")) return "Trainers";
+        if (t.includes("energy")) return "Energy";
+        return "Other";
+    }
+
+    if (game === "mtg") {
+        if (t.includes("creature")) return "Creatures";
+        if (t.includes("land")) return "Lands";
+        if (t.includes("planeswalker")) return "Planeswalkers";
+        if (t.includes("enchantment")) return "Enchantments";
+        if (t.includes("artifact")) return "Artifacts";
+        if (t.includes("instant") || t.includes("sorcery")) return "Spells";
+        return "Other";
+    }
+
+    if (game === "yugioh") {
+        if (t.includes("fusion") || t.includes("synchro") || t.includes("xyz") || t.includes("link")) return "Extra Deck";
+        if (t.includes("monster")) return "Monsters";
+        if (t.includes("spell")) return "Spells";
+        if (t.includes("trap")) return "Traps";
+        return "Other";
+    }
+
     return "Other";
 }
 
-export const groupOrder = ["Monsters / Creatures", "Spells / Trainers", "Traps", "Other Permanents", "Energy / Lands", "Other"];
+export const groupOrder = [
+    // Pokémon
+    "Pokémon", "Trainers", "Energy",
+    // MTG
+    "Creatures", "Planeswalkers", "Spells", "Artifacts", "Enchantments", "Lands",
+    // Yu-Gi-Oh!
+    "Extra Deck", "Monsters", "Spells", "Traps",
+    // Fallback
+    "Other"
+];
 export const barColors = ["bg-red-500", "bg-blue-500", "bg-amber-500", "bg-purple-500", "bg-green-500", "bg-muted"];

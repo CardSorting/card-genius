@@ -11,6 +11,7 @@ import { RefineOptionsDialog } from "@/components/RefineOptionsDialog";
 
 interface ResultViewProps {
     result: DeckResult;
+    game: string;
     targetSize: number;
     building: boolean;
     isRefineDialogOpen: boolean;
@@ -23,6 +24,7 @@ interface ResultViewProps {
 
 export function ResultView({
     result,
+    game,
     targetSize,
     building,
     isRefineDialogOpen,
@@ -32,10 +34,48 @@ export function ResultView({
     saveDeck,
     refineDeck,
 }: ResultViewProps) {
+    const totalCards = useMemo(() => result.cards.reduce((acc, c) => acc + c.quantity, 0), [result.cards]);
+
+    const stats = useMemo(() => {
+        if (game === "mtg") {
+            const curve: Record<number, number> = {};
+            result.cards.forEach(c => {
+                if (c.cmc !== undefined) {
+                    const cmc = Math.min(c.cmc, 7);
+                    curve[cmc] = (curve[cmc] || 0) + c.quantity;
+                }
+            });
+            return { type: "curve", data: curve };
+        }
+        if (game === "pokemon") {
+            const counts: Record<string, number> = { pokemon: 0, trainer: 0, energy: 0 };
+            result.cards.forEach(c => {
+                const group = getTypeGroup(c.card_type, "pokemon").toLowerCase();
+                if (group.includes("pokémon")) counts.pokemon += c.quantity;
+                else if (group.includes("trainers")) counts.trainer += c.quantity;
+                else if (group.includes("energy")) counts.energy += c.quantity;
+            });
+            return { type: "pokemon_ratio", data: counts };
+        }
+        if (game === "yugioh") {
+            const power: Record<string, number> = { "0-1000": 0, "1001-2000": 0, "2001-3000": 0, "3000+": 0 };
+            result.cards.forEach(c => {
+                if (c.atk !== undefined) {
+                    if (c.atk <= 1000) power["0-1000"] += c.quantity;
+                    else if (c.atk <= 2000) power["1001-2000"] += c.quantity;
+                    else if (c.atk <= 3000) power["2001-3000"] += c.quantity;
+                    else power["3000+"] += c.quantity;
+                }
+            });
+            return { type: "power", data: power };
+        }
+        return null;
+    }, [result.cards, game]);
+
     const groupedCards = useMemo(() => {
         const groups: Record<string, DeckCard[]> = {};
         for (const card of result.cards) {
-            const group = getTypeGroup(card.card_type);
+            const group = getTypeGroup(card.card_type, game);
             if (!groups[group]) groups[group] = [];
             groups[group].push(card);
         }
@@ -43,7 +83,7 @@ export function ResultView({
             groups[g].sort((a, b) => a.card_name.localeCompare(b.card_name));
         }
         return groups;
-    }, [result]);
+    }, [result, game]);
 
     return (
         <div className="mx-auto max-w-3xl space-y-4">
@@ -60,7 +100,7 @@ export function ResultView({
                             </CardTitle>
                             <CardDescription className="flex items-center gap-2 mt-2">
                                 <Badge variant="secondary" className="font-semibold">{result.archetype}</Badge>
-                                <span className="text-sm font-medium text-muted-foreground">{result.total_cards}/{targetSize} cards</span>
+                                <span className="text-sm font-medium text-muted-foreground">{totalCards}/{targetSize} cards</span>
                             </CardDescription>
                         </div>
                         <Button size="sm" variant="outline" className="gap-2 h-9 px-4 rounded-full border-primary/30 hover:bg-primary/5 hover:border-primary/50" onClick={exportDeck}>
@@ -70,6 +110,92 @@ export function ResultView({
                 </CardHeader>
 
                 <CardContent className="space-y-8 pt-0">
+                    {/* Dashboard Stats */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Card className="bg-card/50 border-primary/10 overflow-hidden">
+                            <CardHeader className="py-3 px-4 flex flex-row items-center justify-between space-y-0">
+                                <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground italic">
+                                    {game === "mtg" ? "Mana Curve" : game === "pokemon" ? "Energy Intake" : "Combat Distribution"}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="px-4 pb-4">
+                                <div className="flex items-end justify-between h-24 gap-1 pt-2">
+                                    {stats?.type === "curve" && Object.entries(stats.data).map(([cmc, count]) => (
+                                        <div key={cmc} className="flex-1 flex flex-col items-center gap-1">
+                                            <div
+                                                className="w-full bg-primary/20 rounded-t-sm transition-all hover:bg-primary/40 group relative"
+                                                style={{ height: `${(count as number / 10) * 100}%` }}
+                                            >
+                                                <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 bg-popover text-popover-foreground text-[10px] px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap z-10">
+                                                    {count as number} cards
+                                                </div>
+                                            </div>
+                                            <span className="text-[9px] font-bold text-muted-foreground">{cmc === "7" ? "7+" : cmc}</span>
+                                        </div>
+                                    ))}
+                                    {stats?.type === "pokemon_ratio" && (
+                                        <div className="w-full flex flex-col gap-2 justify-center h-full">
+                                            {Object.entries(stats.data).map(([type, count]) => (
+                                                <div key={type} className="space-y-1">
+                                                    <div className="flex justify-between text-[9px] font-bold uppercase tracking-tight">
+                                                        <span>{type}</span>
+                                                        <span>{count as number}</span>
+                                                    </div>
+                                                    <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                                                        <div
+                                                            className={`h-full ${type === "pokemon" ? "bg-yellow-500" : type === "trainer" ? "bg-blue-500" : "bg-green-500"}`}
+                                                            style={{ width: `${(count as number / totalCards) * 100}%` }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {stats?.type === "power" && Object.entries(stats.data).map(([range, count]) => (
+                                        <div key={range} className="flex-1 flex flex-col items-center gap-1">
+                                            <div
+                                                className="w-full bg-orange-500/20 rounded-t-sm transition-all hover:bg-orange-500/40 group relative"
+                                                style={{ height: `${(count as number / 15) * 100}%` }}
+                                            >
+                                                <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 bg-popover text-popover-foreground text-[10px] px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap z-10">
+                                                    {count as number} cards
+                                                </div>
+                                            </div>
+                                            <span className="text-[7px] font-bold text-muted-foreground text-center leading-none">{range}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="bg-card/50 border-primary/10 overflow-hidden">
+                            <CardHeader className="py-3 px-4">
+                                <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground italic">Strategy Overview</CardTitle>
+                            </CardHeader>
+                            <CardContent className="px-4 pb-4">
+                                <div className="space-y-2">
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-muted-foreground">Deck Name</span>
+                                        <span className="font-bold text-primary truncate max-w-[150px]">{result.name}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-muted-foreground">Main Deck</span>
+                                        <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-xs">
+                                            {totalCards} / {targetSize}
+                                        </span>
+                                    </div>
+                                    {game === "yugioh" && (
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-muted-foreground">Extra Deck</span>
+                                            <span className="font-mono bg-orange-500/10 text-orange-500 px-1.5 py-0.5 rounded text-xs">
+                                                {result.cards.filter(c => getTypeGroup(c.card_type, "yugioh") === "Extra Deck").reduce((acc, c) => acc + c.quantity, 0)} / 15
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
                     {/* Visual Distribution */}
                     <div className="space-y-3 p-4 rounded-xl bg-muted/30 border border-muted-foreground/5 mb-6">
                         <div className="flex items-center justify-between mb-1">
@@ -77,13 +203,13 @@ export function ResultView({
                                 <Layers className="h-3.5 w-3.5" /> Type Balance
                             </p>
                             <div className="px-2 py-0.5 rounded-full bg-primary/10 text-[10px] font-bold text-primary">
-                                {Math.round((result.total_cards / targetSize) * 100)}% COMPLETE
+                                {Math.round((totalCards / targetSize) * 100)}% COMPLETE
                             </div>
                         </div>
                         <div className="flex h-4 rounded-full overflow-hidden border border-background/50 shadow-inner">
                             {groupOrder.filter(g => groupedCards[g]).map((g, i) => {
                                 const count = groupedCards[g].reduce((s, c) => s + c.quantity, 0);
-                                const width = (count / result.total_cards) * 100;
+                                const width = (count / totalCards) * 100;
                                 return (
                                     <div
                                         key={g}
@@ -190,9 +316,10 @@ export function ResultView({
                         {groupOrder.filter(g => groupedCards[g]).map((group) => (
                             <div key={group} className="space-y-4">
                                 <div className="flex items-center gap-2 group">
-                                    <h3 className="text-sm font-bold uppercase tracking-widest text-foreground flex items-center gap-2">
+                                    <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center gap-2 ${group === "Extra Deck" ? "text-orange-500" : "text-foreground"}`}>
+                                        {group === "Extra Deck" && <Layers className="h-3.5 w-3.5" />}
                                         {group}
-                                        <span className="text-xs font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded-full ring-1 ring-inset ring-foreground/5">
+                                        <span className={`text-xs font-normal bg-muted px-2 py-0.5 rounded-full ring-1 ring-inset ring-foreground/5 ${group === "Extra Deck" ? "text-orange-600 bg-orange-50" : "text-muted-foreground"}`}>
                                             {groupedCards[group].reduce((s, c) => s + c.quantity, 0)}
                                         </span>
                                     </h3>
@@ -213,9 +340,42 @@ export function ResultView({
                                             </div>
                                             <div className="flex-1 min-w-0 pr-2">
                                                 <p className="text-sm font-bold truncate group-hover/card:text-primary transition-colors">{c.card_name}</p>
-                                                <p className="text-[10px] font-medium text-muted-foreground/80 mt-0.5 flex items-center gap-1.5 uppercase tracking-tighter">
+                                                <p className="text-[10px] font-medium text-muted-foreground/80 mt-0.5 flex flex-wrap items-center gap-1.5 uppercase tracking-tighter">
                                                     <span className="inline-block h-1 w-1 rounded-full bg-muted-foreground/40" />
                                                     {c.card_type}
+                                                    {game === "mtg" && c.mana_cost && (
+                                                        <>
+                                                            <span className="text-primary/70 font-bold ml-1">{c.mana_cost}</span>
+                                                            {c.power !== undefined && c.toughness !== undefined && (
+                                                                <span className="text-foreground/60 font-medium ml-1 bg-muted px-1 rounded text-[9px]">
+                                                                    {c.power}/{c.toughness}
+                                                                </span>
+                                                            )}
+                                                        </>
+                                                    )}
+                                                    {game === "yugioh" && (c.atk !== undefined || c.def !== undefined) && (
+                                                        <span className="text-orange-500/70 font-bold ml-1 flex items-center gap-1">
+                                                            {c.attribute && (
+                                                                <span className="uppercase text-[8px] bg-foreground/10 px-1 rounded tracking-wide text-foreground/70">
+                                                                    {c.attribute}
+                                                                </span>
+                                                            )}
+                                                            {c.atk}/{c.def}
+                                                            {c.level && (
+                                                                <span className="text-amber-600 ml-1">
+                                                                    • {c.card_type.toLowerCase().includes("xyz") ? "RANK" : "LVL"} {c.level}
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                    {game === "pokemon" && (
+                                                        <>
+                                                            {c.hp && <span className="text-red-500/70 font-bold ml-1">{c.hp} HP</span>}
+                                                            {c.energy_type && <span className="text-blue-500/70 font-bold ml-1">• {c.energy_type}</span>}
+                                                            {c.stage && <span className="text-muted-foreground/60 ml-1">• {c.stage}</span>}
+                                                            {c.weakness && <span className="text-destructive/50 ml-1 text-[8px]">W: {c.weakness}</span>}
+                                                        </>
+                                                    )}
                                                 </p>
                                             </div>
                                         </div>
@@ -230,7 +390,7 @@ export function ResultView({
                             <AlertCircle className="h-5 w-5 text-destructive shrink-0" />
                             <div>
                                 <p className="text-xs font-bold text-destructive">Incomplete List detected</p>
-                                <p className="text-xs text-destructive/80 font-medium">{targetSize - result.total_cards} empty slots — your collection lacks enough cards for a valid {targetSize}-card build.</p>
+                                <p className="text-xs text-destructive/80 font-medium">{targetSize - totalCards} empty slots — your collection lacks enough cards for a valid {targetSize}-card build.</p>
                             </div>
                         </div>
                     )}
