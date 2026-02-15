@@ -2,7 +2,6 @@ import { useGameContext, Game } from "@/hooks/useGameContext";
 import { cn } from "@/lib/utils";
 
 const games: { id: Game; label: string; icon: string }[] = [
-  { id: "pokemon", label: "Pokémon", icon: "⚡" },
   { id: "mtg", label: "MTG", icon: "🔮" },
   { id: "yugioh", label: "Yu-Gi-Oh!", icon: "🌀" },
 ];

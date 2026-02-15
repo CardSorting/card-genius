@@ -20,13 +20,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 
-const energyColors: Record<string, string> = {
-  Fire: "bg-energy-fire", Water: "bg-energy-water", Grass: "bg-energy-grass",
-  Lightning: "bg-energy-electric", Psychic: "bg-energy-psychic", Fighting: "bg-energy-fighting",
-  Darkness: "bg-energy-dark", Metal: "bg-energy-steel", Fairy: "bg-energy-fairy",
-  Dragon: "bg-energy-dragon", Colorless: "bg-energy-colorless",
-};
-
 const mtgColorMap: Record<string, string> = {
   W: "bg-amber-100 text-amber-900", U: "bg-blue-500 text-white",
   B: "bg-zinc-800 text-white", R: "bg-red-500 text-white", G: "bg-green-600 text-white",
@@ -103,9 +96,7 @@ const Collection = () => {
 
   const uniqueTypes = useMemo(() => {
     if (!cards) return [];
-    if (game === "pokemon") {
-      return Array.from(new Set(cards.map((c) => c.energy_type).filter(Boolean))) as string[];
-    } else if (game === "yugioh") {
+    if (game === "yugioh") {
       return Array.from(new Set(cards.map((c) => c.attribute).filter(Boolean))) as string[];
     } else {
       return Array.from(new Set(cards.map((c) => c.card_type).filter(Boolean))) as string[];
@@ -121,7 +112,7 @@ const Collection = () => {
     if (!cards) return [];
     const dist: Record<string, number> = {};
     cards.forEach((c) => {
-      const type = (game === "pokemon" ? c.energy_type : game === "yugioh" ? c.attribute : c.card_type) || "Unknown";
+      const type = (game === "yugioh" ? c.attribute : c.card_type) || "Unknown";
       dist[type] = (dist[type] || 0) + (c.quantity || 1);
     });
     const total = cards.reduce((acc, c) => acc + (c.quantity || 1), 0);
@@ -138,7 +129,7 @@ const Collection = () => {
       const oracleMatch = searchOracleText && c.oracle_text?.toLowerCase().includes(s);
       const matchesSearch = nameMatch || oracleMatch;
 
-      const filterField = game === "pokemon" ? c.energy_type : game === "yugioh" ? c.attribute : c.card_type;
+      const filterField = game === "yugioh" ? c.attribute : c.card_type;
       const matchesType = typeFilter === "all" || filterField === typeFilter;
       const matchesRarity = rarityFilter === "all" || c.rarity === rarityFilter;
 
@@ -230,9 +221,8 @@ const Collection = () => {
                     <div
                       className={cn(
                         "h-full transition-all hover:brightness-110",
-                        game === "pokemon" ? energyColors[type.name] :
-                          game === "yugioh" ? ygoAttrColors[type.name] :
-                            "bg-primary"
+                        game === "yugioh" ? ygoAttrColors[type.name] :
+                          "bg-primary"
                       )}
                       style={{ width: `${type.percentage}%` }}
                     />
@@ -622,11 +612,6 @@ const CardTile = ({
 
           <div className="flex items-center justify-between gap-1 mt-auto">
             <div className="flex-1 min-w-0">
-              {game === "pokemon" && card.energy_type && (
-                <Badge variant="secondary" className={cn("text-[8px] px-1.5 py-0 font-bold uppercase", energyColors[card.energy_type] && `${energyColors[card.energy_type]} text-white border-none shadow-sm`)}>
-                  {card.energy_type}
-                </Badge>
-              )}
               {game === "mtg" && card.color_identity && card.color_identity.length > 0 && (
                 <div className="flex gap-0.5">
                   {card.color_identity.map((c) => (

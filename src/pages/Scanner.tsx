@@ -30,12 +30,6 @@ type ScanCandidate = {
   card_race?: string;
   archetype?: string;
   description?: string;
-  // Pokemon fields
-  hp?: string;
-  abilities?: any[];
-  attacks?: any[];
-  weaknesses?: any[];
-  retreat_cost?: number;
   // MTG fields
   power?: string;
   toughness?: string;
@@ -48,13 +42,6 @@ type ScanCandidate = {
   pendulum_text?: string;
   link_value?: number;
   link_markers?: string[];
-  // Pokemon fields
-  evolves_from?: string;
-  subtypes?: string[];
-  resistances?: any[];
-  rules?: string[];
-  regulation_mark?: string;
-  ancient_trait?: any;
   // Global
   legalities?: any;
   artist?: string;
@@ -214,21 +201,6 @@ const Scanner = () => {
         frame_type: card.frame_type,
         artist: card.artist
       } : {}),
-      ...(game === "pokemon" ? {
-        hp: card.hp,
-        abilities: card.abilities,
-        attacks: card.attacks,
-        weaknesses: card.weaknesses,
-        retreat_cost: card.retreat_cost,
-        evolves_from: card.evolves_from,
-        subtypes: card.subtypes,
-        resistances: card.resistances,
-        legalities: card.legalities,
-        rules: card.rules,
-        regulation_mark: card.regulation_mark,
-        ancient_trait: card.ancient_trait,
-        artist: card.artist
-      } : {}),
     });
     setScanHistory((prev) => [
       { card_name: card.card_name, card_image_url: card.card_image_url, confidence: card.confidence, auto_added: autoAdded },
@@ -318,7 +290,6 @@ const Scanner = () => {
   };
 
   const getSubline = (c: ScanCandidate) => {
-    if (game === "pokemon") return `${c.energy_type} · ${c.card_type}`;
     if (game === "mtg") return `${c.mana_cost || ""} · ${c.card_type}`;
     return `${c.attribute || ""} · ${c.card_type}${c.atk !== undefined ? ` · ATK ${c.atk}` : ""}`;
   };

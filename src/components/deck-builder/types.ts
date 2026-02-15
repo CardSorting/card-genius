@@ -8,17 +8,6 @@ export interface Archetype {
     color: string;
 }
 
-export const pokemonArchetypes: Archetype[] = [
-    { id: "fire-aggro", name: "Fire Aggro", desc: "Fast damage with Fire-type attackers", icon: Flame, color: "text-red-500" },
-    { id: "water-control", name: "Water Control", desc: "Defensive Water-type strategy", icon: Droplets, color: "text-blue-500" },
-    { id: "electric-rush", name: "Electric Rush", desc: "Speed-based Electric-type deck", icon: Zap, color: "text-yellow-500" },
-    { id: "grass-stall", name: "Grass Stall", desc: "Healing and tanking with Grass types", icon: Leaf, color: "text-green-500" },
-    { id: "psychic-combo", name: "Psychic Combo", desc: "Ability-based Psychic-type synergy", icon: Brain, color: "text-purple-500" },
-    { id: "colorless-balanced", name: "Colorless Balanced", desc: "Flexible multi-type build", icon: Circle, color: "text-muted-foreground" },
-    { id: "dragon-power", name: "Dragon Power", desc: "Heavy hitters with multi-energy acceleration", icon: Flame, color: "text-orange-500" },
-    { id: "dark-disruption", name: "Dark Disruption", desc: "Hand disruption and prize denial", icon: Skull, color: "text-zinc-400" },
-    { id: "metal-tank", name: "Metal Tank", desc: "Damage reduction and inevitable pressure", icon: Shield, color: "text-slate-400" },
-];
 
 export const mtgArchetypes: Archetype[] = [
     { id: "aggro", name: "Aggro", desc: "Low-curve creatures, burn spells, fast wins", icon: Sword, color: "text-red-500" },
@@ -62,13 +51,6 @@ export type DeckCard = {
     oracle_text?: string;
     power?: string;
     toughness?: string;
-    // Pokémon specific
-    energy_type?: string;
-    hp?: string;
-    stage?: string;
-    retreat_cost?: string;
-    weakness?: string;
-    resistance?: string;
     // Yu-Gi-Oh! specific
     atk?: number;
     def?: number;
@@ -106,12 +88,6 @@ export type AISuggestion = {
 export function getTypeGroup(cardType: string, game?: string): string {
     const t = cardType?.toLowerCase() || "";
 
-    if (game === "pokemon") {
-        if (t.includes("pokemon") || t.includes("pokémon")) return "Pokémon";
-        if (t.includes("trainer") || t.includes("item") || t.includes("supporter") || t.includes("stadium")) return "Trainers";
-        if (t.includes("energy")) return "Energy";
-        return "Other";
-    }
 
     if (game === "mtg") {
         if (t.includes("creature")) return "Creatures";
@@ -135,8 +111,6 @@ export function getTypeGroup(cardType: string, game?: string): string {
 }
 
 export const groupOrder = [
-    // Pokémon
-    "Pokémon", "Trainers", "Energy",
     // MTG
     "Creatures", "Planeswalkers", "Spells", "Artifacts", "Enchantments", "Lands",
     // Yu-Gi-Oh!

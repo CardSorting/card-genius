@@ -6,7 +6,7 @@ import { useGameContext } from "@/hooks/useGameContext";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { DeckCard, DeckResult, AISuggestion, pokemonArchetypes, mtgArchetypes, ygoArchetypes } from "./types";
+import { DeckCard, DeckResult, AISuggestion, mtgArchetypes, ygoArchetypes } from "./types";
 
 export function useDeckBuilderLogic() {
     const { data: collection } = useCollection();
@@ -27,7 +27,6 @@ export function useDeckBuilderLogic() {
     const [competitiveMode, setCompetitiveMode] = useState<"creative" | "max">("creative");
     const [isRefineDialogOpen, setIsRefineDialogOpen] = useState(false);
     // Game-specific advanced states
-    const [pokemonEnergyRatio, setPokemonEnergyRatio] = useState(20);
     const [ygoExtraDeckFocus, setYgoExtraDeckFocus] = useState(false);
 
     const { data: recentDecks } = useQuery({
@@ -45,7 +44,7 @@ export function useDeckBuilderLogic() {
         enabled: !!user,
     });
 
-    const archetypes = game === "pokemon" ? pokemonArchetypes : game === "mtg" ? mtgArchetypes : ygoArchetypes;
+    const archetypes = game === "mtg" ? mtgArchetypes : ygoArchetypes;
     const targetSize = game === "mtg" && mtgFormat === "commander" ? 100 : game === "yugioh" ? 40 : 60;
 
     const collectionPayload = useMemo(() => {
@@ -58,10 +57,6 @@ export function useDeckBuilderLogic() {
             ...(game === "mtg" ? {
                 mana_cost: c.mana_cost, color_identity: c.color_identity, cmc: c.cmc, oracle_text: c.oracle_text,
                 power: c.power, toughness: c.toughness
-            } : {}),
-            ...(game === "pokemon" ? {
-                energy_type: c.energy_type, hp: c.hp, stage: c.stage, weakness: c.weakness,
-                resistance: c.resistance, retreat_cost: c.retreat_cost
             } : {}),
             ...(game === "yugioh" ? {
                 atk: c.atk, def: c.def, level: c.level, attribute: c.attribute, card_race: c.card_race
@@ -91,7 +86,6 @@ export function useDeckBuilderLogic() {
                     format: game === "mtg" ? mtgFormat : undefined,
                     collection: collectionPayload,
                     competitiveMode,
-                    pokemonEnergyRatio: game === "pokemon" ? pokemonEnergyRatio : undefined,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
                 },
             });
@@ -117,7 +111,6 @@ export function useDeckBuilderLogic() {
                     format: game === "mtg" ? mtgFormat : undefined,
                     collection: collectionPayload,
                     competitiveMode,
-                    pokemonEnergyRatio: game === "pokemon" ? pokemonEnergyRatio : undefined,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
                 },
             });
@@ -134,7 +127,6 @@ export function useDeckBuilderLogic() {
                     format: game === "mtg" ? mtgFormat : undefined,
                     collection: collectionPayload,
                     competitiveMode,
-                    pokemonEnergyRatio: game === "pokemon" ? pokemonEnergyRatio : undefined,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
                 },
             });
@@ -167,7 +159,6 @@ export function useDeckBuilderLogic() {
                     format: game === "mtg" ? mtgFormat : undefined,
                     collection: collectionPayload,
                     competitiveMode,
-                    pokemonEnergyRatio: game === "pokemon" ? pokemonEnergyRatio : undefined,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
                 },
             });
@@ -191,7 +182,6 @@ export function useDeckBuilderLogic() {
                     game,
                     format: game === "mtg" ? mtgFormat : undefined,
                     competitiveMode,
-                    pokemonEnergyRatio: game === "pokemon" ? pokemonEnergyRatio : undefined,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
                 },
             });
@@ -251,9 +241,6 @@ export function useDeckBuilderLogic() {
         setBuildTab,
         setCompetitiveMode,
         setIsRefineDialogOpen,
-        pokemonEnergyRatio,
-        ygoExtraDeckFocus,
-        setPokemonEnergyRatio,
         setYgoExtraDeckFocus,
         analyzeCollection,
         handleAutoBuild,

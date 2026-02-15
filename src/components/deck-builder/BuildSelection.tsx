@@ -9,7 +9,7 @@ import {
     Rocket
 } from "lucide-react";
 import { Archetype, mtgFormats } from "./types";
-import { MtgOptions, PokemonOptions, YgoOptions } from "./GameOptions";
+import { MtgOptions, YgoOptions } from "./GameOptions";
 
 interface BuildSelectionProps {
     game: string;
@@ -27,8 +27,6 @@ interface BuildSelectionProps {
     buildDeck: (archetypeId?: string, prompt?: string) => void;
     customPrompt: string;
     setCustomPrompt: (prompt: string) => void;
-    pokemonEnergyRatio: number;
-    setPokemonEnergyRatio: (val: number) => void;
     ygoExtraDeckFocus: boolean;
     setYgoExtraDeckFocus: (val: boolean) => void;
 }
@@ -49,8 +47,6 @@ export function BuildSelection({
     buildDeck,
     customPrompt,
     setCustomPrompt,
-    pokemonEnergyRatio,
-    setPokemonEnergyRatio,
     ygoExtraDeckFocus,
     setYgoExtraDeckFocus,
 }: BuildSelectionProps) {
@@ -61,7 +57,6 @@ export function BuildSelection({
                 <p className="text-sm text-muted-foreground leading-relaxed">
                     Build a legal {targetSize}-card deck from your collection.
                     {game === "yugioh" && " (40–60 Main Deck + 15 Extra Deck)"}
-                    {game === "pokemon" && " (Standard / Expanded formats supported)"}
                     {game === "mtg" && " (Commander, Standard, or Modern)"}
                 </p>
             </div>
@@ -134,9 +129,6 @@ export function BuildSelection({
                 {game === "mtg" && (
                     <MtgOptions mtgFormat={mtgFormat} setMtgFormat={setMtgFormat} />
                 )}
-                {game === "pokemon" && (
-                    <PokemonOptions energyRatio={pokemonEnergyRatio} setEnergyRatio={setPokemonEnergyRatio} />
-                )}
                 {game === "yugioh" && (
                     <YgoOptions focusExtraDeck={ygoExtraDeckFocus} setFocusExtraDeck={setYgoExtraDeckFocus} />
                 )}
@@ -205,8 +197,7 @@ export function BuildSelection({
                             <Input
                                 placeholder={
                                     game === "yugioh" ? 'e.g. "Dragon toolbox with rank 7 Xyz focus"' :
-                                        game === "mtg" ? 'e.g. "Izzet spellslinger with Young Pyromancer"' :
-                                            'e.g. "Charizard VMAX turbo with Welder engine"'
+                                        'e.g. "Creature-heavy green ramp"'
                                 }
                                 value={customPrompt}
                                 onChange={(e) => setCustomPrompt(e.target.value)}

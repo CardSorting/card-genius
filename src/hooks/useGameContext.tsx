@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, ReactNode } from "react";
 
-export type Game = "pokemon" | "mtg" | "yugioh";
+export type Game = "mtg" | "yugioh";
 
 type GameContextType = {
   game: Game;
@@ -12,7 +12,7 @@ const GameContext = createContext<GameContextType | undefined>(undefined);
 
 export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [game, setGame] = useState<Game>(() => {
-    return (localStorage.getItem("selected-game") as Game) || "pokemon";
+    return (localStorage.getItem("selected-game") as Game) || "mtg";
   });
 
   const handleSetGame = (g: Game) => {
@@ -20,7 +20,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     localStorage.setItem("selected-game", g);
   };
 
-  const gameLabel = game === "pokemon" ? "Pokémon TCG" : game === "mtg" ? "Magic: The Gathering" : "Yu-Gi-Oh!";
+  const gameLabel = game === "mtg" ? "Magic: The Gathering" : "Yu-Gi-Oh!";
 
   return (
     <GameContext.Provider value={{ game, setGame: handleSetGame, gameLabel }}>

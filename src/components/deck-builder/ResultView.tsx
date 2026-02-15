@@ -58,16 +58,6 @@ export function ResultView({
             });
             return { type: "curve", data: curve };
         }
-        if (game === "pokemon") {
-            const counts: Record<string, number> = { pokemon: 0, trainer: 0, energy: 0 };
-            result.cards.forEach(c => {
-                const group = getTypeGroup(c.card_type, "pokemon").toLowerCase();
-                if (group.includes("pokémon")) counts.pokemon += c.quantity;
-                else if (group.includes("trainers")) counts.trainer += c.quantity;
-                else if (group.includes("energy")) counts.energy += c.quantity;
-            });
-            return { type: "pokemon_ratio", data: counts };
-        }
         if (game === "yugioh") {
             const power: Record<string, number> = { "0-1000": 0, "1001-2000": 0, "2001-3000": 0, "3000+": 0 };
             result.cards.forEach(c => {
@@ -101,12 +91,6 @@ export function ResultView({
                     if (a.level !== b.level) return (b.level || 0) - (a.level || 0);
                     if (a.atk !== b.atk) return (b.atk || 0) - (a.atk || 0);
                 }
-                if (game === "pokemon") {
-                    // Sort by HP (desc), then Name
-                    const hpA = parseInt(a.hp?.replace(/\D/g, '') || "0");
-                    const hpB = parseInt(b.hp?.replace(/\D/g, '') || "0");
-                    if (hpA !== hpB) return hpB - hpA;
-                }
                 return a.card_name.localeCompare(b.card_name);
             });
         }
@@ -121,8 +105,6 @@ export function ResultView({
                 c.color_identity?.forEach(color => {
                     counts[color] = (counts[color] || 0) + c.quantity;
                 });
-            } else if (game === "pokemon") {
-                if (c.energy_type) counts[c.energy_type] = (counts[c.energy_type] || 0) + c.quantity;
             } else if (game === "yugioh") {
                 if (c.attribute) counts[c.attribute] = (counts[c.attribute] || 0) + c.quantity;
             }
@@ -137,17 +119,6 @@ export function ResultView({
             if (id === "r") return "border-red-500/50 from-red-500/10";
             if (id === "g") return "border-green-500/50 from-green-500/10";
         }
-        if (game === "pokemon") {
-            if (id.includes("fire")) return "border-red-500/50 from-red-500/10";
-            if (id.includes("water")) return "border-blue-500/50 from-blue-500/10";
-            if (id.includes("grass")) return "border-green-500/50 from-green-500/10";
-            if (id.includes("lightning")) return "border-yellow-400/50 from-yellow-400/10";
-            if (id.includes("psychic")) return "border-purple-500/50 from-purple-500/10";
-            if (id.includes("fighting")) return "border-orange-600/50 from-orange-600/10";
-            if (id.includes("dark")) return "border-zinc-800/50 from-zinc-900/10";
-            if (id.includes("metal")) return "border-slate-400/50 from-slate-400/10";
-            if (id.includes("fairy")) return "border-pink-400/50 from-pink-400/10";
-        }
         if (game === "yugioh") {
             if (id === "dark") return "border-purple-900/50 from-purple-900/10";
             if (id === "light") return "border-yellow-200/50 from-yellow-100/10";
@@ -158,7 +129,7 @@ export function ResultView({
         }
 
         return "border-primary/20 from-primary/5";
-    }, [result, game]);
+    }, [result.cards, game]);
 
     return (
         <div className="mx-auto max-w-3xl space-y-4">
@@ -190,7 +161,7 @@ export function ResultView({
                         <Card className="bg-card/50 border-primary/10 overflow-hidden">
                             <CardHeader className="py-3 px-4 flex flex-row items-center justify-between space-y-0">
                                 <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground italic">
-                                    {game === "mtg" ? "Mana Curve" : game === "pokemon" ? "Energy Intake" : "Combat Distribution"}
+                                    {game === "mtg" ? "Mana Curve" : "Combat Distribution"}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="px-4 pb-4">
@@ -208,24 +179,6 @@ export function ResultView({
                                             <span className="text-[9px] font-bold text-muted-foreground">{cmc === "7" ? "7+" : cmc}</span>
                                         </div>
                                     ))}
-                                    {stats?.type === "pokemon_ratio" && (
-                                        <div className="w-full flex flex-col gap-2 justify-center h-full">
-                                            {Object.entries(stats.data).map(([type, count]) => (
-                                                <div key={type} className="space-y-1">
-                                                    <div className="flex justify-between text-[9px] font-bold uppercase tracking-tight">
-                                                        <span>{type}</span>
-                                                        <span>{count as number}</span>
-                                                    </div>
-                                                    <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                                                        <div
-                                                            className={`h-full ${type === "pokemon" ? "bg-yellow-500" : type === "trainer" ? "bg-blue-500" : "bg-green-500"}`}
-                                                            style={{ width: `${(count as number / totalCards) * 100}%` }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
                                     {stats?.type === "power" && Object.entries(stats.data).map(([range, count]) => (
                                         <div key={range} className="flex-1 flex flex-col items-center gap-1">
                                             <div
@@ -442,14 +395,6 @@ export function ResultView({
                                                                 </span>
                                                             )}
                                                         </span>
-                                                    )}
-                                                    {game === "pokemon" && (
-                                                        <>
-                                                            {c.hp && <span className="text-red-500/70 font-bold ml-1">{c.hp} HP</span>}
-                                                            {c.energy_type && <span className="text-blue-500/70 font-bold ml-1">• {c.energy_type}</span>}
-                                                            {c.stage && <span className="text-muted-foreground/60 ml-1">• {c.stage}</span>}
-                                                            {c.weakness && <span className="text-destructive/50 ml-1 text-[8px]">W: {c.weakness}</span>}
-                                                        </>
                                                     )}
                                                 </p>
                                             </div>
