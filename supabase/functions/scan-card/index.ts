@@ -51,17 +51,11 @@ If you can identify multiple possible cards, return an array of objects.`,
 - Passcode (8-digit number, usually in the bottom-left corner)
 - Set Code (e.g., LOB-001, SDY-006, located below the image on the right)
 
-VISUAL CUES: 
-- Purple frame = Fusion Monster
-- White frame = Synchro Monster
-- Black frame = Xyz Monster
-- Blue frame = Link Monster
-- Dark Blue frame = Ritual Monster
-- Split-tone (Monster/Green) = Pendulum Monster
-- Green frame = Spell Card
-- Pink frame = Trap Card
-
-CRITICAL: Prioritize reading the bracketed text above the description (e.g., [Dragon / Fusion / Effect]) to identify specific subtypes accurately.
+VISUAL CUES & OCR TIPS: 
+- Purple=Fusion, White=Synchro, Black=Xyz, Blue=Link, Dark Blue=Ritual
+- Split-tone (Monster/Green)=Pendulum
+- OCR CONFUSIONS: Look closely at small text. "0" can look like "8", "D" like "O", "1" like "I".
+- Bracketed text [Type / Subtype] is the MOST reliable source of truth.
 
 Respond with ONLY valid JSON: {"name": "...", "type": "...", "attribute": "...", "level": N, "atk": N, "def": N, "race": "...", "passcode": "...", "set_code": "...", "confidence": 0.0-1.0}
 If you can identify multiple possible cards, return an array of objects.`,
@@ -144,7 +138,7 @@ If you can identify multiple possible cards, return an array of objects.`,
             }
           }
 
-          // Strategy 2: Name Search + Stats Disambiguation
+          // Strategy 2: Name Search + Multi-Factor Disambiguation
           if (!ygoData || !ygoData.data?.[0]) {
             const searchName = encodeURIComponent(id.name);
             const nameRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${searchName}`);
@@ -155,20 +149,25 @@ If you can identify multiple possible cards, return an array of objects.`,
               if (fullData.length === 1) {
                 ygoData = { data: [fullData[0]] };
               } else if (fullData.length > 1) {
-                // Find best stat match
-                const bestMatch = fullData.sort((a: any, b: any) => {
-                  let scoreA = 0;
-                  let scoreB = 0;
-                  if (a.atk === id.atk) scoreA += 2;
-                  if (b.atk === id.atk) scoreB += 2;
-                  if (a.def === id.def) scoreA += 2;
-                  if (b.def === id.def) scoreB += 2;
-                  if (a.level === id.level) scoreA += 1;
-                  if (b.level === id.level) scoreB += 1;
-                  if (a.type === id.type) scoreA += 1;
-                  if (b.type === id.type) scoreB += 1;
-                  return scoreB - scoreA;
-                })[0];
+                // Multi-factor scoring logic
+                const scoredResults = fullData.map((a: any) => {
+                  let score = 0;
+                  // Stats (High Weight)
+                  if (a.atk === id.atk) score += 10;
+                  if (a.def === id.def) score += 10;
+                  // Set Code (Tie-breaker Weight)
+                  if (id.set_code && a.card_sets?.some((s: any) => s.set_code?.toLowerCase().includes(id.set_code.toLowerCase()))) score += 15;
+                  // Attribute & Race (Medium Weight)
+                  if (a.attribute === id.attribute) score += 5;
+                  if (a.race === id.race) score += 5;
+                  // Level/Scale (Low Weight)
+                  if (a.level === id.level) score += 3;
+                  if (a.scale === id.level) score += 3; // AI might extract scale as level
+
+                  return { card: a, score };
+                });
+
+                const bestMatch = scoredResults.sort((a: any, b: any) => b.score - a.score)[0].card;
                 ygoData = { data: [bestMatch] };
               }
             }
