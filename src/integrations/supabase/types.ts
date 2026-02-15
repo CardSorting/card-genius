@@ -16,7 +16,12 @@ export type Database = {
     Tables: {
       collections: {
         Row: {
+          abilities: Json | null
+          ancient_trait: Json | null
+          archetype: string | null
+          artist: string | null
           atk: number | null
+          attacks: Json | null
           attribute: string | null
           card_id: string
           card_image_url: string | null
@@ -29,19 +34,46 @@ export type Database = {
           color_identity: string[] | null
           created_at: string
           def: number | null
+          defense_stats: string | null
+          description: string | null
           energy_type: string | null
+          evolves_from: string | null
+          flavor_text: string | null
+          frame_type: string | null
           game: string
+          hp: string | null
           id: string
+          legalities: Json | null
           level: number | null
+          link_markers: string[] | null
+          link_value: number | null
+          loyalty: string | null
           mana_cost: string | null
           oracle_text: string | null
+          pendulum_scale: number | null
+          pendulum_text: string | null
+          power: string | null
           quantity: number
           rarity: string | null
+          raw_type: string | null
+          regulation_mark: string | null
+          resistances: Json | null
+          retreat_cost: number | null
+          rules: string[] | null
+          subtypes: string[] | null
+          toughness: string | null
           updated_at: string
           user_id: string
+          watermark: string | null
+          weaknesses: Json | null
         }
         Insert: {
+          abilities?: Json | null
+          ancient_trait?: Json | null
+          archetype?: string | null
+          artist?: string | null
           atk?: number | null
+          attacks?: Json | null
           attribute?: string | null
           card_id: string
           card_image_url?: string | null
@@ -54,19 +86,46 @@ export type Database = {
           color_identity?: string[] | null
           created_at?: string
           def?: number | null
+          defense_stats?: string | null
+          description?: string | null
           energy_type?: string | null
+          evolves_from?: string | null
+          flavor_text?: string | null
+          frame_type?: string | null
           game?: string
+          hp?: string | null
           id?: string
+          legalities?: Json | null
           level?: number | null
+          link_markers?: string[] | null
+          link_value?: number | null
+          loyalty?: string | null
           mana_cost?: string | null
           oracle_text?: string | null
+          pendulum_scale?: number | null
+          pendulum_text?: string | null
+          power?: string | null
           quantity?: number
           rarity?: string | null
+          raw_type?: string | null
+          regulation_mark?: string | null
+          resistances?: Json | null
+          retreat_cost?: number | null
+          rules?: string[] | null
+          subtypes?: string[] | null
+          toughness?: string | null
           updated_at?: string
           user_id: string
+          watermark?: string | null
+          weaknesses?: Json | null
         }
         Update: {
+          abilities?: Json | null
+          ancient_trait?: Json | null
+          archetype?: string | null
+          artist?: string | null
           atk?: number | null
+          attacks?: Json | null
           attribute?: string | null
           card_id?: string
           card_image_url?: string | null
@@ -79,16 +138,38 @@ export type Database = {
           color_identity?: string[] | null
           created_at?: string
           def?: number | null
+          defense_stats?: string | null
+          description?: string | null
           energy_type?: string | null
+          evolves_from?: string | null
+          flavor_text?: string | null
+          frame_type?: string | null
           game?: string
+          hp?: string | null
           id?: string
+          legalities?: Json | null
           level?: number | null
+          link_markers?: string[] | null
+          link_value?: number | null
+          loyalty?: string | null
           mana_cost?: string | null
           oracle_text?: string | null
+          pendulum_scale?: number | null
+          pendulum_text?: string | null
+          power?: string | null
           quantity?: number
           rarity?: string | null
+          raw_type?: string | null
+          regulation_mark?: string | null
+          resistances?: Json | null
+          retreat_cost?: number | null
+          rules?: string[] | null
+          subtypes?: string[] | null
+          toughness?: string | null
           updated_at?: string
           user_id?: string
+          watermark?: string | null
+          weaknesses?: Json | null
         }
         Relationships: []
       }
