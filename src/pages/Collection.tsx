@@ -268,7 +268,7 @@ const Collection = () => {
       {showCardSearch && game === "yugioh" && <YgoCardSearch onClose={() => setShowCardSearch(false)} />}
 
       {/* Filters & Actions (Sticky on mobile) */}
-      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-2 bg-background/80 px-4 py-2 backdrop-blur-md sm:relative sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none border-b sm:border-none">
+      <div className="sticky top-0 z-20 -mx-3.5 flex flex-col gap-2 bg-background/95 px-3.5 py-3 backdrop-blur-xl sm:relative sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none border-b sm:border-none shadow-sm sm:shadow-none transition-all">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -571,7 +571,7 @@ const CardTile = ({
         onTouchStart={startLongPress}
         onTouchEnd={clearLongPress}
         className={cn(
-          "group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-all duration-300 hover:shadow-xl active:scale-[0.98] cursor-pointer touch-action-none",
+          "group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-all duration-300 hover:shadow-xl active:scale-[0.98] cursor-pointer",
           isSelected ? "ring-2 ring-primary border-primary shadow-primary/20" : "hover:shadow-primary/10",
           isRare && "holographic-shine"
         )}
