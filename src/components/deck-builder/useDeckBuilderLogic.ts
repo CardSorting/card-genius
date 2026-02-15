@@ -1,0 +1,226 @@
+import { useState, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { useCollection } from "@/hooks/useCollection";
+import { useGameContext } from "@/hooks/useGameContext";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { DeckCard, DeckResult, AISuggestion, pokemonArchetypes, mtgArchetypes, ygoArchetypes } from "./types";
+
+export function useDeckBuilderLogic() {
+    const { data: collection } = useCollection();
+    const { game } = useGameContext();
+    const { user } = useAuth();
+    const { toast } = useToast();
+    const navigate = useNavigate();
+
+    const [building, setBuilding] = useState(false);
+    const [analyzing, setAnalyzing] = useState(false);
+    const [autoBuilding, setAutoBuilding] = useState(false);
+    const [result, setResult] = useState<DeckResult | null>(null);
+    const [suggestions, setSuggestions] = useState<AISuggestion[] | null>(null);
+    const [selectedArchetype, setSelectedArchetype] = useState<string | null>(null);
+    const [mtgFormat, setMtgFormat] = useState("standard");
+    const [customPrompt, setCustomPrompt] = useState("");
+    const [buildTab, setBuildTab] = useState<string>("archetypes");
+    const [competitiveMode, setCompetitiveMode] = useState<"creative" | "max">("creative");
+    const [isRefineDialogOpen, setIsRefineDialogOpen] = useState(false);
+
+    const { data: recentDecks } = useQuery({
+        queryKey: ["recent-decks", user?.id, game],
+        queryFn: async () => {
+            const { data, error } = await supabase
+                .from("decks")
+                .select("*")
+                .eq("game", game)
+                .order("created_at", { ascending: false })
+                .limit(5);
+            if (error) throw error;
+            return data;
+        },
+        enabled: !!user,
+    });
+
+    const archetypes = game === "pokemon" ? pokemonArchetypes : game === "mtg" ? mtgArchetypes : ygoArchetypes;
+    const targetSize = game === "mtg" && mtgFormat === "commander" ? 100 : game === "yugioh" ? 40 : 60;
+
+    const collectionPayload = useMemo(() => {
+        if (!collection) return [];
+        return collection.map((c) => ({
+            card_id: c.card_id, card_name: c.card_name, card_image_url: c.card_image_url,
+            card_type: c.card_type, energy_type: c.energy_type, quantity: c.quantity,
+            ...(game === "mtg" ? { mana_cost: c.mana_cost, color_identity: c.color_identity, cmc: c.cmc, rarity: c.rarity, oracle_text: c.oracle_text } : {}),
+            ...(game === "yugioh" ? { atk: c.atk, def: c.def, level: c.level, attribute: c.attribute, card_race: c.card_race } : {}),
+        }));
+    }, [collection, game]);
+
+    const resetAll = useCallback(() => {
+        setResult(null);
+        setSelectedArchetype(null);
+        setSuggestions(null);
+        setCustomPrompt("");
+    }, []);
+
+    const analyzeCollection = async () => {
+        if (!collection || collection.length === 0) {
+            toast({ title: "Empty collection", description: "Add some cards first!", variant: "destructive" });
+            return;
+        }
+        setAnalyzing(true);
+        setSuggestions(null);
+        try {
+            const { data, error } = await supabase.functions.invoke("build-deck", {
+                body: { mode: "analyze", game, format: game === "mtg" ? mtgFormat : undefined, collection: collectionPayload, competitiveMode },
+            });
+            if (error) throw error;
+            setSuggestions(data.suggestions || []);
+        } catch (error: any) {
+            toast({ title: "Analysis failed", description: error.message, variant: "destructive" });
+        } finally { setAnalyzing(false); }
+    };
+
+    const handleAutoBuild = async () => {
+        if (!collection || collection.length === 0) {
+            toast({ title: "Empty collection", description: "Add some cards first!", variant: "destructive" });
+            return;
+        }
+        setAutoBuilding(true);
+        resetAll();
+        try {
+            const { data: analysisData, error: analysisError } = await supabase.functions.invoke("build-deck", {
+                body: { mode: "analyze", game, format: game === "mtg" ? mtgFormat : undefined, collection: collectionPayload, competitiveMode },
+            });
+            if (analysisError) throw analysisError;
+
+            const topSuggestion = analysisData.suggestions?.[0];
+            if (!topSuggestion) throw new Error("No strategies found for your collection.");
+
+            const { data: buildData, error: buildError } = await supabase.functions.invoke("build-deck", {
+                body: {
+                    mode: "build",
+                    archetype: topSuggestion.id,
+                    game,
+                    format: game === "mtg" ? mtgFormat : undefined,
+                    collection: collectionPayload,
+                    competitiveMode,
+                },
+            });
+            if (buildError) throw buildError;
+
+            setResult(buildData);
+            toast({ title: "Auto-Pilot Complete!", description: `Built a ${topSuggestion.name} deck for you.` });
+        } catch (error: any) {
+            toast({ title: "Auto-Pilot failed", description: error.message, variant: "destructive" });
+        } finally {
+            setAutoBuilding(false);
+        }
+    };
+
+    const buildDeck = async (archetypeId?: string, prompt?: string) => {
+        if (!collection || collection.length === 0) {
+            toast({ title: "Empty collection", description: "Add some cards first!", variant: "destructive" });
+            return;
+        }
+        setSelectedArchetype(archetypeId || "custom");
+        setBuilding(true);
+        setResult(null);
+        try {
+            const { data, error } = await supabase.functions.invoke("build-deck", {
+                body: {
+                    mode: "build",
+                    archetype: archetypeId || undefined,
+                    customPrompt: prompt || undefined,
+                    game,
+                    format: game === "mtg" ? mtgFormat : undefined,
+                    collection: collectionPayload,
+                    competitiveMode,
+                },
+            });
+            if (error) throw error;
+            setResult(data);
+        } catch (error: any) {
+            toast({ title: "Build failed", description: error.message, variant: "destructive" });
+        } finally { setBuilding(false); }
+    };
+
+    const refineDeck = async (feedback: string) => {
+        if (!result || !collection || collection.length === 0) return;
+        setBuilding(true);
+        try {
+            const { data, error } = await supabase.functions.invoke("build-deck", {
+                body: {
+                    mode: "refine",
+                    userFeedback: feedback,
+                    currentDeck: result,
+                    collection: collectionPayload,
+                    game,
+                    format: game === "mtg" ? mtgFormat : undefined,
+                    competitiveMode,
+                },
+            });
+            if (error) throw error;
+            setResult(data);
+            toast({ title: "Deck refined!", description: "Strategic adjustments applied based on your feedback." });
+        } catch (error: any) {
+            toast({ title: "Refinement failed", description: error.message, variant: "destructive" });
+        } finally { setBuilding(false); }
+    };
+
+    const saveDeck = async () => {
+        if (!result || !user) return;
+        try {
+            const { data: deck, error: deckError } = await supabase
+                .from("decks")
+                .insert({ user_id: user.id, name: result.name, archetype: result.archetype, strategy_notes: result.strategy_notes, game, format: game === "mtg" ? mtgFormat : null })
+                .select().single();
+            if (deckError) throw deckError;
+            const deckCards = result.cards.map((c) => ({
+                deck_id: deck.id, card_id: c.card_id, card_name: c.card_name,
+                card_image_url: c.card_image_url, card_type: c.card_type, quantity: c.quantity, game,
+            }));
+            const { error: cardsError } = await supabase.from("deck_cards").insert(deckCards);
+            if (cardsError) throw cardsError;
+            toast({ title: "Deck saved!" });
+            navigate("/dashboard/decks");
+        } catch (error: any) { toast({ title: "Save failed", description: error.message, variant: "destructive" }); }
+    };
+
+    const exportDeck = useCallback(() => {
+        if (!result) return;
+        const list = result.cards.map(c => `${c.quantity} ${c.card_name}`).join("\n");
+        navigator.clipboard.writeText(list);
+        toast({ title: "Copied to clipboard!", description: "Deck list is ready to paste." });
+    }, [result, toast]);
+
+    return {
+        game,
+        collection,
+        recentDecks,
+        building,
+        analyzing,
+        autoBuilding,
+        result,
+        suggestions,
+        selectedArchetype,
+        mtgFormat,
+        customPrompt,
+        buildTab,
+        competitiveMode,
+        isRefineDialogOpen,
+        archetypes,
+        targetSize,
+        setMtgFormat,
+        setCustomPrompt,
+        setBuildTab,
+        setCompetitiveMode,
+        setIsRefineDialogOpen,
+        analyzeCollection,
+        handleAutoBuild,
+        buildDeck,
+        refineDeck,
+        saveDeck,
+        resetAll,
+        exportDeck,
+    };
+}
