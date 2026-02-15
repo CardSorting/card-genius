@@ -234,6 +234,7 @@ export function useDeckBuilderLogic() {
         isRefineDialogOpen,
         archetypes,
         targetSize,
+        ygoExtraDeckFocus,
         setCustomPrompt,
         setBuildTab,
         setCompetitiveMode,

@@ -19,20 +19,16 @@ const DeckBuilder = () => {
     autoBuilding,
     result,
     suggestions,
-    mtgFormat,
     customPrompt,
     buildTab,
     competitiveMode,
     isRefineDialogOpen,
     archetypes,
     targetSize,
-    setMtgFormat,
     setCustomPrompt,
     setBuildTab,
     setCompetitiveMode,
     setIsRefineDialogOpen,
-    pokemonEnergyRatio,
-    setPokemonEnergyRatio,
     ygoExtraDeckFocus,
     setYgoExtraDeckFocus,
     analyzeCollection,
@@ -84,7 +80,7 @@ const DeckBuilder = () => {
         exportDeck={exportDeck}
         saveDeck={saveDeck}
         refineDeck={refineDeck}
-        isCommander={game === "mtg" && mtgFormat === "commander"}
+        isCommander={false}
       />
     );
   }
@@ -109,8 +105,6 @@ const DeckBuilder = () => {
         targetSize={targetSize}
         competitiveMode={competitiveMode}
         setCompetitiveMode={setCompetitiveMode}
-        mtgFormat={mtgFormat}
-        setMtgFormat={setMtgFormat}
         buildTab={buildTab}
         setBuildTab={setBuildTab}
         analyzeCollection={analyzeCollection}
@@ -120,8 +114,6 @@ const DeckBuilder = () => {
         buildDeck={buildDeck}
         customPrompt={customPrompt}
         setCustomPrompt={setCustomPrompt}
-        pokemonEnergyRatio={pokemonEnergyRatio}
-        setPokemonEnergyRatio={setPokemonEnergyRatio}
         ygoExtraDeckFocus={ygoExtraDeckFocus}
         setYgoExtraDeckFocus={setYgoExtraDeckFocus}
       />

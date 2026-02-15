@@ -92,50 +92,18 @@ export const useCollection = () => {
       card_type?: string;
       energy_type?: string;
       quantity?: number;
-      // MTG fields
       mana_cost?: string;
       color_identity?: string[];
       cmc?: number;
       rarity?: string;
       oracle_text?: string;
-      power?: string;
-      toughness?: string;
-      flavor_text?: string;
-      keywords?: string[];
-      produced_mana?: string[];
-      full_type_line?: string;
-      loyalty?: string;
-      defense_stats?: string;
-      watermark?: string;
-      // YGO fields
       atk?: number;
       def?: number;
       level?: number;
       attribute?: string;
       card_race?: string;
-      archetype?: string;
-      description?: string;
-      pendulum_scale?: number;
-      pendulum_text?: string;
-      link_value?: number;
-      link_markers?: string[];
-      raw_type?: string;
-      frame_type?: string;
-      // Pokemon fields
-      hp?: string;
-      abilities?: any[];
-      attacks?: any[];
-      weaknesses?: any[];
-      retreat_cost?: number;
-      evolves_from?: string;
-      subtypes?: string[];
-      resistances?: any[];
-      rules?: string[];
-      regulation_mark?: string;
-      ancient_trait?: any;
-      // Global
-      legalities?: any;
-      artist?: string;
+      // Allow extra fields to be passed but we'll strip them
+      [key: string]: any;
     }) => {
       const { data: existing } = await supabase
         .from("collections")
@@ -143,6 +111,27 @@ export const useCollection = () => {
         .eq("card_id", card.card_id)
         .eq("game", game)
         .maybeSingle();
+
+      // Only include columns that exist in the collections table
+      const dbPayload = {
+        card_id: card.card_id,
+        card_name: card.card_name,
+        card_image_url: card.card_image_url || null,
+        card_set: card.card_set || null,
+        card_number: card.card_number || null,
+        card_type: card.card_type || null,
+        energy_type: card.energy_type || null,
+        mana_cost: card.mana_cost || null,
+        color_identity: card.color_identity || null,
+        cmc: card.cmc ?? null,
+        rarity: card.rarity || null,
+        oracle_text: card.oracle_text || null,
+        atk: card.atk ?? null,
+        def: card.def ?? null,
+        level: card.level ?? null,
+        attribute: card.attribute || null,
+        card_race: card.card_race || null,
+      };
 
       if (existing) {
         const { error } = await supabase
@@ -153,7 +142,7 @@ export const useCollection = () => {
       } else {
         const { error } = await supabase
           .from("collections")
-          .insert({ ...card, user_id: user!.id, quantity: card.quantity || 1, game });
+          .insert({ ...dbPayload, user_id: user!.id, quantity: card.quantity || 1, game });
         if (error) throw error;
       }
     },
