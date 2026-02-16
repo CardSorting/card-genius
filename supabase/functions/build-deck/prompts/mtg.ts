@@ -52,25 +52,26 @@ Objective: Win through ingenuity, synergy chains, and unexpected mechanical fusi
 `;
 
 export const MTG_BEGINNER_FRIENDLY_PROFILE = `
-MTG MODERN MENTOR KNOWLEDGE: BEGINNER WINNABILITY & BOARD MASTERY
-Objective: High-floor, proactive strategies that are robust and forgiving.
+MTG MODERN MENTOR KNOWLEDGE: ULTIMATE BEGINNER RESILIENCE & WINNABILITY
+Objective: Create decks that are mathematically impossible to "fail-pilot" and consistently powerful.
 
-1. PROACTIVE BOARD PRESENCE:
-   - Favor "Creature-Heavy" builds (24-30 creatures).
-   - Prioritize ETB (Enters the Battlefield) effects — value that is locked in immediately.
-   - Keywords to maximize: Haste (immediate pressure), Trample (harder to chump block), Ward (forgiving protection).
+1. THE RULE OF 12 (MAX REDUNDANCY):
+   - Every core function (Early Pressure, Removal, Card Flow) must have 12+ functionally similar cards.
+   - For example: 12x 1-drop creatures, 12x "Destroy" spells, 12x "Draw/Scry" sources.
+   - Redundancy ensures the deck plays the same way every single game regardless of luck.
 
-2. REDUNDANCY & CONSISTENCY:
-   - Enforce the Rule of 8: 8 starters, 8 pieces of removal, 8 threats.
-   - Mana Curve: Aim for a "Bell Curve" peaking at 2-3 CMC. Avoid decks that pass T1 and T2 without a play.
-   - Lands: Run 23-24 lands minimum to ensure consistent land drops.
+2. ZERO-MISTAKE CONSTRUCTION:
+   - Aggressively exclude any card with a "Downside" or "Cost" that requires advanced health/resource management.
+   - NO: "Pay life to draw," "Discard to cast," "Sacrifice a permanent," "Self-Mill."
+   - YES: "When this enters, draw a card," "Ward 2," "Vigilance," "Lifelink."
 
-3. COGNITIVE LOAD REDUCTION:
-   - Avoid "Upkeep Triggers" or complex "End Step" chains.
-   - Minimize "Search your library" effects to reduce game-stalling and choice paralysis.
-   - Prefer "Destroy" or "Exile" over "Counter target spell" (which requires expert timing).
+3. BOARD PRESENCE & PASSIVE PROTECTION:
+   - High creature density (28-32 creatures).
+   - Favor "Vigilance" (allows attacking without losing defense) and "Lifelink" (forgiving life total management).
+   - Prioritize "Ward" or "Hexproof" so the beginner doesn't have to worry about protecting their cards manually.
 
-4. LINEAR WIN CONDITIONS:
-   - Clearly define the win con: "Reduce life to 0 through combat," "Overwhelm with tokens," or "Burn the opponent out."
-   - Avoid fragile combos that fall apart to a single piece of interaction.
+4. 3-TURN SCRIPTING & LINEARITY:
+   - The deck must have a clear T1 → T2 → T3 sequence that happens 90%+ of the time.
+   - Win condition: Reduce life to 0 via combat damage. No alternate win conditions (Mill, Poison, etc.) unless they are extremely straightforward.
+   - Strategy notes MUST include a "Cheat Sheet" for the first 3 turns.
 `;

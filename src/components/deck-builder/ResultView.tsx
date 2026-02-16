@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import {
     ArrowLeft, Wand2, Layers, Sparkles, Star, Brain, CheckCircle2,
-    AlertCircle, RefreshCw, Loader2
+    AlertCircle, RefreshCw, Loader2, Zap, RefreshCcw
 } from "lucide-react";
 import { DeckResult, getTypeGroup, groupOrder, barColors, DeckCard } from "./types";
 import { RefineOptionsDialog } from "@/components/RefineOptionsDialog";
@@ -236,6 +236,26 @@ export function ResultView({
                                             <span className="text-muted-foreground">Winnability</span>
                                             <span className="font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded text-[10px]">
                                                 {result.winnability_rating}/10
+                                            </span>
+                                        </div>
+                                    )}
+                                    {result.momentum_score !== undefined && (
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-muted-foreground flex items-center gap-1">
+                                                Momentum <Zap className="h-3 w-3 text-amber-500" />
+                                            </span>
+                                            <span className="font-bold text-amber-600 px-1.5 py-0.5 rounded text-[10px] bg-amber-500/10">
+                                                {result.momentum_score}/10
+                                            </span>
+                                        </div>
+                                    )}
+                                    {result.swing_window_score !== undefined && (
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-muted-foreground flex items-center gap-1">
+                                                Comeback <RefreshCcw className="h-3 w-3 text-blue-500" />
+                                            </span>
+                                            <span className="font-bold text-blue-600 px-1.5 py-0.5 rounded text-[10px] bg-blue-500/10">
+                                                {result.swing_window_score}/10
                                             </span>
                                         </div>
                                     )}

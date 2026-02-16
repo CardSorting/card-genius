@@ -26,6 +26,7 @@ export interface Deck {
     total_cards: number;
     complexity_rating?: number;
     winnability_rating?: number;
+    momentum_score?: number;
 }
 
 export interface BuildRequest {

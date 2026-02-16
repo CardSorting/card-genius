@@ -94,9 +94,10 @@ serve(async (req: Request) => {
                     key_cards: { type: "array", items: { type: "string" } },
                     playstyle: { type: "string", enum: ["aggressive", "control", "combo", "midrange", "toolbox", "stall", "tempo"] },
                     complexity_rating: { type: "number", description: "1-10 rating of how difficult it is to pilot" },
-                    winnability_rating: { type: "number", description: "1-10 rating of its competitive potential" }
+                    winnability_rating: { type: "number", description: "1-10 rating of its competitive potential" },
+                    momentum_score: { type: "number", description: "1-10 rating of how satisfying/growing the deck feels turn-over-turn" }
                   },
-                  required: ["id", "name", "strategy", "signature_play", "hidden_gem", "confidence", "key_cards", "playstyle", "complexity_rating", "winnability_rating"]
+                  required: ["id", "name", "strategy", "signature_play", "hidden_gem", "confidence", "key_cards", "playstyle", "complexity_rating", "winnability_rating", "momentum_score"]
                 }
               }
             },

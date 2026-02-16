@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, CheckCircle2, AlertCircle, Brain, Trophy } from "lucide-react";
+import { ArrowLeft, CheckCircle2, AlertCircle, Brain, Trophy, Zap, RefreshCcw } from "lucide-react";
 import { AISuggestion } from "./types";
 
 interface SuggestionsViewProps {
@@ -57,7 +57,7 @@ export function SuggestionsView({
                                 {s.strategy}
                             </p>
 
-                            <div className="flex flex-wrap items-center gap-4 py-1 border-y border-muted/50">
+                            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-2 border-y border-muted/50">
                                 {s.complexity_rating !== undefined && (
                                     <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
                                         <Brain className="h-3 w-3" />
@@ -73,6 +73,24 @@ export function SuggestionsView({
                                         <span>Winnability:</span>
                                         <span className="text-primary">
                                             {s.winnability_rating}/10
+                                        </span>
+                                    </div>
+                                )}
+                                {s.momentum_score !== undefined && (
+                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
+                                        <Zap className="h-3 w-3 text-amber-500" />
+                                        <span>Momentum:</span>
+                                        <span className="text-amber-500">
+                                            {s.momentum_score}/10
+                                        </span>
+                                    </div>
+                                )}
+                                {s.swing_window_score !== undefined && (
+                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
+                                        <RefreshCcw className="h-3 w-3 text-blue-500" />
+                                        <span>Comeback:</span>
+                                        <span className="text-blue-500">
+                                            {s.swing_window_score}/10
                                         </span>
                                     </div>
                                 )}

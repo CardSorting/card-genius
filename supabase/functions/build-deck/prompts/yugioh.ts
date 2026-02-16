@@ -98,26 +98,27 @@ Optimize for coherence, legality, and playability.
 `;
 
 export const YGO_BEGINNER_FRIENDLY_PROFILE = `
-YU-GI-OH! ACADEMY KNOWLEDGE: BEGINNER STABILITY & ONE-CARD STARTERS
-Objective: Consistent, medium-strength end boards that are easy to reach.
+YU-GI-OH! ACADEMY KNOWLEDGE: ULTIMATE BEGINNER RESILIENCE & CONSISTENCY
+Objective: Guaranteed Turn 1 boards and simple, high-impact interaction.
 
-1. ONE-CARD STARTERS & REDUNDANCY:
-   - Prioritize cards that start a combo entirely by themselves (e.g., "On Normal Summon: Add 1...").
-   - Aim for 12+ starters to ensure 90%+ opening hand consistency.
-   - Maximize "Searcher" spells (Reinforcement of the Army, etc.) to act as additional copies of starters.
+1. THE RULE OF 12 (ONE-CARD STARTERS):
+   - Prioritize cards that start your entire engine by themselves (e.g., "On Normal Summon: Add...").
+   - Include 12+ total starters (including search spells like RotA, Fossil Dig, etc.).
+   - This ensures a 90%+ chance of a playable hand. Consistency > Power.
 
-2. BOARD PRESENCE & PROTECTION:
-   - Favor monsters with high ATK/DEF that also have "Cannot be destroyed by card effects."
-   - Prioritize "Board Breakers" (Dark Hole, Raigeki) over "Hand Traps" (which require meta timing knowledge).
-   - Interaction should be simple: "Destroy 1 card," "Banish 1 card," or "Negate 1 activation."
+2. ZERO-MISTAKE CONSTRUCTION:
+   - Aggressively exclude "Garnets" (cards that are dead in hand) or cards with steep costs.
+   - NO: "Pay half your Life Points," "Discard 2 cards to activate," "Banish 10 cards from your deck."
+   - YES: "If this card is summoned: Banish 1 card," "Cannot be destroyed by battle," "Add 1 card from deck to hand."
 
-3. EXTRA DECK SIMPLICITY:
-   - Prioritize "Generic" targets (Link-2s, Rank 4s) that any monster in the deck can summon.
-   - Avoid complex "Laddering" (summoning 5 monsters to reach 1 payoff).
-   - Ensure every Extra Deck monster is a "Boss" that can win the game on its own.
+3. BOARD PRESENCE & PROTECTION:
+   - Prioritize high ATK monsters with "Sticky" protection (Cannot be destroyed/targeted).
+   - Use "Board Breakers" (Dark Hole, Raigeki, Harpie's Feather Duster) instead of complex counter-traps.
+   - Every Extra Deck monster is easy to summon (2 materials).
 
-4. NO-BRICK CONSTRUCTION:
-   - Aggressively exclude "Garnets" (cards that must be in deck to work but are dead in hand).
-   - If a card requires a specific 3-card setup, REMOVE IT.
-   - Main Deck must be EXACTLY 40 cards to maximize drawing your best starters.
+4. 3-TURN SCRIPTING & SIMPLE LINES:
+   - The deck must have a clear "Main Line" that wins in 3 turns or fewer.
+   - Signature Plays must be 3 steps maximum.
+   - Avoid "Laddering" or complex graveyard-looping.
+   - Main Deck must be EXACTLY 40 cards to maximize starter density.
 `;
