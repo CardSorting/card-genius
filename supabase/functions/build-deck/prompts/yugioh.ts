@@ -113,7 +113,7 @@ Objective: Guaranteed Turn 1 boards and simple, high-impact interaction.
 
 3. BOARD PRESENCE & PROTECTION:
    - Prioritize high ATK monsters with "Sticky" protection (Cannot be destroyed/targeted).
-   - Use "Board Breakers" (Dark Hole, Raigeki, Harpie's Feather Duster) instead of complex counter-traps.
+   - Use "Board Breakers" (Raigeki, Harpie's Feather Duster) instead of complex counter-traps.
    - Every Extra Deck monster is easy to summon (2 materials).
 
 4. 3-TURN SCRIPTING & SIMPLE LINES:
@@ -121,4 +121,10 @@ Objective: Guaranteed Turn 1 boards and simple, high-impact interaction.
    - Signature Plays must be 3 steps maximum.
    - Avoid "Laddering" or complex graveyard-looping.
    - Main Deck must be EXACTLY 40 cards to maximize starter density.
+
+5. SUSTAINABLE PRESSURE (V2.1):
+   - FOLLOW-UP IS KING: A starter shouldn't just build a board; it should add a card for next turn (e.g., "If this is sent to GY: Add..."). Ensure the deck has "Gas" for Turn 2 and 3.
+   - RECURSION DENSITY: Include 8+ cards that interact with the Graveyard or provide "Float" (summon another monster on destruction) to prevent losing to a single Raigeki.
+   - LETHAL FOCUS WITH SAFETY: High ATK threats should also have a "Graveyard effect" or be easy to re-summon. Avoid "Glass Cannons" that are hard to bring back.
+   - SIMPLE DRAW ENGINES: Use high-impact, low-cost draw spells (e.g., Pot of Desires - if the deck is redundant enough, or generic "Draw 1" effects) to keep the hand full.
 `;

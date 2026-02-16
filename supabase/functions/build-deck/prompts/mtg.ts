@@ -74,4 +74,10 @@ Objective: Create decks that are mathematically impossible to "fail-pilot" and c
    - The deck must have a clear T1 → T2 → T3 sequence that happens 90%+ of the time.
    - Win condition: Reduce life to 0 via combat damage. No alternate win conditions (Mill, Poison, etc.) unless they are extremely straightforward.
    - Strategy notes MUST include a "Cheat Sheet" for the first 3 turns.
+
+5. SUSTAINABLE PRESSURE (V2.1):
+   - GAS OVER SPEED: High 1-drop density is useless if you have an empty hand by T4. Include 8-10 sources of "Raw Card Advantage" (e.g., "When ETB: Draw a card") or "Recursion" (e.g., "Return creature from graveyard").
+   - RESILIENT THREATS: If a creature is removed, it should ideally leave a 1/1 Token or have "Ward" to tax the opponent's mana.
+   - CURVE DISCIPLINE: Ensure 1-2 drop density remains > 20 cards, but ensure at least 6-8 of them "Replace themselves" in hand.
+   - ANTI-WIPE TECH: Include "Indestructible" or "Protection" effects that are PASSIVE or ETB-based to ensure the board isn't fragile to a single removal spell.
 `;

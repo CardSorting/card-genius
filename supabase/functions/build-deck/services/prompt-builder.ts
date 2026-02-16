@@ -1,6 +1,6 @@
 import { YGO_META_KNOWLEDGE, YGO_BEGINNER_FRIENDLY_PROFILE } from "../prompts/yugioh.ts";
 import { MTG_MAX_WIN_PROFILES, MTG_CREATIVE_WIN_PROFILES, MTG_BEGINNER_FRIENDLY_PROFILE } from "../prompts/mtg.ts";
-import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE, LARGE_COLLECTION_RESILIENCE, BEGINNER_WINNABILITY_DOCTRINE, ULTIMATE_BEGINNER_RESILIENCE, RETENTION_ENGINE_V2 } from "../prompts/doctrines.ts";
+import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE, LARGE_COLLECTION_RESILIENCE, BEGINNER_WINNABILITY_DOCTRINE, ULTIMATE_BEGINNER_RESILIENCE, RETENTION_ENGINE_V2, DOCTRINAL_FLEXIBILITY_V3 } from "../prompts/doctrines.ts";
 
 // ─── HELPER: Semantic Compression (Phase 4: Adaptive Distillation) ───
 function formatCollectionTiered(game: string, collection: any[], archetype?: string, customPrompt?: string, isBeginner?: boolean) {
@@ -165,7 +165,7 @@ export function buildAnalyzePrompt(game: string, format: string | undefined, col
         : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Build decks that win through UNEXPECTED synergies and clever card interactions.`;
 
     const beginnerDirective = isBeginner
-        ? `\n\n${BEGINNER_WINNABILITY_DOCTRINE}\n\n${ULTIMATE_BEGINNER_RESILIENCE}\n\n${RETENTION_ENGINE_V2}\n\nBEGINNER FRIENDLY & WINNABILITY FOCUS: Prioritize strategies with a high "Floor" and high "Momentum." Look for scaling threats and comeback potential. Explain the strategy simply.`
+        ? `\n\n${BEGINNER_WINNABILITY_DOCTRINE}\n\n${ULTIMATE_BEGINNER_RESILIENCE}\n\n${RETENTION_ENGINE_V2}\n\n${DOCTRINAL_FLEXIBILITY_V3}\n\nBEGINNER FRIENDLY & WINNABILITY FOCUS: Prioritize strategies with a high "Floor" and high "Momentum." Look for scaling threats and comeback potential. Explain the strategy simply.`
         : "";
 
     let summary: string;
@@ -196,7 +196,7 @@ export function buildBuildPrompt(game: string, format: string | undefined, arche
         : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Find unexpected synergies and hidden gems.`;
 
     const beginnerBuildDirective = isBeginner
-        ? `\n\n${BEGINNER_WINNABILITY_DOCTRINE}\n\n${ULTIMATE_BEGINNER_RESILIENCE}\n\n${RETENTION_ENGINE_V2}\n\nBEGINNER FRIENDLY FOCUS: Apply DECISION TREE PRUNING and the RULE OF 12. Optimize for MOMENTUM and SWING WINDOWS. Ensure visible power growth every turn. Aim for Complexity Rating < 2.0, Winnability Rating > 9.5, Momentum Score > 9.0, and Swing Window Score > 8.0.`
+        ? `\n\n${BEGINNER_WINNABILITY_DOCTRINE}\n\n${ULTIMATE_BEGINNER_RESILIENCE}\n\n${RETENTION_ENGINE_V2}\n\n${DOCTRINAL_FLEXIBILITY_V3}\n\nBEGINNER FRIENDLY FOCUS: Apply DECISION TREE PRUNING and the RULE OF 12. Optimize for MOMENTUM and SWING WINDOWS. Ensure visible power growth every turn. Aim for Complexity Rating < 2.0, Winnability Rating > 9.5, Momentum Score > 9.0, and Swing Window Score > 8.0.`
         : "";
 
     let summary: string;
@@ -263,7 +263,7 @@ export function buildRefinePrompt(game: string, format: string | undefined, curr
     let gameRules: string;
 
     const beginnerRefineDirective = isBeginner
-        ? `\n\n${BEGINNER_WINNABILITY_DOCTRINE}\n\n${ULTIMATE_BEGINNER_RESILIENCE}\n\n${RETENTION_ENGINE_V2}\n\nBEGINNER FRIENDLY FOCUS: Maintain ease of play. Aim for high ratings across all categories.`
+        ? `\n\n${BEGINNER_WINNABILITY_DOCTRINE}\n\n${ULTIMATE_BEGINNER_RESILIENCE}\n\n${RETENTION_ENGINE_V2}\n\n${DOCTRINAL_FLEXIBILITY_V3}\n\nBEGINNER FRIENDLY FOCUS: Maintain ease of play. Aim for high ratings across all categories.`
         : "";
 
     if (game === "yugioh") {

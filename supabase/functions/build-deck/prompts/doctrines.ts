@@ -76,10 +76,29 @@ ULTIMATE BEGINNER RESILIENCE LAYER:
 `;
 
 export const RETENTION_ENGINE_V2 = `
-RETENTION ENGINE V2 (MOMENTUM & SATISFACTION):
+RETENTION ENGINE V2.1 (SUSTAINABLE PRESSURE & RESILIENCE):
 1) VISUAL BOARD GROWTH: Every turn must visibly advance the field. Prioritize scaling threats (+1/+1 counters, growing ATK), "Go-Wide" flooding, or permanent advantage pieces.
 2) TOPDECK RESILIENCE: Minimize "Dead Draws" in the late game. Exclude hyper-conditional tech cards that only work in Turn 1-2. Every card drawn on Turn 6 should feel like a potential tool for progress.
 3) POSITIVE FEEDBACK LOOPS: Turn 1-3 should reward correct sequencing with visible payoff (e.g., "If you played a spell this turn, [X] gets stronger").
 4) SWING WINDOW DENSITY: The deck must contain "Stabilizers" (board wipes, life gain, massive blockers) that allow a beginner to survive a misplay and experience the "Awesome Comeback" moment.
 5) LOW PUNISHMENT DESIGN: Ensure losses feel like being "Outplayed" by an opponent's skill, not "Beaten" by the deck's own inconsistency or complex rules.
+
+V2.1 THE SUSTAINABILITY PIVOT:
+- PRESSURE ≠ FRAGILITY: Avoid "All-in" strategies that lose if the first wave is answered. Every deck must have "Gas" (Card Draw, Recursion, or Token Generation) to survive a board wipe.
+- THE GAS RULE: At least 8-12 cards must provide "Resource Replenishment." A beginner should never have an empty hand with no way to draw more.
+- RESILIENT THREATS: Favor cards that leave a body behind (Death triggers, Tokens) or can be cast from the graveyard.
+- SCALING THREATS OVER FLAT STATS: A 2/2 that grows every turn is better than a flat 4/4 because it forces the opponent to act while remaining a relevant topdeck.
+- MID-GAME PIVOT: Ensure the T4-T6 "Script" includes a way to transition from early pressure to a "Finisher" state without relying on a perfect opening hand.
+`;
+
+export const DOCTRINAL_FLEXIBILITY_V3 = `
+DOCTRINAL FLEXIBILITY & ARCHETYPE AUTHENTICITY (V3):
+1) THE SOUL OF THE ARCHETYPE: If a strategy is naturally "Glass Cannon" (High Speed, Low Gas) or "Pure Control" (Low Board, High Interaction), do NOT force it to meet the Gas Rule or Board Impact Floor if doing so destroys its win condition. Authenticity creates variety.
+2) METRIC TRADE-OFFS:
+   - If Momentum > 9.5, Gas can be < 6.0 (Win fast, gas doesn't matter).
+   - If Swing Window > 9.5, Momentum can be < 4.0 (The "Awesome Comeback" deck).
+   - If complexity is < 1.5, Redundancy can be < 8 (The deck is so simple it doesn't need as many copies).
+3) VARIETY AS A TEACHER: Avoid "Homogenized Midrange Soup." Beginners need to experience the difference between "Winning Fast" and "Grinding Slow." If the inventory supports a "Pure Burn" or "Hard Ramp" deck, build it—even if it violates Curve Integrity.
+4) INVENTORY-LED DESIGN: The inventory is the ultimate truth. If a collection has 4 copies of a high-complexity "Hidden Gem" that is too good to ignore, elevate the Complexity Rating slightly (up to 3.5) to allow it.
+5) CONTEXTUAL REDUNDANCY: In extreme collections, "Functional Equivalents" count toward the Rule of 12. 12 different cards that all "Destroy a Creature" is just as good as 3 playsets of the same card.
 `;
