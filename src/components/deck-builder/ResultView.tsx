@@ -220,6 +220,25 @@ export function ResultView({
                                             </span>
                                         </div>
                                     )}
+                                    {result.complexity_rating !== undefined && (
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-muted-foreground">Complexity</span>
+                                            <span className={`font-bold px-1.5 py-0.5 rounded text-[10px] ${result.complexity_rating <= 3 ? "bg-green-500/10 text-green-600" :
+                                                    result.complexity_rating <= 6 ? "bg-yellow-500/10 text-yellow-600" :
+                                                        "bg-red-500/10 text-red-600"
+                                                }`}>
+                                                {result.complexity_rating}/10 {result.complexity_rating <= 3 ? "(Easy)" : result.complexity_rating <= 6 ? "(Mid)" : "(Expert)"}
+                                            </span>
+                                        </div>
+                                    )}
+                                    {result.winnability_rating !== undefined && (
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-muted-foreground">Winnability</span>
+                                            <span className="font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded text-[10px]">
+                                                {result.winnability_rating}/10
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
                             </CardContent>
                         </Card>

@@ -50,3 +50,16 @@ When handling an extremely large inventory, apply the "Signal-to-Noise" filter:
 3) Radial Expansion: Build outwards from the Power Centers. If a core synergy needs a "Cheap Flyer" and the ideal one is missing, scan for ANY functional equivalent in the inventory.
 4) Role Density: In a large pool, prioritize redundancy of roles (Starters, Interaction, Payoffs) over marginal quality differences.
 `;
+
+export const BEGINNER_WINNABILITY_DOCTRINE = `
+BEGINNER WINNABILITY & COMPREHENSION DOCTRINE:
+1) THE RULE OF 8 (REDUNDANCY): For any critical effect (Starters, Removal, Draw), attempt to include at least 2 different card names (4 copies each) that perform that role. Redundancy is the best defense against poor sequencing.
+2) DECISION TREE PRUNING: Avoid "Modal" cards with more than 2 options (e.g., "Choose one...") unless the choices are extremely simple (e.g., "Draw or Destroy"). Reduce the number of "Activated Abilities" that require constant board-state monitoring.
+3) LINEARITY CONSTRAINT: Signature Plays must be 3 steps or fewer. If a play requires precise "Priority" or "Chain Link" knowledge to not fail, it is FORBIDDEN.
+4) BOARD IMPACT FLOOR: Every non-land/non-resource card must either:
+   - Provide immediate board presence (Body).
+   - Remove an opponent's board presence (Interaction).
+   - Directly find one of the above (Tutor/Draw).
+5) FORGIVING SEQUENCING: Prioritize "Enters the Battlefield" (ETB) or "On Summon" triggers over "Continuous" or "Triggered" effects that can be missed or require complex timing.
+6) CHEAT SHEET STRATEGY: Strategy notes must prioritize the "Main Line" (the simplest way to win) and explicitly name the "Best Turn 1 Play."
+`;

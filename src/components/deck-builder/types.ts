@@ -70,6 +70,8 @@ export type DeckResult = {
     strategy_notes: string;
     cards: DeckCard[];
     total_cards: number;
+    complexity_rating?: number;
+    winnability_rating?: number;
 } & Partial<StrategicAnalysis>;
 
 export type AISuggestion = {
@@ -78,6 +80,8 @@ export type AISuggestion = {
     strategy: string;
     confidence: string;
     key_cards: string[];
+    complexity_rating?: number;
+    winnability_rating?: number;
 } & Partial<StrategicAnalysis>;
 
 export function getTypeGroup(cardType: string, game?: string): string {

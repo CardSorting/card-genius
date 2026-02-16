@@ -24,6 +24,8 @@ export interface Deck {
     };
     cards: Card[];
     total_cards: number;
+    complexity_rating?: number;
+    winnability_rating?: number;
 }
 
 export interface BuildRequest {

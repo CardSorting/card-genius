@@ -96,3 +96,28 @@ Do not assume cards not present in inventory.
 Build within constraints.
 Optimize for coherence, legality, and playability.
 `;
+
+export const YGO_BEGINNER_FRIENDLY_PROFILE = `
+YU-GI-OH! ACADEMY KNOWLEDGE: BEGINNER STABILITY & ONE-CARD STARTERS
+Objective: Consistent, medium-strength end boards that are easy to reach.
+
+1. ONE-CARD STARTERS & REDUNDANCY:
+   - Prioritize cards that start a combo entirely by themselves (e.g., "On Normal Summon: Add 1...").
+   - Aim for 12+ starters to ensure 90%+ opening hand consistency.
+   - Maximize "Searcher" spells (Reinforcement of the Army, etc.) to act as additional copies of starters.
+
+2. BOARD PRESENCE & PROTECTION:
+   - Favor monsters with high ATK/DEF that also have "Cannot be destroyed by card effects."
+   - Prioritize "Board Breakers" (Dark Hole, Raigeki) over "Hand Traps" (which require meta timing knowledge).
+   - Interaction should be simple: "Destroy 1 card," "Banish 1 card," or "Negate 1 activation."
+
+3. EXTRA DECK SIMPLICITY:
+   - Prioritize "Generic" targets (Link-2s, Rank 4s) that any monster in the deck can summon.
+   - Avoid complex "Laddering" (summoning 5 monsters to reach 1 payoff).
+   - Ensure every Extra Deck monster is a "Boss" that can win the game on its own.
+
+4. NO-BRICK CONSTRUCTION:
+   - Aggressively exclude "Garnets" (cards that must be in deck to work but are dead in hand).
+   - If a card requires a specific 3-card setup, REMOVE IT.
+   - Main Deck must be EXACTLY 40 cards to maximize drawing your best starters.
+`;

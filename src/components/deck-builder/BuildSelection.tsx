@@ -19,7 +19,7 @@ interface BuildSelectionProps {
     buildTab: string;
     setBuildTab: (tab: string) => void;
     analyzeCollection: (isBeginner?: boolean) => void;
-    handleAutoBuild: () => void;
+    handleAutoBuild: (isBeginner?: boolean) => void;
     autoBuilding: boolean;
     archetypes: Archetype[];
     buildDeck: (archetypeId?: string, prompt?: string, isBeginner?: boolean) => void;
@@ -89,7 +89,7 @@ export function BuildSelection({
                 </CardHeader>
                 <CardContent>
                     <Button
-                        onClick={handleAutoBuild}
+                        onClick={() => handleAutoBuild(buildTab === "beginner")}
                         disabled={autoBuilding}
                         size="lg"
                         className="w-full sm:w-auto font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all gap-2"

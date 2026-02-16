@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, AlertCircle, Brain, Trophy } from "lucide-react";
 import { AISuggestion } from "./types";
 
 interface SuggestionsViewProps {
@@ -52,10 +52,32 @@ export function SuggestionsView({
                                 </Badge>
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-3">
+                        <CardContent className="space-y-4">
                             <p className="text-sm text-muted-foreground leading-relaxed">
                                 {s.strategy}
                             </p>
+
+                            <div className="flex flex-wrap items-center gap-4 py-1 border-y border-muted/50">
+                                {s.complexity_rating !== undefined && (
+                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
+                                        <Brain className="h-3 w-3" />
+                                        <span>Complexity:</span>
+                                        <span className={s.complexity_rating <= 3 ? "text-green-500" : s.complexity_rating <= 6 ? "text-yellow-500" : "text-red-500"}>
+                                            {s.complexity_rating}/10
+                                        </span>
+                                    </div>
+                                )}
+                                {s.winnability_rating !== undefined && (
+                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
+                                        <Trophy className="h-3 w-3 text-primary" />
+                                        <span>Winnability:</span>
+                                        <span className="text-primary">
+                                            {s.winnability_rating}/10
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+
                             <div className="flex flex-wrap gap-1.5">
                                 {s.key_cards.map((k) => (
                                     <Badge key={k} variant="secondary" className="text-[10px] font-semibold tracking-wider uppercase bg-muted/50">

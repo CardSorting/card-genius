@@ -92,9 +92,11 @@ serve(async (req: Request) => {
                     },
                     confidence: { type: "string", enum: ["high", "medium", "low"] },
                     key_cards: { type: "array", items: { type: "string" } },
-                    playstyle: { type: "string", enum: ["aggressive", "control", "combo", "midrange", "toolbox", "stall", "tempo"] }
+                    playstyle: { type: "string", enum: ["aggressive", "control", "combo", "midrange", "toolbox", "stall", "tempo"] },
+                    complexity_rating: { type: "number", description: "1-10 rating of how difficult it is to pilot" },
+                    winnability_rating: { type: "number", description: "1-10 rating of its competitive potential" }
                   },
-                  required: ["id", "name", "strategy", "signature_play", "hidden_gem", "confidence", "key_cards", "playstyle"]
+                  required: ["id", "name", "strategy", "signature_play", "hidden_gem", "confidence", "key_cards", "playstyle", "complexity_rating", "winnability_rating"]
                 }
               }
             },

@@ -50,3 +50,27 @@ Objective: Win through ingenuity, synergy chains, and unexpected mechanical fusi
    - Ensure the "Bridge" cards have enough density (at least 4-6 bridges) to make the fusion reliable.
    - Strategy over Staples: Choose the card that enables the combo over the generic powerful card.
 `;
+
+export const MTG_BEGINNER_FRIENDLY_PROFILE = `
+MTG MODERN MENTOR KNOWLEDGE: BEGINNER WINNABILITY & BOARD MASTERY
+Objective: High-floor, proactive strategies that are robust and forgiving.
+
+1. PROACTIVE BOARD PRESENCE:
+   - Favor "Creature-Heavy" builds (24-30 creatures).
+   - Prioritize ETB (Enters the Battlefield) effects — value that is locked in immediately.
+   - Keywords to maximize: Haste (immediate pressure), Trample (harder to chump block), Ward (forgiving protection).
+
+2. REDUNDANCY & CONSISTENCY:
+   - Enforce the Rule of 8: 8 starters, 8 pieces of removal, 8 threats.
+   - Mana Curve: Aim for a "Bell Curve" peaking at 2-3 CMC. Avoid decks that pass T1 and T2 without a play.
+   - Lands: Run 23-24 lands minimum to ensure consistent land drops.
+
+3. COGNITIVE LOAD REDUCTION:
+   - Avoid "Upkeep Triggers" or complex "End Step" chains.
+   - Minimize "Search your library" effects to reduce game-stalling and choice paralysis.
+   - Prefer "Destroy" or "Exile" over "Counter target spell" (which requires expert timing).
+
+4. LINEAR WIN CONDITIONS:
+   - Clearly define the win con: "Reduce life to 0 through combat," "Overwhelm with tokens," or "Burn the opponent out."
+   - Avoid fragile combos that fall apart to a single piece of interaction.
+`;
