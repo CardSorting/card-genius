@@ -70,7 +70,7 @@ export function useDeckBuilderLogic() {
         setCustomPrompt("");
     }, []);
 
-    const analyzeCollection = async () => {
+    const analyzeCollection = async (isBeginner = false) => {
         if (!collection || collection.length === 0) {
             toast({ title: "Empty collection", description: "Add some cards first!", variant: "destructive" });
             return;
@@ -85,6 +85,7 @@ export function useDeckBuilderLogic() {
                     format: game === "mtg" ? "modern" : undefined,
                     collection: collectionPayload,
                     competitiveMode,
+                    isBeginner,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
                 },
             });
@@ -140,7 +141,7 @@ export function useDeckBuilderLogic() {
         }
     };
 
-    const buildDeck = async (archetypeId?: string, prompt?: string) => {
+    const buildDeck = async (archetypeId?: string, prompt?: string, isBeginner = false) => {
         if (!collection || collection.length === 0) {
             toast({ title: "Empty collection", description: "Add some cards first!", variant: "destructive" });
             return;
@@ -158,6 +159,7 @@ export function useDeckBuilderLogic() {
                     format: game === "mtg" ? "modern" : undefined,
                     collection: collectionPayload,
                     competitiveMode,
+                    isBeginner,
                     ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
                 },
             });

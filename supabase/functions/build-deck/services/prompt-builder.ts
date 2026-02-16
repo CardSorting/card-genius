@@ -153,10 +153,14 @@ function formatCollectionTiered(game: string, collection: any[], archetype?: str
 }
 
 // ─── HELPER: Build Analyze Prompt ───
-export function buildAnalyzePrompt(game: string, format: string | undefined, collection: any[], competitiveMode: string) {
+export function buildAnalyzePrompt(game: string, format: string | undefined, collection: any[], competitiveMode: string, isBeginner?: boolean) {
     const competitiveDirective = competitiveMode === "max"
         ? `\n\nCOMPETITIVE MODE: MAXIMUM WIN RATE. Prioritize PROVEN tournament strategies, optimal ratios, meta staples, and mathematically correct builds. Creativity is secondary to raw competitive power. Every suggestion should be the STRONGEST possible deck from this collection, optimized for win percentage above all else. Favor established archetypes over rogue builds. Prioritize consistency and power ceiling over fun or uniqueness. Think like a pro player preparing for a championship — every card slot must maximize expected match win rate.`
         : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Build decks that win through UNEXPECTED synergies and clever card interactions. Find hidden gems and rogue strategies that catch opponents off-guard. Balance competitive viability with creative deckbuilding — the goal is to win games in ways nobody sees coming. Emphasize Signature Plays, Hidden Gems, and Archetype Fusions that make these decks uniquely yours while still being tournament-viable.`;
+
+    const beginnerDirective = isBeginner
+        ? `\n\nBEGINNER FRIENDLY & WINNABILITY FOCUS: Prioritize strategies with a high "Floor" (effective even when played sub-optimally). Look for decks with a high percentage of cards available in the collection (90%+). Focus on proactive strategies (Aggro, Midrange) that dictate the pace of the game. Ensure the win condition is clear and achieved through consistent, strong plays rather than complex combos. The strategy must be COMPETITIVE and capable of winning in the current meta. Explain the strategy simply as if to a new player.`
+        : "";
 
     let summary: string;
     let gameSpecific: string;
@@ -179,7 +183,7 @@ ANALYSIS FOCUS: READ ORACLE TEXT of EVERY card with extreme care — hidden syne
 
     const prompt = `${CREATIVE_ANALYSIS_PREAMBLE}
 
-${gameSpecific}${competitiveDirective}
+${gameSpecific}${competitiveDirective}${beginnerDirective}
 
 ${LARGE_COLLECTION_RESILIENCE}`;
 
@@ -187,10 +191,14 @@ ${LARGE_COLLECTION_RESILIENCE}`;
 }
 
 // ─── HELPER: Build Build Prompt ───
-export function buildBuildPrompt(game: string, format: string | undefined, archetype: string | undefined, customPrompt: string | undefined, collection: any[], competitiveMode: string) {
+export function buildBuildPrompt(game: string, format: string | undefined, archetype: string | undefined, customPrompt: string | undefined, collection: any[], competitiveMode: string, isBeginner?: boolean) {
     const competitiveBuildDirective = competitiveMode === "max"
         ? `\n\nCOMPETITIVE MODE: MAXIMUM WIN RATE ACTIVATED. You are building a TOURNAMENT-WINNING deck. Every single card must maximize expected match win rate. Prioritize: proven staples over creative techs, mathematically optimal ratios (Frank Karsten mana math, Ratio Science), maximum consistency engine density, the strongest available interaction suite, and battle-tested win conditions. Do NOT sacrifice competitive edge for creativity or style — this deck exists to WIN. If a "boring" staple outperforms a "cool" synergy card, run the staple. Optimize like a pro player with a championship on the line.`
         : `\n\nCOMPETITIVE MODE: CREATIVE WINS. Build a deck that win through INGENUITY. Find the unexpected synergies, the hidden gems, the Archetype Fusions that make opponents say "I've never seen that before." The deck must still be competitive and capable of winning games — but it wins through clever interactions, surprising tech choices, and creative card pairings rather than copying established meta lists. Emphasize the Signature Play and Hidden Gem cards.`;
+
+    const beginnerBuildDirective = isBeginner
+        ? `\n\nBEGINNER FRIENDLY & WINNABILITY FOCUS: Construct a ROBUST deck that is forgiving to mistakes. Prioritize consistency over high-ceiling variance. Use maximum copies of your best cards to ensure they are drawn often. The mana curve should be optimized to ensure a play on every early turn. In strategy_notes, provide a "Cheat Sheet" style guide on the most important sequences and what to prioritize.`
+        : "";
 
     let summary: string;
     let copyLimit: number;
@@ -231,7 +239,8 @@ CRITICAL RULES:
             ? `CUSTOM BUILD REQUEST: "${customPrompt}"`
             : `Build a "${archetype}" strategy.`;
 
-        gameRules = `${YGO_META_KNOWLEDGE}
+        const beginnerRules = isBeginner ? "\n\nBEGINNER CONSTRAINTS: Prioritize simple summon chains. Avoid 'Garnets' (cards that are bad to draw) at all costs. Favor high ATK/DEF values and immediate board impact." : "";
+        gameRules = `${YGO_META_KNOWLEDGE}${beginnerRules}
 
 CONSTRUCTION IMPERATIVES:
 - TARGET: EXACTLY 40 cards.
@@ -249,7 +258,8 @@ CONSTRUCTION IMPERATIVES:
             ? `CUSTOM BUILD REQUEST: "${customPrompt}"`
             : `Build a "${archetype}" deck optimized for Modern format competitive play.`;
 
-        gameRules = `${mtgKnowledge}
+        const beginnerRules = isBeginner ? "\n\nBEGINNER CONSTRAINTS: Prioritize 'Bread and Butter' plays. Ensure a high creature count for board presence. Avoid complex stack interactions or upkeep-heavy triggers." : "";
+        gameRules = `${mtgKnowledge}${beginnerRules}
 
 CONSTRUCTION IMPERATIVES:
 - Exactly 60 cards total.
@@ -265,7 +275,7 @@ ${gameRules}
 
 ${LARGE_COLLECTION_RESILIENCE}
 
-${archetypeDesc}${competitiveBuildDirective}
+${archetypeDesc}${competitiveBuildDirective}${beginnerBuildDirective}
 
 ${jsonSchema}`;
 
@@ -273,20 +283,26 @@ ${jsonSchema}`;
 }
 
 // ─── HELPER: Build Refine Prompt ───
-export function buildRefinePrompt(game: string, format: string | undefined, currentDeck: any, userFeedback: string, collection: any[], competitiveMode: string) {
+export function buildRefinePrompt(game: string, format: string | undefined, currentDeck: any, userFeedback: string, collection: any[], competitiveMode: string, isBeginner?: boolean) {
     let summary: string;
     let gameRules: string;
     let deckSize: number;
 
+    const beginnerRefineDirective = isBeginner
+        ? `\n\nBEGINNER FRIENDLY FOCUS: Maintain the deck's accessibility and ease of play while applying these refinements. Ensure the win condition remains clear and the mana curve stays robust.`
+        : "";
+
     if (game === "yugioh") {
         deckSize = 40;
-        gameRules = YGO_META_KNOWLEDGE;
+        const beginnerRules = isBeginner ? "\n\nBEGINNER CONSTRAINTS: Prioritize simple summon chains. Avoid 'Garnets' (cards that are bad to draw) at all costs. Favor high ATK/DEF values and immediate board impact." : "";
+        gameRules = `${YGO_META_KNOWLEDGE}${beginnerRules}`;
         summary = formatCollectionTiered("yugioh", collection, undefined, userFeedback);
     } else {
         // Default to MTG
         const mtgKnowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
+        const beginnerRules = isBeginner ? "\n\nBEGINNER CONSTRAINTS: Prioritize 'Bread and Butter' plays. Ensure a high creature count for board presence. Avoid complex stack interactions or upkeep-heavy triggers." : "";
         deckSize = 60;
-        gameRules = mtgKnowledge;
+        gameRules = `${mtgKnowledge}${beginnerRules}`;
         summary = formatCollectionTiered("mtg", collection, undefined, userFeedback);
     }
 
@@ -318,7 +334,7 @@ ${gameRules}
 
 ${LARGE_COLLECTION_RESILIENCE}
 
-TASK: Refine the provided deck list based on the user's specific request: "${userFeedback}".
+TASK: Refine the provided deck list based on the user's specific request: "${userFeedback}".${beginnerRefineDirective}
 
 GUIDELINES:
 1. **Analyze the Request**: If they want "More Aggro", lower the curve and add aggressive threats. If "Fix Mana", adjust land/energy ratios.

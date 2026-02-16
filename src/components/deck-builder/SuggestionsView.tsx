@@ -8,7 +8,7 @@ interface SuggestionsViewProps {
     suggestions: AISuggestion[];
     collectionCount: number;
     resetAll: () => void;
-    buildDeck: (archetypeId?: string, prompt?: string) => void;
+    buildDeck: (archetypeId?: string, prompt?: string, isBeginner?: boolean) => void;
 }
 
 export function SuggestionsView({

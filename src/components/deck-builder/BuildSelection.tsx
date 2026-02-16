@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     Star, Layers, Wand2, Lightbulb, Trophy, Sparkles,
-    Rocket
+    Rocket, Compass, Sword, Shield, Flame, Zap, Ghost, Scroll, Skull, Users, Target
 } from "lucide-react";
 import { Archetype } from "./types";
 import { YgoOptions } from "./GameOptions";
@@ -18,16 +18,30 @@ interface BuildSelectionProps {
     setCompetitiveMode: (mode: "creative" | "max") => void;
     buildTab: string;
     setBuildTab: (tab: string) => void;
-    analyzeCollection: () => void;
+    analyzeCollection: (isBeginner?: boolean) => void;
     handleAutoBuild: () => void;
     autoBuilding: boolean;
     archetypes: Archetype[];
-    buildDeck: (archetypeId?: string, prompt?: string) => void;
+    buildDeck: (archetypeId?: string, prompt?: string, isBeginner?: boolean) => void;
     customPrompt: string;
     setCustomPrompt: (prompt: string) => void;
     ygoExtraDeckFocus: boolean;
     setYgoExtraDeckFocus: (val: boolean) => void;
 }
+
+const MTG_BEGINNER_STRATEGIES = [
+    { title: "Boros Burn", desc: "S-Tier Aggro. Efficient burn spells and prowess creatures for lightning-fast competitive wins.", prompt: "Competitive Modern Boros Burn deck with Lightning Bolt, Goblin Guide, and Monastery Swiftspear", icon: Flame, color: "text-red-500" },
+    { title: "Hammer Time", desc: "Aggro-Combo. Use cheap equipment to create a massive 10/10 threat on turn 2. Simple but deadly.", prompt: "Competitive Modern Hammer Time aggro-combo deck using Colossus Hammer and Puresteel Paladin", icon: Sword, color: "text-zinc-400" },
+    { title: "Green Stompy", desc: "Power Play. High-efficiency creatures and mana ramp to overwhelm opponents with raw stats.", prompt: "Competitive Modern Mono-Green Stompy deck with Pelt Collector, Aspect of Hydra, and Steel Leaf Champion", icon: Zap, color: "text-green-500" },
+    { title: "Dimir Rogues", desc: "Tempo & Mill. Evasive threats and disruption that wins by draining the opponent's resources.", prompt: "Modern Dimir Rogues tempo deck focusing on evasive creatures and graveyard synergy", icon: Ghost, color: "text-blue-500" },
+];
+
+const YGO_BEGINNER_STRATEGIES = [
+    { title: "Eldlich Control", desc: "Top-Tier Defense. A powerful trap-based strategy that grinds opponents down with recursion.", prompt: "Competitive Eldlich Trap Control deck focusing on golden land and eldixir synergies", icon: Shield, color: "text-yellow-500" },
+    { title: "Swordsoul", desc: "Synchro Mastery. A straightforward but high-tier deck that summons powerful boss monsters with ease.", prompt: "Competitive Swordsoul Tenyi synchro deck focusing on consistent turn 1 boards", icon: Star, color: "text-cyan-500" },
+    { title: "Numeron OTK", desc: "Brutal Kills. A simple strategy designed to win the duel in a single turn with massive ATK.", prompt: "Competitive Numeron OTK deck focusing on summoning Number 1-4 for a one-turn kill", icon: Target, color: "text-red-500" },
+    { title: "Kashtira", desc: "Zone Lockdown. A dominant meta strategy that banishes opponent's cards and locks their field.", prompt: "Competitive Kashtira deck focusing on banishing resources and field control", icon: Skull, color: "text-purple-500" },
+];
 
 export function BuildSelection({
     game,
@@ -46,6 +60,8 @@ export function BuildSelection({
     ygoExtraDeckFocus,
     setYgoExtraDeckFocus,
 }: BuildSelectionProps) {
+    const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : YGO_BEGINNER_STRATEGIES;
+
     return (
         <div className="mx-auto max-w-3xl space-y-6">
             <div className="flex flex-col gap-1">
@@ -139,10 +155,10 @@ export function BuildSelection({
                         <span className="hidden sm:inline">Archetypes</span>
                         <span className="sm:hidden text-[10px]">Themes</span>
                     </TabsTrigger>
-                    <TabsTrigger value="freestyle" className="gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                        <Wand2 className="h-4 w-4" />
-                        <span className="hidden sm:inline">Freestyle</span>
-                        <span className="sm:hidden text-[10px]">Custom</span>
+                    <TabsTrigger value="beginner" className="gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                        <Compass className="h-4 w-4" />
+                        <span className="hidden sm:inline">Beginner Friendly</span>
+                        <span className="sm:hidden text-[10px]">Easy</span>
                     </TabsTrigger>
                 </TabsList>
 
@@ -151,7 +167,7 @@ export function BuildSelection({
                         <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
                             AI will deeply scan your collection and present three distinct strategies that offer your highest win rates.
                         </p>
-                        <Button onClick={analyzeCollection} className="w-full gap-2 font-bold" size="lg" variant="default">
+                        <Button onClick={() => analyzeCollection()} className="w-full gap-2 font-bold" size="lg" variant="default">
                             <Star className="h-4 w-4" /> Analyze Collection for Suggestions
                         </Button>
                     </div>
@@ -181,33 +197,47 @@ export function BuildSelection({
                     </div>
                 </TabsContent>
 
-                <TabsContent value="freestyle" className="space-y-4 pt-4">
-                    <div className="rounded-xl border border-muted p-4 bg-muted/10">
+                <TabsContent value="beginner" className="space-y-4 pt-4">
+                    <div className="rounded-xl border border-primary/10 bg-primary/5 p-4 mb-4">
                         <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
-                            Describe your dream strategy in natural language.
+                            Looking for a place to start? AI will find the most powerful, easy-to-play strategies compatible with your collection.
                         </p>
-                        <div className="flex flex-col gap-3">
-                            <Input
-                                placeholder={
-                                    game === "yugioh" ? 'e.g. "Dragon toolbox with rank 7 Xyz focus"' :
-                                        'e.g. "Creature-heavy green ramp"'
-                                }
-                                value={customPrompt}
-                                onChange={(e) => setCustomPrompt(e.target.value)}
-                                className="bg-background border-muted-foreground/20 focus:border-primary"
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter" && customPrompt.trim()) buildDeck(undefined, customPrompt.trim());
-                                }}
-                            />
-                            <Button
-                                onClick={() => buildDeck(undefined, customPrompt.trim())}
-                                disabled={!customPrompt.trim()}
-                                className="w-full gap-2 font-bold"
-                                size="lg"
-                            >
-                                <Wand2 className="h-4 w-4" /> Build from Custom Prompt
-                            </Button>
+                        <Button onClick={() => analyzeCollection(true)} className="w-full gap-2 font-bold" size="lg" variant="default">
+                            <Compass className="h-4 w-4" /> Find Beginner Strategies for My Collection
+                        </Button>
+                    </div>
+
+                    <div className="relative">
+                        <div className="absolute inset-0 flex items-center">
+                            <span className="w-full border-t" />
                         </div>
+                        <div className="relative flex justify-center text-xs uppercase">
+                            <span className="bg-background px-2 text-muted-foreground">Or Pick a Classic Strategy</span>
+                        </div>
+                    </div>
+
+                    <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 mt-4">
+                        {beginnerStrategies.map((s) => (
+                            <Card
+                                key={s.title}
+                                className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md group active:scale-[0.98] border-dashed"
+                                onClick={() => buildDeck(undefined, s.prompt, true)}
+                            >
+                                <CardHeader className="p-4 space-y-1">
+                                    <div className="flex items-center gap-3">
+                                        <div className={`p-2 rounded-lg bg-muted ${s.color} group-hover:scale-110 transition-transform`}>
+                                            <s.icon className="h-5 w-5" />
+                                        </div>
+                                        <div>
+                                            <CardTitle className="text-base">{s.title}</CardTitle>
+                                            <CardDescription className="text-xs mt-1 leading-relaxed">
+                                                {s.desc}
+                                            </CardDescription>
+                                        </div>
+                                    </div>
+                                </CardHeader>
+                            </Card>
+                        ))}
                     </div>
                 </TabsContent>
             </Tabs>

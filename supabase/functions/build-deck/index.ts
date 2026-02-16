@@ -27,6 +27,7 @@ serve(async (req: Request) => {
       mode = "build",
       customPrompt,
       competitiveMode = "creative",
+      isBeginner = false,
       currentDeck,
       userFeedback
     } = body as BuildRequest;
@@ -51,7 +52,7 @@ serve(async (req: Request) => {
     let copyLimitValue = 4;
 
     if (mode === "analyze") {
-      const { prompt, summary } = buildAnalyzePrompt(game, format, collection, competitiveMode);
+      const { prompt, summary } = buildAnalyzePrompt(game, format, collection, competitiveMode, isBeginner);
       finalSystemPrompt = prompt;
       collectionSummary = summary;
       finalUserMessage = `${randomSeed()}\n\nHere is my ${collection.length}-card collection. Execute your FULL 7-step analytical process with intellectual rigor and creative ambition.\n\nYour 3 suggestions MUST:\n1. Include at least ONE conventional/proven strategy (if the cards support it)\n2. Include at least ONE creative/rogue idea that a surface-level scan would MISS — prove your ingenuity\n3. Have FUNDAMENTALLY different playstyles (not 3 variants of the same approach)\n\nFor each suggestion, identify the SIGNATURE PLAY (a specific 2-4 card sequence that defines the deck) and the HIDDEN GEM (a card most builders would overlook).\n\nProve you read every card by referencing specific names and explaining WHY they synergize.\n\n${collectionSummary}`;
@@ -104,12 +105,12 @@ serve(async (req: Request) => {
       toolChoice = { type: "function", function: { name: "suggest_decks" } };
 
     } else if (mode === "refine") {
-      const { prompt, summary } = buildRefinePrompt(game, format, currentDeck, userFeedback!, collection, competitiveMode);
+      const { prompt, summary } = buildRefinePrompt(game, format, currentDeck, userFeedback!, collection, competitiveMode, isBeginner);
       finalSystemPrompt = prompt;
       collectionSummary = summary;
       finalUserMessage = `${randomSeed()}\n\nHere is the current deck list:\n${JSON.stringify(currentDeck?.cards, null, 2)}\n\nUser Refinement Request: "${userFeedback}"\n\nRefine this deck using your expert knowledge and the available collection. Maintain the core identity unless the request specifically asks for a pivot. Output the FULL refined deck list.\n\n${collectionSummary}`;
     } else {
-      const { prompt, summary, copyLimit } = buildBuildPrompt(game, format, archetype, customPrompt, collection, competitiveMode);
+      const { prompt, summary, copyLimit } = buildBuildPrompt(game, format, archetype, customPrompt, collection, competitiveMode, isBeginner);
       finalSystemPrompt = prompt;
       collectionSummary = summary;
       copyLimitValue = copyLimit;

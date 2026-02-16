@@ -34,6 +34,7 @@ export interface BuildRequest {
     mode?: "build" | "analyze" | "refine";
     customPrompt?: string;
     competitiveMode?: "creative" | "max";
+    isBeginner?: boolean;
     userFeedback?: string;
     currentDeck?: any;
 }
