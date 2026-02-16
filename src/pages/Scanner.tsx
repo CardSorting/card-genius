@@ -8,6 +8,16 @@ import { useToast } from "@/hooks/use-toast";
 import { Camera, Upload, Loader2, Check, RotateCcw, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import {
+  calculatePhash,
+  compareHashes,
+  isBlurry,
+  getBrightness,
+  getCachedScan,
+  setCachedScan,
+  resizeImage,
+  detectCardShape
+} from "@/utils/imageProcessing";
 
 type ScanCandidate = {
   card_id: string;
@@ -76,6 +86,9 @@ const Scanner = () => {
   const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>([]);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const [frozenFrame, setFrozenFrame] = useState<string | null>(null);
+  const lastScannedHash = useRef<string | null>(null);
+  const scanRingBuffer = useRef<string[]>([]); // Last 5 unique hashes
+  const lastAttemptHash = useRef<string | null>(null); // For motion tracking
 
   // Clear the "just added" flash after 2s
   useEffect(() => {
@@ -210,39 +223,131 @@ const Scanner = () => {
     triggerHaptic("success");
   }, [addCard, game]);
 
-  const scanImage = async (imageDataUrl: string) => {
+  const scanImage = async (originalImageDataUrl: string) => {
     setScanning(true);
     setCandidates([]);
     setSelectedCard(null);
+
     try {
+      // 1. Resolution Optimization (Ultra)
+      // Shrink image to 800px max dimension before ANY processing
+      const imageDataUrl = await resizeImage(originalImageDataUrl, 800);
+
+      // 2. Motion Delta Detection (Ultra)
+      const currentHash = await calculatePhash(imageDataUrl);
+      if (lastAttemptHash.current) {
+        const frameSimilarity = compareHashes(lastAttemptHash.current, currentHash);
+        if (frameSimilarity < 0.75) { // Stability check
+          console.log("Scan rejected: Excessive motion (Similarity:", frameSimilarity, ")");
+          toast({ title: "Moving too fast", description: "Hold still for a moment.", variant: "destructive" });
+          setFrozenFrame(null);
+          setScanning(false);
+          lastAttemptHash.current = currentHash;
+          return;
+        }
+      }
+      lastAttemptHash.current = currentHash;
+
+      // 3. Quality Gates
+      const brightness = await getBrightness(imageDataUrl);
+      if (brightness < 30) {
+        toast({ title: "Too dark", description: "Try scanning in better lighting.", variant: "destructive" });
+        setFrozenFrame(null);
+        setScanning(false);
+        return;
+      }
+
+      if (brightness > 245) {
+        toast({ title: "Too bright", description: "Avoid direct glare on the card.", variant: "destructive" });
+        setFrozenFrame(null);
+        setScanning(false);
+        return;
+      }
+
+      const { blurry, score } = await isBlurry(imageDataUrl);
+      if (blurry) {
+        console.log("Scan rejected: Too blurry (Score:", score, ")");
+        toast({ title: "Image blurry", description: "Hold still for a clearer scan.", variant: "destructive" });
+        setFrozenFrame(null);
+        setScanning(false);
+        return;
+      }
+
+      // 4. Rectangle/Edge Detection (Ultra)
+      const { detected, score: edgeScore } = await detectCardShape(imageDataUrl);
+      if (!detected) {
+        console.log("Scan rejected: No card shape (Score:", edgeScore, ")");
+        toast({ title: "No card detected", description: "Align the card within the frame.", variant: "destructive" });
+        setFrozenFrame(null);
+        setScanning(false);
+        return;
+      }
+
+      // 5. Pattern Detection (Ring Buffer - Ultra)
+      if (scanRingBuffer.current.some(h => compareHashes(h, currentHash) > 0.96)) {
+        console.log("Duplicate scan detected in ring buffer");
+        toast({ title: "Already scanned", description: "This card is already indexed.", duration: 2000 });
+        setFrozenFrame(null);
+        setScanning(false);
+        return;
+      }
+
+      // 6. Persistent Cache Check
+      const cached = getCachedScan(game, currentHash);
+      if (cached) {
+        console.log("Cache hit for hash:", currentHash);
+        lastScannedHash.current = currentHash;
+        addToRingBuffer(currentHash);
+        processScanResults(cached);
+        return;
+      }
+
+      // 7. API Request
       const { data, error } = await supabase.functions.invoke("scan-card", { body: { image: imageDataUrl, game } });
       if (error) throw error;
-      if (data.candidates?.length > 0) {
-        const top = data.candidates[0];
-        // Auto-add high-confidence matches (≥85%)
-        if (top.confidence >= 0.85) {
-          addCardToCollection(top, true);
-          toast({
-            title: `✓ ${top.card_name}`,
-            description: `Added to collection (${Math.round(top.confidence * 100)}% match)`,
-          });
-          setFrozenFrame(null);
-        } else {
-          // Show candidates for manual selection
-          setCandidates(data.candidates);
-          triggerHaptic("success"); // Feedback that scan found something
-        }
-      } else {
-        toast({ title: "No card detected", description: "Try again with better lighting.", variant: "destructive" });
-        triggerHaptic("error");
-        setFrozenFrame(null);
+      // Update session and persistent cache on success
+      lastScannedHash.current = currentHash;
+      if (data.candidates?.length > 0 && data.candidates[0].confidence >= 0.85) {
+        setCachedScan(game, currentHash, data);
+        addToRingBuffer(currentHash);
       }
+
+      processScanResults(data);
     } catch (error: any) {
       toast({ title: "Scan failed", description: error.message, variant: "destructive" });
       triggerHaptic("error");
       setFrozenFrame(null);
     } finally {
       setScanning(false);
+    }
+  };
+
+  const processScanResults = (data: any) => {
+    if (data.candidates?.length > 0) {
+      const top = data.candidates[0];
+      if (top.confidence >= 0.85) {
+        addCardToCollection(top, true);
+        toast({
+          title: `✓ ${top.card_name}`,
+          description: `Added to collection (${Math.round(top.confidence * 100)}% match)`,
+        });
+        setFrozenFrame(null);
+      } else {
+        setCandidates(data.candidates);
+        triggerHaptic("success");
+      }
+    } else {
+      toast({ title: "No card detected", description: "Try again with better lighting.", variant: "destructive" });
+      triggerHaptic("error");
+      setFrozenFrame(null);
+    }
+  };
+
+  const addToRingBuffer = (hash: string) => {
+    const buffer = scanRingBuffer.current;
+    if (!buffer.some(h => compareHashes(h, hash) > 0.98)) {
+      buffer.unshift(hash);
+      if (buffer.length > 5) buffer.pop();
     }
   };
 
@@ -287,6 +392,8 @@ const Scanner = () => {
     setCandidates([]);
     setSelectedCard(null);
     setFrozenFrame(null);
+    // Optional: Clear hash if user explicitly seeks reset, though keeping it prevents immediate re-scan of same card
+    // lastScannedHash.current = null; 
   };
 
   const getSubline = (c: ScanCandidate) => {
