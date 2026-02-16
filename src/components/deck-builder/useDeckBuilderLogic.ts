@@ -22,7 +22,7 @@ export function useDeckBuilderLogic() {
     const [suggestions, setSuggestions] = useState<AISuggestion[] | null>(null);
     const [selectedArchetype, setSelectedArchetype] = useState<string | null>(null);
     const [customPrompt, setCustomPrompt] = useState("");
-    const [buildTab, setBuildTab] = useState<string>("archetypes");
+    const [buildTab, setBuildTab] = useState<string>("smart");
     const [competitiveMode, setCompetitiveMode] = useState<"creative" | "max">("creative");
     const [isRefineDialogOpen, setIsRefineDialogOpen] = useState(false);
     // Game-specific advanced states
