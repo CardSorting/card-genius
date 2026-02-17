@@ -41,6 +41,8 @@ const DeckBuilder = () => {
     exportDeckAsShopify,
     exportDeckAsWooCommerce,
     exportDeckAsEbay,
+    exportDeckAsTCGplayer,
+    exportDeckAsCardmarket,
   } = useDeckBuilderLogic();
 
   // Pokémon doesn't support deck building
@@ -103,6 +105,8 @@ const DeckBuilder = () => {
         exportDeckAsShopify={exportDeckAsShopify}
         exportDeckAsWooCommerce={exportDeckAsWooCommerce}
         exportDeckAsEbay={exportDeckAsEbay}
+        exportDeckAsTCGplayer={exportDeckAsTCGplayer}
+        exportDeckAsCardmarket={exportDeckAsCardmarket}
         saveDeck={saveDeck}
         refineDeck={refineDeck}
         isCommander={false}

@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { DeckCard, DeckResult, AISuggestion, mtgArchetypes, ygoArchetypes } from "./types";
-import { exportToShopify, exportToWooCommerce, exportToEbay } from "@/utils/exportUtils";
+import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket } from "@/utils/exportUtils";
+import { CollectionCard } from "@/hooks/useCollection";
 
 export function useDeckBuilderLogic() {
     const { data: collection } = useCollection();
@@ -241,6 +242,18 @@ export function useDeckBuilderLogic() {
         toast({ title: "Exported to eBay!", description: "CSV file has been downloaded." });
     }, [result, game, toast]);
 
+    const exportDeckAsTCGplayer = useCallback(() => {
+        if (!result) return;
+        exportToTCGplayer({ cards: result.cards as any, filename: `${result.name}_tcgplayer.csv`, game });
+        toast({ title: "Exported to TCGplayer!", description: "CSV file has been downloaded." });
+    }, [result, game, toast]);
+
+    const exportDeckAsCardmarket = useCallback(() => {
+        if (!result) return;
+        exportToCardmarket({ cards: result.cards as any, filename: `${result.name}_cardmarket.csv`, game });
+        toast({ title: "Exported to Cardmarket!", description: "CSV file has been downloaded." });
+    }, [result, game, toast]);
+
     return {
         game,
         collection,
@@ -273,5 +286,7 @@ export function useDeckBuilderLogic() {
         exportDeckAsShopify,
         exportDeckAsWooCommerce,
         exportDeckAsEbay,
+        exportDeckAsTCGplayer,
+        exportDeckAsCardmarket,
     };
 }

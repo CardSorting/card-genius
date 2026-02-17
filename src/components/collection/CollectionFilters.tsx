@@ -1,4 +1,4 @@
-import { Search, ArrowUpDown, Filter, LayoutGrid, CheckSquare, Trash2 } from "lucide-react";
+import { Search, ArrowUpDown, Filter, LayoutGrid, CheckSquare, Trash2, Download, Percent } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +30,9 @@ interface CollectionFiltersProps {
     toggleSelectAll: () => void;
     handleMassDelete: () => void;
     isMobile: boolean;
+    priceMultiplier: number;
+    setPriceMultiplier: (v: number) => void;
+    handleExport: (type: "shopify" | "woocommerce" | "ebay" | "tcgplayer" | "cardmarket") => void;
 }
 
 export const CollectionFilters = ({
@@ -53,6 +56,9 @@ export const CollectionFilters = ({
     toggleSelectAll,
     handleMassDelete,
     isMobile,
+    priceMultiplier,
+    setPriceMultiplier,
+    handleExport,
 }: CollectionFiltersProps) => {
     return (
         <div className="sticky top-0 z-20 -mx-3.5 flex flex-col gap-2 bg-background/95 px-3.5 py-3 backdrop-blur-xl sm:relative sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none border-b sm:border-none shadow-sm sm:shadow-none transition-all">
@@ -103,6 +109,27 @@ export const CollectionFilters = ({
                             <SheetDescription>Refine your collection view with precise attributes.</SheetDescription>
                         </SheetHeader>
                         <div className="mt-8 space-y-6">
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider mb-2 block">Export Pricing Buffer</Label>
+                                <div className="relative">
+                                    <Percent className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                                    <Input
+                                        type="number"
+                                        step="0.01"
+                                        min="0.5"
+                                        max="2.0"
+                                        value={priceMultiplier}
+                                        onChange={(e) => setPriceMultiplier(parseFloat(e.target.value) || 1.0)}
+                                        className="h-9 pl-9 text-xs font-bold"
+                                        placeholder="1.00 (Original Price)"
+                                    />
+                                    <p className="text-[10px] text-muted-foreground mt-1.5 px-1 leading-relaxed">
+                                        Automatically adjust your exported prices to account for marketplace fees.
+                                        <span className="font-bold text-primary ml-1">(1.10 = +10%)</span>
+                                    </p>
+                                </div>
+                            </div>
+
                             <div className="space-y-3">
                                 <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Search Scope</Label>
                                 <div className="flex items-center justify-between rounded-xl border p-3 bg-muted/30">
@@ -178,6 +205,24 @@ export const CollectionFilters = ({
                         <Button size="sm" variant="ghost" onClick={toggleSelectAll} className="h-8 px-3 text-[10px] font-bold">
                             {selectedCount === filteredCount ? "Deselect All" : "Select All"}
                         </Button>
+
+                        {selectedCount > 0 && (
+                            <Select onValueChange={(v: any) => handleExport(v)}>
+                                <SelectTrigger className="h-8 w-[140px] px-3 text-[10px] font-bold bg-primary/10 border-primary/20 hover:bg-primary/20 transition-all">
+                                    <Download className="h-3.5 w-3.5 mr-2" />
+                                    <span>Export {selectedCount}</span>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <Label className="text-[9px] uppercase tracking-widest text-muted-foreground px-2 py-1">Marketplaces</Label>
+                                    <SelectItem value="shopify">Shopify CSV</SelectItem>
+                                    <SelectItem value="woocommerce">WooCommerce CSV</SelectItem>
+                                    <SelectItem value="ebay">eBay CSV</SelectItem>
+                                    <SelectItem value="tcgplayer">TCGplayer CSV</SelectItem>
+                                    <SelectItem value="cardmarket">Cardmarket CSV</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        )}
+
                         {selectedCount > 0 && !isMobile && (
                             <Button size="sm" variant="destructive" onClick={handleMassDelete} className="h-8 px-3 text-[11px] font-bold flex items-center gap-2">
                                 <Trash2 className="h-3.5 w-3.5" /> Delete {selectedCount}

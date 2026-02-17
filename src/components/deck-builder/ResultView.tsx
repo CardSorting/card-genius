@@ -29,6 +29,8 @@ interface ResultViewProps {
     exportDeckAsShopify: () => void;
     exportDeckAsWooCommerce: () => void;
     exportDeckAsEbay: () => void;
+    exportDeckAsTCGplayer: () => void;
+    exportDeckAsCardmarket: () => void;
     saveDeck: () => void;
     refineDeck: (feedback: string) => void;
     isCommander?: boolean;
@@ -46,6 +48,8 @@ export function ResultView({
     exportDeckAsShopify,
     exportDeckAsWooCommerce,
     exportDeckAsEbay,
+    exportDeckAsTCGplayer,
+    exportDeckAsCardmarket,
     saveDeck,
     refineDeck,
     isCommander,
@@ -185,6 +189,12 @@ export function ResultView({
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={exportDeckAsEbay} className="gap-2">
                                     <Zap className="h-4 w-4" /> eBay CSV
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={exportDeckAsTCGplayer} className="gap-2">
+                                    <Layers className="h-4 w-4" /> TCGplayer CSV
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={exportDeckAsCardmarket} className="gap-2">
+                                    <ShoppingCart className="h-4 w-4" /> Cardmarket CSV
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

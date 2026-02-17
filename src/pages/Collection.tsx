@@ -25,8 +25,11 @@ import { SortDrawer, SortOption } from "@/components/collection/SortDrawer";
 import { CollectionStats } from "@/components/collection/CollectionStats";
 import { CollectionFilters } from "@/components/collection/CollectionFilters";
 
+// Hooks
+import { useExport } from "@/hooks/useExport";
+
 // Utils
-import { exportToShopify, exportToWooCommerce, exportToEbay } from "@/utils/exportUtils";
+import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket } from "@/utils/exportUtils";
 
 const Collection = () => {
   const { data: cards, isLoading, updateQuantity, bulkDelete, updatePrice } = useCollection();
@@ -44,6 +47,12 @@ const Collection = () => {
   const [isManageMode, setIsManageMode] = useState(false);
   const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set());
   const [isSortDrawerOpen, setIsSortDrawerOpen] = useState(false);
+
+  const { priceMultiplier, setPriceMultiplier, handleExport } = useExport({
+    cards: cards || [],
+    game,
+    selectedIds: isManageMode ? selectedCards : undefined
+  });
 
   // Derived Data
   const uniqueTypes = useMemo(() => {
@@ -158,14 +167,20 @@ const Collection = () => {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Marketplace Export</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => exportToShopify({ cards: cards || [], filename: `shopify_export_${game}.csv`, game })}>
+              <DropdownMenuItem onClick={() => handleExport("shopify")}>
                 Export to Shopify
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => exportToWooCommerce({ cards: cards || [], filename: `woocommerce_export_${game}.csv`, game })}>
+              <DropdownMenuItem onClick={() => handleExport("woocommerce")}>
                 Export to WooCommerce
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => exportToEbay({ cards: cards || [], filename: `ebay_export_${game}.csv`, game })}>
+              <DropdownMenuItem onClick={() => handleExport("ebay")}>
                 Export to eBay
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("tcgplayer")}>
+                Export to TCGplayer
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("cardmarket")}>
+                Export to Cardmarket
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -217,6 +232,9 @@ const Collection = () => {
         toggleSelectAll={toggleSelectAll}
         handleMassDelete={handleMassDelete}
         isMobile={isMobile}
+        priceMultiplier={priceMultiplier}
+        setPriceMultiplier={setPriceMultiplier}
+        handleExport={handleExport}
       />
 
       <SortDrawer
