@@ -99,44 +99,47 @@ const formatMarketplaceBody = (card: ExportCard) => {
     if (card.card_set) stats.push(`<li><strong>Set:</strong> ${card.card_set}</li>`);
     if (card.collector_number) stats.push(`<li><strong>Number:</strong> #${card.collector_number}</li>`);
 
-    // Rarity-Tiered Styling
+    // Luxe Rarity-Tiered Styling
     const rarity = (card.rarity || "").toLowerCase();
-    let badgeColor = "#007bff"; // Standard Blue
+    let badgeColor = "#007bff";
     let badgeBorder = "none";
     let badgeText = "white";
+    let badgeTitle = "Precision Verified";
 
     if (rarity.includes("rare") || rarity === "r") {
         badgeColor = "#6c757d"; // Steel/Silver
     }
     if (rarity.includes("mythic") || rarity.includes("special") || rarity === "sr" || rarity === "ur") {
-        badgeColor = "linear-gradient(45deg, #d4af37, #f9f295, #d4af37)"; // Gold Gradient
-        badgeText = "#333";
-        badgeBorder = "1px solid #b8860b";
+        badgeColor = "linear-gradient(135deg, #121212 0%, #2a2a2a 50%, #121212 100%)"; // Hyper-Luxe Onyx
+        badgeText = "#d4af37"; // Gold Text
+        badgeBorder = "2px solid #d4af37";
+        badgeTitle = "Market-Sync: Verified";
     }
 
     const headerBadge = `
-        <div class="pmt-verified-header" style="margin-bottom: 20px; padding: 12px 15px; background: ${badgeColor}; color: ${badgeText}; border: ${badgeBorder}; border-radius: 8px; font-weight: 800; text-align: center; font-size: 1.25em; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-transform: uppercase; letter-spacing: 1px;">
-            💎 PlayMoreTCG Precision Verified 💎
+        <div class="pmt-verified-header" style="margin-bottom: 20px; padding: 14px 15px; background: ${badgeColor}; color: ${badgeText}; border: ${badgeBorder}; border-radius: 10px; font-weight: 900; text-align: center; font-size: 1.3em; box-shadow: 0 8px 16px rgba(0,0,0,0.3); text-transform: uppercase; letter-spacing: 2px;">
+            ✦ PlayMoreTCG ${badgeTitle} ✦
         </div>
     `;
 
     const techIntelligence = `
-        <div class="pmt-tech" style="margin-top: 15px; padding: 12px; background: #f8f9fa; border-left: 4px solid #007bff; font-size: 0.8em; color: #444;">
-            <p style="margin: 0;"><strong>Listing Intelligence:</strong> Identified via <strong>PlayMoreTCG Neural AI</strong>. This card successfully passed stability-locked phash verification for 100% identification certainty.</p>
+        <div class="pmt-tech" style="margin-top: 15px; padding: 14px; background: #fffdf5; border-left: 5px solid #d4af37; font-size: 0.85em; color: #333; border-radius: 0 8px 8px 0; border: 1px solid #eee; border-left-width: 5px;">
+            <p style="margin: 0;"><strong>Dominance Audit:</strong> This card successfully passed <strong>Stability-Locked phash Verification</strong>. Price synced to live Meta-Data during <strong>Market Spike Buffer #2026</strong>. Stop leaving money on the table; list yours in 5 seconds.</p>
         </div>
     `;
 
     const whyPmt = `
-        <div class="pmt-why" style="margin-top: 25px; padding: 20px; border: 2px solid #e9ecef; border-radius: 12px; font-size: 0.9em; background: #fff;">
-            <p style="text-align: center; font-size: 1.1em; margin-bottom: 15px;"><strong>Join 10,000+ Collectors in the PlayMoreTCG Ecosystem</strong></p>
-            <ul style="padding-left: 20px; color: #444;">
-                <li><strong>Neural Identification:</strong> Powered by the high-speed PlayMoreTCG machine-learning scanner engine.</li>
-                <li><strong>Professional Cockpit:</strong> Advanced inventory management for elite collectors and grinders.</li>
-                <li><strong>Precision Verified:</strong> This seller utilizes the PlayMoreTCG AI Cockpit for maximum data accuracy.</li>
+        <div class="pmt-why" style="margin-top: 25px; padding: 25px; border: 2px solid #1a1a1a; border-radius: 15px; font-size: 0.9em; background: #fff; box-shadow: 0 10px 20px rgba(0,0,0,0.05);">
+            <p style="text-align: center; font-size: 1.3em; margin-bottom: 5px; font-weight: 900; color: #d4af37; text-transform: uppercase;"><strong>Price. Scan. List. Dominate.</strong></p>
+            <p style="text-align: center; margin-bottom: 20px; color: #666; font-weight: 600;">Your card inventory is dead weight until it's listed.</p>
+            <ul style="padding-left: 20px; color: #1a1a1a; margin-bottom: 25px; line-height: 1.8;">
+                <li><strong>Profit Protection:</strong> Stop manual research. Catch price spikes before they vanish.</li>
+                <li><strong>Unfair Velocity:</strong> 5-second Scan-to-List loop turns cardboard into cash instantly.</li>
+                <li><strong>Market Dominance:</strong> Outpace the competition who still lists by hand.</li>
             </ul>
-            <div style="margin-top: 20px; text-align: center; border-top: 1px solid #eee; padding-top: 15px;">
-                <p style="font-weight: bold; color: #007bff; margin-bottom: 5px;">Scan Your Own Collection for FREE</p>
-                <p style="margin: 0; font-size: 1.2em; font-weight: 900;">Search for "PlayMoreTCG" online to digitize your cards</p>
+            <div style="margin-top: 20px; text-align: center; border-top: 2px solid #f8f9fa; padding-top: 20px;">
+                <p style="font-weight: 900; color: #1a1a1a; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1.5px;">Dominate the Local Meta</p>
+                <p style="margin: 0; font-size: 1.25em; font-weight: 900; color: #007bff;">Search for <strong>PlayMoreTCG</strong> Online to Start</p>
             </div>
         </div>
     `;
@@ -313,7 +316,7 @@ export const exportToEbay = (options: ExportOptions) => {
             "Add", // Action
             categoryId, // Category
             `[PlayMoreTCG Verified] ${card.card_name}`, // Title
-            "Search PlayMoreTCG online to scan yours", // Subtitle (Cockpit Focus)
+            "Price. Scan. List. Dominate | Search PlayMoreTCG", // Subtitle (Hyper Liquidity)
             formatMarketplaceBody(card), // Description
             conditionId, // ConditionID
             card.card_image_url || "", // PicURL
