@@ -9,6 +9,7 @@ export type CollectionCard = {
   card_id: string;
   card_name: string;
   card_image_url: string | null;
+  user_photo_url: string | null;
   card_set: string | null;
   card_number: string | null;
   card_type: string | null;
@@ -87,6 +88,7 @@ export const useCollection = () => {
     card_id: card.card_id,
     card_name: card.card_name,
     card_image_url: card.card_image_url || null,
+    user_photo_url: card.user_photo_url || null,
     card_set: card.card_set || null,
     card_number: card.card_number || null,
     card_type: card.card_type || null,

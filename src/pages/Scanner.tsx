@@ -109,6 +109,7 @@ const Scanner = () => {
   const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>([]);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const [frozenFrame, setFrozenFrame] = useState<string | null>(null);
+  const [capturedPhotoDataUrl, setCapturedPhotoDataUrl] = useState<string | null>(null);
   const [autoScan, setAutoScan] = useState(true);
   const [frameStability, setFrameStability] = useState(0); // 0-1 similarity score
   const [proximityWarning, setProximityWarning] = useState(false);
@@ -214,7 +215,52 @@ const Scanner = () => {
     }
   };
 
-  const addCardToCollection = useCallback((card: any, isAuto = false) => {
+  const uploadUserPhoto = useCallback(async (dataUrl: string): Promise<string | null> => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return null;
+
+      // Convert data URL to blob
+      const [meta, base64Data] = dataUrl.split(",");
+      const mimeMatch = meta.match(/^data:(.*?);/);
+      const mimeType = mimeMatch?.[1] || "image/jpeg";
+      const binaryString = atob(base64Data);
+      const bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: mimeType });
+
+      const ext = mimeType === "image/png" ? "png" : "jpg";
+      const filePath = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+      const { error } = await supabase.storage
+        .from("card-photos")
+        .upload(filePath, blob, { contentType: mimeType, upsert: false });
+
+      if (error) {
+        console.error("Photo upload failed:", error.message);
+        return null;
+      }
+
+      const { data: urlData } = supabase.storage
+        .from("card-photos")
+        .getPublicUrl(filePath);
+
+      return urlData.publicUrl;
+    } catch (err) {
+      console.error("Photo upload error:", err);
+      return null;
+    }
+  }, []);
+
+  const addCardToCollection = useCallback(async (card: any, isAuto = false, capturedPhotoDataUrl?: string) => {
+    // Upload photo in background — don't block card addition
+    let userPhotoUrl: string | null = null;
+    if (capturedPhotoDataUrl) {
+      userPhotoUrl = await uploadUserPhoto(capturedPhotoDataUrl);
+    }
+
     addCard.mutate({
       game: game,
       card_id: card.card_id,
@@ -225,11 +271,12 @@ const Scanner = () => {
       card_type: card.card_type,
       energy_type: card.energy_type,
       quantity: 1,
+      user_photo_url: userPhotoUrl,
     });
     setSessionCards(prev => [card, ...prev]);
     setFlyOffCard(card.card_image_url);
     setTimeout(() => setFlyOffCard(null), 800);
-    hasMovedRef.current = false; // Reset for next scan
+    hasMovedRef.current = false;
     triggerHaptic("success");
     if (successSound.current) successSound.current.play().catch(() => { });
 
@@ -239,7 +286,7 @@ const Scanner = () => {
         description: "Auto-added to session",
       });
     }
-  }, [addCard, game]);
+  }, [addCard, game, uploadUserPhoto]);
 
   const scanImage = async (originalImageDataUrl: string, isRetry = false) => {
     setScanning(true);
@@ -356,8 +403,9 @@ const Scanner = () => {
     if (data.candidates?.length > 0) {
       const top = data.candidates[0];
       if (top.confidence >= 0.85) {
-        addCardToCollection(top, true);
+        addCardToCollection(top, true, capturedPhotoDataUrl || undefined);
         setFrozenFrame(null);
+        setCapturedPhotoDataUrl(null);
         setScanning(false);
       } else {
         setCandidates(data.candidates);
@@ -367,6 +415,7 @@ const Scanner = () => {
       toast({ title: "No card detected", description: "Try again with better lighting or zoom in.", variant: "destructive" });
       triggerHaptic("error");
       setFrozenFrame(null);
+      setCapturedPhotoDataUrl(null);
     }
   };
 
@@ -389,7 +438,12 @@ const Scanner = () => {
     canvas.getContext("2d")!.drawImage(video, 0, 0);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
 
-    if (!isAuto) setFrozenFrame(dataUrl); // Only freeze on manual capture
+    if (!isAuto) {
+      setFrozenFrame(dataUrl);
+      setCapturedPhotoDataUrl(dataUrl);
+    } else {
+      setCapturedPhotoDataUrl(dataUrl); // Always capture for photo storage
+    }
 
     // burst-capture logic for auto-scan
     let finalImageDataUrl = dataUrl;
@@ -511,6 +565,7 @@ const Scanner = () => {
     reader.onload = async (ev) => {
       const dataUrl = ev.target?.result as string;
       setFrozenFrame(dataUrl);
+      setCapturedPhotoDataUrl(dataUrl);
       await scanImage(dataUrl);
     };
     reader.readAsDataURL(file);
@@ -519,16 +574,18 @@ const Scanner = () => {
   };
 
   const handleManualAdd = (card: ScanCandidate) => {
-    addCardToCollection(card, false);
+    addCardToCollection(card, false, capturedPhotoDataUrl || undefined);
     setCandidates([]);
     setSelectedCard(null);
     setFrozenFrame(null);
+    setCapturedPhotoDataUrl(null);
   };
 
   const resetScan = () => {
     setCandidates([]);
     setSelectedCard(null);
     setFrozenFrame(null);
+    setCapturedPhotoDataUrl(null);
     // Optional: Clear hash if user explicitly seeks reset, though keeping it prevents immediate re-scan of same card
     // lastScannedHash.current = null; 
   };
