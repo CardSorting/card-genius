@@ -1,25 +1,25 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Camera, Cpu, Save, ArrowRight } from "lucide-react";
+import { Camera, DollarSign, Layers, ArrowRight } from "lucide-react";
 
 const steps = [
   {
     step: "01",
     icon: Camera,
     title: "Scan Any Card",
-    desc: "Point your phone camera or type a name. Our AI identifies the card, set, and edition instantly.",
+    desc: "Point your phone camera or type a name. Our AI identifies the card, set, and edition instantly across Pokémon, Magic, and Yu-Gi-Oh!.",
   },
   {
     step: "02",
-    icon: Cpu,
-    title: "AI Builds the Deck",
-    desc: "The engine evaluates every card you own — analyzing synergies, ratios, and live meta data to output a winning list.",
+    icon: DollarSign,
+    title: "Set Your Price",
+    desc: "Add your own custom price to each card. Track your collection's total value at a glance — your prices, your way.",
   },
   {
     step: "03",
-    icon: Save,
-    title: "Save & Compete",
-    desc: "One tap to save. Share with teammates, export to clipboard, or take it straight to your next tournament.",
+    icon: Layers,
+    title: "Build & Compete",
+    desc: "For MTG & Yu-Gi-Oh! players — our AI builds tournament-ready decks from your actual collection, optimized for synergies and the current meta.",
   },
 ];
 
@@ -31,10 +31,10 @@ const HowItWorksSection = () => (
           How It Works
         </p>
         <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
-          Tournament-ready in three steps
+          Scan, price, and play in three steps
         </h2>
         <p className="mt-3 text-muted-foreground">
-          No setup. No learning curve. Just better decks.
+          No setup. No learning curve. Just smarter collecting.
         </p>
       </div>
 

@@ -10,7 +10,7 @@ const games = [
     color: "text-energy-fire",
     bg: "bg-energy-fire/10",
     borderHover: "hover:border-energy-fire/30",
-    bullets: ["Energy typing & weakness math", "Evolution line optimization", "Prize trade theory", "Consistency engine tuning"],
+    bullets: ["AI card scanning & identification", "Custom price tracking per card", "Collection value dashboard", "Set & rarity organization"],
   },
   {
     name: "Magic: The Gathering",
@@ -18,7 +18,7 @@ const games = [
     color: "text-energy-water",
     bg: "bg-energy-water/10",
     borderHover: "hover:border-energy-water/30",
-    bullets: ["Karsten-accurate mana bases", "Color identity & format rules", "CMC curve architecture", "Tempo & threat modeling"],
+    bullets: ["AI card scanning & pricing", "Smart deck builder with AI", "Karsten-accurate mana bases", "CMC curve architecture"],
   },
   {
     name: "Yu-Gi-Oh!",
@@ -26,7 +26,7 @@ const games = [
     color: "text-energy-psychic",
     bg: "bg-energy-psychic/10",
     borderHover: "hover:border-energy-psychic/30",
-    bullets: ["Ratio science & starter density", "Combo flowchart mapping", "Engine layering & garnets", "40-card optimization"],
+    bullets: ["AI card scanning & pricing", "Smart deck builder with AI", "Combo flowchart mapping", "40-card optimization"],
   },
 ];
 
@@ -37,7 +37,7 @@ const GamesSection = () => (
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">Supported Games</p>
         <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Three games. Zero compromises.</h2>
         <p className="mt-3 max-w-lg mx-auto text-muted-foreground">
-          Not a generic tool — purpose-built AI that understands each game's mechanics, ban lists, and meta.
+          Purpose-built AI that understands each game's cards, sets, and mechanics.
         </p>
       </div>
 

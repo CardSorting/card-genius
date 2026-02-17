@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Plus, Minus, Loader2, ScanLine, ArrowUpDown, LayoutGrid, CheckSquare, Trash2, Filter, Layers, Info, CheckCircle2, MoreHorizontal, X } from "lucide-react";
+import { Search, Plus, Minus, Loader2, ScanLine, ArrowUpDown, LayoutGrid, CheckSquare, Trash2, Filter, Layers, Info, CheckCircle2, MoreHorizontal, X, DollarSign } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import MtgCardSearch from "@/components/MtgCardSearch";
@@ -80,7 +80,7 @@ const SortDrawer = ({
 };
 
 const Collection = () => {
-  const { data: cards, isLoading, updateQuantity, bulkDelete } = useCollection();
+  const { data: cards, isLoading, updateQuantity, bulkDelete, updatePrice } = useCollection();
   const { game } = useGameContext();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -157,6 +157,8 @@ const Collection = () => {
 
   const totalCards = cards?.reduce((sum, c) => sum + c.quantity, 0) ?? 0;
   const uniqueCount = cards?.length ?? 0;
+  const totalValue = cards?.reduce((sum, c) => sum + (c.user_price ?? 0) * c.quantity, 0) ?? 0;
+  const pricedCount = cards?.filter((c) => c.user_price !== null && c.user_price !== undefined).length ?? 0;
 
   const handleMassDelete = () => {
     if (confirm(`Are you sure you want to delete ${selectedCards.size} cards?`)) {
@@ -246,11 +248,13 @@ const Collection = () => {
         </div>
 
         <div className="group rounded-2xl border bg-card p-4 shadow-sm transition-all hover:shadow-md">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2 flex justify-between">
-            Completion <span>{Math.round((uniqueCount / 100) * 100)}%</span>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+            <DollarSign className="h-3 w-3" /> Collection Value
           </p>
-          <Progress value={(uniqueCount / 100) * 100} className="h-2" />
-          <p className="text-[10px] font-medium text-muted-foreground mt-2">Target: 100 cards</p>
+          <p className="text-xl font-black tracking-tight leading-tight">
+            ${totalValue.toFixed(2)}
+          </p>
+          <p className="text-[10px] font-medium text-muted-foreground mt-1">{pricedCount} of {uniqueCount} priced</p>
         </div>
       </div>
 
@@ -433,6 +437,7 @@ const Collection = () => {
               card={card}
               game={game}
               onUpdateQuantity={updateQuantity.mutate}
+              onUpdatePrice={updatePrice.mutate}
               onPreview={() => setPreviewCard(card)}
               isManageMode={isManageMode}
               isSelected={selectedCards.has(card.id)}
@@ -512,16 +517,19 @@ const Collection = () => {
 };
 
 const CardTile = ({
-  card, game, onUpdateQuantity, onPreview, isManageMode, isSelected, onToggleSelect,
+  card, game, onUpdateQuantity, onUpdatePrice, onPreview, isManageMode, isSelected, onToggleSelect,
 }: {
   card: CollectionCard; game: string;
   onUpdateQuantity: (args: { id: string; quantity: number }) => void;
+  onUpdatePrice: (args: { id: string; price: number | null }) => void;
   onPreview: () => void;
   isManageMode?: boolean;
   isSelected?: boolean;
   onToggleSelect?: (id: string) => void;
 }) => {
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [editingPrice, setEditingPrice] = useState(false);
+  const [priceInput, setPriceInput] = useState(card.user_price?.toString() ?? "");
   const isRare = card.rarity?.toLowerCase().includes("rare") || card.rarity?.toLowerCase().includes("mythic");
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -605,10 +613,52 @@ const CardTile = ({
           )}
         </div>
 
-        <div className="flex flex-1 flex-col justify-between p-2 space-y-1.5">
+        <div className="flex flex-1 flex-col justify-between p-2 space-y-1">
           <p className="line-clamp-1 text-[11px] font-bold leading-none tracking-tight sm:text-xs">
             {card.card_name}
           </p>
+
+          {/* Price row */}
+          {!isManageMode && (
+            <div className="flex items-center gap-1">
+              {editingPrice ? (
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={priceInput}
+                  onChange={(e) => setPriceInput(e.target.value)}
+                  onBlur={() => {
+                    const val = parseFloat(priceInput);
+                    onUpdatePrice({ id: card.id, price: isNaN(val) ? null : val });
+                    setEditingPrice(false);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                    if (e.key === "Escape") { setPriceInput(card.user_price?.toString() ?? ""); setEditingPrice(false); }
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  autoFocus
+                  className="w-full h-5 text-[10px] font-bold bg-muted/50 border border-primary/30 rounded px-1 focus:outline-none focus:ring-1 focus:ring-primary/50"
+                  placeholder="0.00"
+                />
+              ) : (
+                <button
+                  onClick={(e) => { e.stopPropagation(); setEditingPrice(true); setPriceInput(card.user_price?.toString() ?? ""); }}
+                  className={cn(
+                    "flex items-center gap-0.5 text-[10px] font-bold transition-colors rounded px-1 py-0.5 -ml-1",
+                    card.user_price != null
+                      ? "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
+                      : "text-muted-foreground/50 hover:bg-muted/50 hover:text-muted-foreground"
+                  )}
+                  title="Set price"
+                >
+                  <DollarSign className="h-2.5 w-2.5" />
+                  {card.user_price != null ? card.user_price.toFixed(2) : "Set price"}
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="flex items-center justify-between gap-1 mt-auto">
             <div className="flex-1 min-w-0">

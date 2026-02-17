@@ -21,6 +21,15 @@ export const GAME_CONFIG: Record<Game, { label: string; emoji: string; bg: strin
     glow: "shadow-[0_0_20px_hsl(210_80%_55%/0.08)]",
     accent: "hsl(210 80% 55%)",
   },
+  pokemon: {
+    label: "Pokémon",
+    emoji: "⚡",
+    bg: "bg-[hsl(45_90%_50%/0.1)]",
+    border: "border-[hsl(45_90%_50%/0.3)]",
+    text: "text-[hsl(45_90%_50%)]",
+    glow: "shadow-[0_0_20px_hsl(45_90%_50%/0.08)]",
+    accent: "hsl(45 90% 50%)",
+  },
 };
 
 type Props = {
