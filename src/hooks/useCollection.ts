@@ -140,6 +140,7 @@ export const useCollection = () => {
       try {
         return await fn();
       } catch (err) {
+        console.error(`Retry attempt ${attempt + 1} failed:`, err);
         if (attempt === retries - 1) throw err;
         await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 500));
       }
@@ -156,6 +157,7 @@ export const useCollection = () => {
       if (!user) throw new Error("You must be logged in to add cards");
 
       const dbPayload = buildDbPayload(card);
+      console.log("Adding card with payload:", { ...dbPayload, game, user_id: user.id });
 
       return withRetry(async () => {
         const { data: existing, error: lookupError } = await supabase
@@ -166,22 +168,34 @@ export const useCollection = () => {
           .eq("user_id", user.id)
           .maybeSingle();
 
-        if (lookupError) throw lookupError;
+        if (lookupError) {
+          console.error("Lookup error:", lookupError);
+          throw lookupError;
+        }
 
         if (existing) {
+          console.log("Existing card found, updating quantity:", existing);
           const { error } = await supabase
             .from("collections")
             .update({ quantity: existing.quantity + ((card.quantity as number) || 1) })
             .eq("id", existing.id);
-          if (error) throw error;
+          if (error) {
+            console.error("Update error:", error);
+            throw error;
+          }
           return { id: existing.id };
         } else {
+          console.log("New card, inserting...");
           const { data, error } = await supabase
             .from("collections")
             .insert({ ...dbPayload, user_id: user.id, quantity: (card.quantity as number) || 1, game })
             .select("id")
             .single();
-          if (error) throw error;
+          if (error) {
+            console.error("Insert error:", error);
+            throw error;
+          }
+          console.log("Insert successful, new ID:", data.id);
           return { id: data.id };
         }
       });
@@ -207,7 +221,7 @@ export const useCollection = () => {
       return { previous };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["collection"] });
+      queryClient.invalidateQueries({ queryKey: ["collection", user?.id, game] });
     },
     onError: (e: Error, _card, context) => {
       // Roll back optimistic update
@@ -217,7 +231,7 @@ export const useCollection = () => {
       toast({ title: "Failed to save card", description: e.message, variant: "destructive" });
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["collection"] });
+      queryClient.invalidateQueries({ queryKey: ["collection", user?.id, game] });
     },
     // Allow multiple concurrent scan saves without waiting
     retry: false,

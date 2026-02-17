@@ -257,7 +257,7 @@ If you can identify multiple possible cards, return an array of objects.`,
     if (candidates.length === 0 && identifications.length > 0) {
       const id = identifications[0];
       const fallback: Record<string, unknown> = {
-        card_id: `manual-${Date.now()}`, card_name: id.name || "Unknown",
+        card_id: `manual-${crypto.randomUUID()}`, card_name: id.name || "Unknown",
         card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
         card_type: (id as any).type || (game === "mtg" ? "Creature" : "Monster"),
         energy_type: "",
