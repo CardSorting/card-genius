@@ -15,6 +15,7 @@ export type CollectionCard = {
   energy_type: string | null;
   quantity: number;
   game: string;
+  user_price: number | null;
   // MTG fields
   mana_cost: string | null;
   color_identity: string[] | null;
@@ -282,5 +283,31 @@ export const useCollection = () => {
     },
   });
 
-  return { ...query, addCard, updateQuantity, bulkDelete };
+  const updatePrice = useMutation({
+    mutationFn: async ({ id, price }: { id: string; price: number | null }) => {
+      const { error } = await supabase.from("collections").update({ user_price: price }).eq("id", id);
+      if (error) throw error;
+    },
+    onMutate: async ({ id, price }) => {
+      await queryClient.cancelQueries({ queryKey: ["collection", user?.id, game] });
+      const previous = queryClient.getQueryData<CollectionCard[]>(["collection", user?.id, game]);
+      if (previous) {
+        queryClient.setQueryData<CollectionCard[]>(["collection", user?.id, game], (old) =>
+          old?.map((c) => (c.id === id ? { ...c, user_price: price } : c)) ?? []
+        );
+      }
+      return { previous };
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["collection", user?.id, game], context.previous);
+      }
+      toast({ title: "Error updating price", description: err.message, variant: "destructive" });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["collection"] });
+    },
+  });
+
+  return { ...query, addCard, updateQuantity, bulkDelete, updatePrice };
 };

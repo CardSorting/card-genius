@@ -24,7 +24,8 @@ const AppLayout = () => {
     navigate("/auth");
   };
 
-  const appName = game === "mtg" ? "🔮 SpellBook" : "🌀 DuelVault";
+  const appName = game === "mtg" ? "🔮 SpellBook" : game === "yugioh" ? "🌀 DuelVault" : "⚡ PokéVault";
+  const showDeckBuilder = game !== "pokemon";
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
@@ -46,7 +47,7 @@ const AppLayout = () => {
 
       <nav className="sticky bottom-0 z-40 border-t bg-card/90 backdrop-blur-md safe-area-bottom">
         <div className="flex h-16 items-center justify-around px-2">
-          {navItems.map(({ to, icon: Icon, label }) => (
+          {navItems.filter(({ to }) => showDeckBuilder || (to !== "/dashboard/deck-builder" && to !== "/dashboard/decks" && to !== "/dashboard/compare")).map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
               to={to}

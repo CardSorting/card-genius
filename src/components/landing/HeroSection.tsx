@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Sparkles, Play, Shield, Clock, CreditCard } from "lucide-react";
+import { ArrowRight, Sparkles, Play, Shield, Clock, CreditCard, ScanLine } from "lucide-react";
 
 const trustPoints = [
   { icon: Clock, text: "Ready in 30 seconds" },
@@ -19,9 +19,9 @@ const HeroSection = () => (
     <div className="container relative py-24 text-center md:py-36 lg:py-44">
       {/* Pill badge */}
       <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-4 py-2 shadow-sm">
-        <Sparkles className="h-3.5 w-3.5 text-primary" />
+        <ScanLine className="h-3.5 w-3.5 text-primary" />
         <span className="text-xs font-medium text-foreground/80">
-          AI-powered deck building for Pokémon · Magic · Yu-Gi-Oh!
+          AI-powered card scanner & price tracker for Pokémon · Magic · Yu-Gi-Oh!
         </span>
       </div>
 
@@ -30,14 +30,14 @@ const HeroSection = () => (
         Scan your cards.
         <br />
         <span className="bg-gradient-to-r from-primary via-primary/80 to-primary/50 bg-clip-text text-transparent">
-          Win more games.
+          Know their value.
         </span>
       </h1>
 
       {/* Value prop — specific, concrete */}
       <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg md:max-w-2xl md:text-xl">
-        Point your camera at any card. Our AI builds tournament-ready decks from{" "}
-        <span className="font-medium text-foreground/70">your actual collection</span> — optimized for synergies, ratios, and the current meta.
+        Point your camera at any card. Our AI identifies it instantly, then{" "}
+        <span className="font-medium text-foreground/70">track your collection's value</span> with custom pricing. Plus, build tournament-ready decks from your cards.
       </p>
 
       {/* Primary + Secondary CTA */}
@@ -47,7 +47,7 @@ const HeroSection = () => (
             size="lg"
             className="h-12 gap-2 rounded-full px-8 text-base font-semibold shadow-lg shadow-primary/25 transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/35 sm:px-10"
           >
-            Build Your First Deck — It's Free
+            Start Scanning — It's Free
             <ArrowRight className="h-4 w-4" />
           </Button>
         </Link>
@@ -77,7 +77,7 @@ const HeroSection = () => (
         <div className="flex items-center justify-center gap-8 sm:gap-12">
           <div className="text-center">
             <p className="text-xl font-bold tracking-tight">12K+</p>
-            <p className="text-[11px] text-muted-foreground">Players</p>
+            <p className="text-[11px] text-muted-foreground">Collectors</p>
           </div>
           <div className="h-8 w-px bg-border/40" />
           <div className="text-center">

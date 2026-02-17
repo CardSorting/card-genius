@@ -1,14 +1,15 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ScanLine, Layers, Brain, Archive, Zap, Shield, ArrowRight } from "lucide-react";
+import { ScanLine, DollarSign, Layers, Brain, Archive, Zap, Shield, ArrowRight } from "lucide-react";
 
 const features = [
   { icon: ScanLine, title: "AI Card Scanner", desc: "Identify any card in under a second — across every set ever printed for all three games.", tag: "Core" },
-  { icon: Layers, title: "Smart Deck Builder", desc: "AI evaluates your entire collection and outputs tournament-ready lists with strategy notes and reasoning.", tag: "Core" },
+  { icon: DollarSign, title: "Custom Price Tracker", desc: "Set your own prices on every card and track your collection's total value in real time.", tag: "Core" },
+  { icon: Layers, title: "Smart Deck Builder", desc: "AI evaluates your MTG & Yu-Gi-Oh! collection and outputs tournament-ready lists with strategy notes.", tag: "Build" },
   { icon: Brain, title: "Archetype Fusion", desc: "Discovers mechanical bridges between partial archetypes in your collection to create unique, unexpected builds.", tag: "AI" },
-  { icon: Archive, title: "Collection Vault", desc: "Track every card with quantities, sets, rarity, and instant search. Your collection in the cloud.", tag: "Organize" },
-  { icon: Zap, title: "Multi-Game Engine", desc: "Pokémon, Magic, and Yu-Gi-Oh! — each powered by game-specific logic, rules, and meta awareness.", tag: "Platform" },
+  { icon: Archive, title: "Collection Vault", desc: "Track every card with quantities, sets, rarity, pricing, and instant search. Your collection in the cloud.", tag: "Organize" },
+  { icon: Zap, title: "Multi-Game Engine", desc: "Pokémon, Magic, and Yu-Gi-Oh! — each powered by game-specific logic and card databases.", tag: "Platform" },
   { icon: Shield, title: "Encrypted Cloud Sync", desc: "Your data is encrypted, backed up, and accessible from any device. Never lose a collection again.", tag: "Platform" },
 ];
 
@@ -17,8 +18,8 @@ const FeaturesSection = () => (
     <div className="container">
       <div className="mb-16 text-center">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">Features</p>
-        <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Built for players who hate losing</h2>
-        <p className="mt-3 text-muted-foreground">Every tool a competitive player needs — nothing you don't.</p>
+        <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Built for collectors who know their cards' worth</h2>
+        <p className="mt-3 text-muted-foreground">Every tool a serious collector and player needs — nothing you don't.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

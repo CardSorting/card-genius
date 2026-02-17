@@ -64,6 +64,7 @@ export type Database = {
           toughness: string | null
           updated_at: string
           user_id: string
+          user_price: number | null
           watermark: string | null
           weaknesses: Json | null
         }
@@ -116,6 +117,7 @@ export type Database = {
           toughness?: string | null
           updated_at?: string
           user_id: string
+          user_price?: number | null
           watermark?: string | null
           weaknesses?: Json | null
         }
@@ -168,6 +170,7 @@ export type Database = {
           toughness?: string | null
           updated_at?: string
           user_id?: string
+          user_price?: number | null
           watermark?: string | null
           weaknesses?: Json | null
         }
