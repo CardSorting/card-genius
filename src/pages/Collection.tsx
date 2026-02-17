@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Plus, Minus, Loader2, ScanLine, ArrowUpDown, LayoutGrid, CheckSquare, Trash2, Filter, Layers, Info, CheckCircle2, MoreHorizontal, X, DollarSign } from "lucide-react";
+import { Search, Plus, Minus, Loader2, ScanLine, ArrowUpDown, LayoutGrid, CheckSquare, Trash2, Filter, Layers, Info, CheckCircle2, MoreHorizontal, X, DollarSign, Camera } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import MtgCardSearch from "@/components/MtgCardSearch";
@@ -530,6 +530,7 @@ const CardTile = ({
   const [imgLoaded, setImgLoaded] = useState(false);
   const [editingPrice, setEditingPrice] = useState(false);
   const [priceInput, setPriceInput] = useState(card.user_price?.toString() ?? "");
+  const [showUserPhoto, setShowUserPhoto] = useState(false);
   const isRare = card.rarity?.toLowerCase().includes("rare") || card.rarity?.toLowerCase().includes("mythic");
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -586,11 +587,11 @@ const CardTile = ({
         )}
 
         <div className="overflow-hidden">
-          {card.card_image_url ? (
+          {(showUserPhoto && card.user_photo_url) || card.card_image_url ? (
             <div className="relative aspect-[2.5/3.5] overflow-hidden bg-muted">
               {!imgLoaded && <div className="absolute inset-0 animate-pulse bg-muted" />}
               <img
-                src={card.card_image_url}
+                src={(showUserPhoto && card.user_photo_url) ? card.user_photo_url : (card.card_image_url || "")}
                 alt={card.card_name}
                 className={cn(
                   "h-full w-full object-cover transition-all duration-500 group-hover:scale-110",
@@ -606,6 +607,16 @@ const CardTile = ({
                     ×{card.quantity}
                   </Badge>
                 </div>
+              )}
+              {/* Photo toggle button */}
+              {!isManageMode && card.user_photo_url && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); setShowUserPhoto(!showUserPhoto); setImgLoaded(false); }}
+                  className="absolute left-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-background/80 backdrop-blur-md text-foreground shadow-md transition-all hover:bg-background active:scale-90"
+                  title={showUserPhoto ? "Show official image" : "Show your photo"}
+                >
+                  <Camera className="h-3 w-3" />
+                </button>
               )}
             </div>
           ) : (
