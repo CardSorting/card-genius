@@ -117,7 +117,9 @@ const Scanner = () => {
   const [sessionCards, setSessionCards] = useState<any[]>([]); // Current session scans
   const [cooldownRemaining, setCooldownRemaining] = useState(0); // in ms
   const [stableFrameCount, setStableFrameCount] = useState(0); // For UI feedback
+  const [flyOffCard, setFlyOffCard] = useState<string | null>(null); // For success animation
   const successSound = useRef<HTMLAudioElement | null>(null);
+  const hasMovedRef = useRef(false); // Track motion since last scan for bypass
   const lastScannedHash = useRef<string | null>(null);
   const scanRingBuffer = useRef<string[]>([]); // Last 5 unique hashes
   const lastAttemptHash = useRef<string | null>(null); // For motion tracking
@@ -225,6 +227,9 @@ const Scanner = () => {
       quantity: 1,
     });
     setSessionCards(prev => [card, ...prev]);
+    setFlyOffCard(card.card_image_url);
+    setTimeout(() => setFlyOffCard(null), 800);
+    hasMovedRef.current = false; // Reset for next scan
     triggerHaptic("success");
     if (successSound.current) successSound.current.play().catch(() => { });
 
@@ -456,17 +461,21 @@ const Scanner = () => {
             const isGlarey = glareScore > 0.07;
             setGlareWarning(isGlarey);
 
-            // Card-Swap Awareness: If visual change is massive, reset cooldown
-            if (cooldownRemaining > 0 && stability < 0.35) {
-              console.log("Card swap detected! Resetting cooldown...");
-              setCooldownRemaining(0);
-              lastAutoScanTime.current = 0;
+            // Adaptive Cooldown Bypass & Movement Lock
+            if (stability < 0.45) hasMovedRef.current = true; // Mark that user has moved/swapped
+
+            if (cooldownRemaining > 0) {
+              if (hasMovedRef.current && stability > 0.92 && !isTooFar && !isGlarey) {
+                setCooldownRemaining(0);
+                lastAutoScanTime.current = 0;
+              }
             }
 
-            if (stability > 0.92 && !isTooFar && !isGlarey) { // Extremely stable & passing checks
+            // Strict Movement Lock: Only trigger stability build-up if a move was detected since last scan
+            if (stability > 0.92 && !isTooFar && !isGlarey && (cooldownRemaining === 0 && hasMovedRef.current)) {
               setStableFrameCount(prev => {
                 const updated = prev + 1;
-                if (updated > 0 && updated < 3) triggerHaptic("click"); // Haptic tick
+                if (updated > 0 && updated < 3) triggerHaptic("click");
                 if (updated === 1 && !scanning) captureAndScan(true);
                 if (updated >= 3) {
                   lastAutoScanTime.current = Date.now();
@@ -478,6 +487,9 @@ const Scanner = () => {
             } else {
               setStableFrameCount(0);
             }
+
+            // If we aren't scanning and cooldown is done, but haven't moved yet...
+            // we just stay in setStableFrameCount(0) and wait
           }
           lastAttemptHash.current = currentHash;
         }
@@ -572,7 +584,21 @@ const Scanner = () => {
           50% { opacity: 0.15; }
         }
         .animate-aura {
-          animation: aura-pulse 3s ease-in-out infinite;
+          animation: aura-pulse 4s ease-in-out infinite;
+        }
+        @keyframes fly-to-tray {
+          0% { transform: scale(1) translate(0, 0); opacity: 1; border-radius: 12px; }
+          100% { transform: scale(0.1) translate(-150px, 400px); opacity: 0; border-radius: 50%; }
+        }
+        .animate-fly-off {
+          animation: fly-to-tray 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        @keyframes metronome {
+          0%, 100% { opacity: 0.05; transform: scale(1); }
+          50% { opacity: 0.2; transform: scale(1.02); }
+        }
+        .animate-metronome {
+          animation: metronome 8s ease-in-out infinite;
         }
       `}</style>
 
@@ -698,9 +724,10 @@ const Scanner = () => {
             {/* Ambient State Aura */}
             <div
               className={cn(
-                "absolute inset-0 transition-all duration-1000 animate-aura",
-                cooldownRemaining > 0 ? "bg-black/40" :
-                  stableFrameCount > 0 ? "bg-primary/20" : "bg-blue-500/5"
+                "absolute inset-0 transition-all duration-1000",
+                cooldownRemaining > 0 ? "bg-black/40 animate-aura" :
+                  stableFrameCount > 0 ? "bg-primary/20 animate-aura" :
+                    hasMovedRef.current ? "bg-blue-500/10 animate-metronome" : "bg-white/5 animate-metronome"
               )}
             />
 
@@ -739,7 +766,7 @@ const Scanner = () => {
                           r="36"
                           fill="transparent"
                           stroke="currentColor"
-                          strokeWidth="4"
+                          strokeWidth="3"
                           className="text-white/5"
                         />
                         <circle
@@ -748,35 +775,38 @@ const Scanner = () => {
                           r="36"
                           fill="transparent"
                           stroke="currentColor"
-                          strokeWidth="4"
+                          strokeWidth="3"
                           strokeDasharray={226}
                           strokeDashoffset={226 * (cooldownRemaining / AUTO_SCAN_COOLDOWN_MS)}
-                          className="text-primary/60 transition-all duration-100 ease-linear shadow-[0_0_10px_rgba(59,130,246,0.5)]"
+                          className="text-primary/40 transition-all duration-100 ease-linear"
                         />
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <span className="text-2xl font-black tabular-nums text-white animate-pulse">
-                          {Math.ceil(cooldownRemaining / 1000)}
+                        <span className="text-xl font-black tabular-nums text-white/90">
+                          {Math.ceil(cooldownRemaining / 1000)}s
                         </span>
-                        <span className="text-[8px] font-black uppercase tracking-widest text-white/60">Next</span>
                       </div>
                     </div>
-                    <Badge variant="outline" className="bg-primary/10 border-primary/20 text-primary uppercase tracking-[0.2em] px-4 py-0.5 text-[8px]">
-                      Resetting
-                    </Badge>
+                    <div className="flex flex-col items-center gap-1">
+                      <Badge variant="outline" className="bg-black/60 border-white/10 text-[8px] uppercase tracking-[0.3em] px-3 py-0.5 text-white/60">
+                        Cooldown
+                      </Badge>
+                      <span className="text-[10px] font-black text-primary animate-pulse uppercase tracking-widest">
+                        Swap Card
+                      </span>
+                    </div>
                   </div>
                 ) : scanning ? (
-                  <div className="flex flex-col items-center gap-2 animate-portal">
-                    <div className="h-12 w-12 rounded-full border-4 border-primary border-t-transparent animate-spin" />
-                    <span className="text-[11px] font-black text-primary uppercase tracking-[0.3em] drop-shadow-[0_0_8px_rgba(59,130,246,0.5)]">
+                  <div className="flex flex-col items-center gap-3 animate-portal">
+                    <div className="h-14 w-14 rounded-full border-4 border-primary border-t-transparent animate-spin shadow-[0_0_20px_rgba(59,130,246,0.5)]" />
+                    <span className="text-xs font-black text-primary uppercase tracking-[0.4em] drop-shadow-md">
                       Indexing
                     </span>
                   </div>
                 ) : stableFrameCount > 0 ? (
-                  <div className="flex flex-col items-center gap-3 scale-110 transition-transform duration-300">
+                  <div className="flex flex-col items-center gap-4 scale-110 transition-transform duration-300">
                     <div className="relative h-20 w-20 flex items-center justify-center">
                       <svg className="h-full w-full rotate-[-90deg]">
-                        {/* Segmented Stability Loader */}
                         {[0, 1, 2].map(i => (
                           <circle
                             key={i}
@@ -786,7 +816,7 @@ const Scanner = () => {
                             fill="transparent"
                             stroke="currentColor"
                             strokeWidth="6"
-                            strokeDasharray="68 3" // Roughly 1/3 segments
+                            strokeDasharray="68 3"
                             strokeDashoffset={-(71 * i)}
                             className={cn(
                               "transition-all duration-500",
@@ -796,25 +826,43 @@ const Scanner = () => {
                         ))}
                       </svg>
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <div className={cn("h-4 w-4 rounded-full transition-all duration-300", stableFrameCount >= 3 ? "bg-primary scale-150" : "bg-white/40")} />
+                        <div className={cn("h-4 w-4 rounded-full shadow-[0_0_10px_rgba(59,130,246,0.3)] transition-all duration-300", stableFrameCount >= 3 ? "bg-primary scale-150" : "bg-white/40")} />
                       </div>
                     </div>
-                    <span className="text-[12px] font-black text-white uppercase tracking-[0.25em] bg-primary/90 backdrop-blur-md px-4 py-1 rounded-full shadow-xl">
-                      Steady
-                    </span>
+                    <div className="flex flex-col items-center gap-1.5">
+                      <span className="text-[11px] font-black text-white uppercase tracking-[0.3em] bg-primary/90 px-5 py-1 rounded-full shadow-2xl">
+                        Stay Still
+                      </span>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-4 opacity-100">
-                    <div className="relative h-16 w-16 group">
-                      <div className="absolute inset-0 rounded-full border-2 border-white/5 animate-spin-slow" />
-                      <div className="absolute inset-2 rounded-full border border-white/10 border-dashed animate-spin-slow reverse" />
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <Camera className="h-6 w-6 text-white/20" />
+                    {!hasMovedRef.current && cooldownRemaining === 0 ? (
+                      <div className="flex flex-col items-center gap-4">
+                        <div className="relative h-16 w-16">
+                          <div className="absolute inset-0 rounded-full border-2 border-white/20 animate-metronome" />
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="h-8 w-8 rounded-full bg-white/5 animate-pulse" />
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.5em]">
+                          Ready for next
+                        </span>
                       </div>
-                    </div>
-                    <span className="text-[10px] font-black text-white/30 uppercase tracking-[0.4em] translate-y-1">
-                      Ready
-                    </span>
+                    ) : (
+                      <>
+                        <div className="relative h-16 w-16 group">
+                          <div className="absolute inset-0 rounded-full border-2 border-white/5 animate-spin-slow" />
+                          <div className="absolute inset-2 rounded-full border border-white/10 border-dashed animate-spin-slow reverse" />
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <Camera className="h-6 w-6 text-white/20" />
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-black text-white/30 uppercase tracking-[0.4em] translate-y-1">
+                          Ready
+                        </span>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
@@ -943,6 +991,15 @@ const Scanner = () => {
           </Button>
         )}
       </div>
+
+      {/* Success Fly-off Animation */}
+      {flyOffCard && (
+        <div className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none">
+          <div className="w-32 h-44 rounded-xl border-2 border-primary overflow-hidden shadow-2xl animate-fly-off">
+            <img src={flyOffCard} alt="Scanned card" className="w-full h-full object-cover" />
+          </div>
+        </div>
+      )}
 
       <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
 
