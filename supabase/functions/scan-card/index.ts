@@ -5,6 +5,31 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+interface YgoCardIdentification {
+  name: string;
+  type: string;
+  attribute?: string;
+  level?: number;
+  atk?: number;
+  def?: number;
+  race?: string;
+  passcode?: string;
+  set_code?: string;
+  confidence: number;
+}
+
+interface MtgCardIdentification {
+  name: string;
+  set: string;
+  number: string;
+  type: string;
+  mana_cost: string;
+  color_identity: string[];
+  confidence: number;
+}
+
+type Identification = YgoCardIdentification | MtgCardIdentification;
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -16,6 +41,7 @@ serve(async (req) => {
       });
     }
 
+    // @ts-expect-error: Deno is available in Supabase functions
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
@@ -83,7 +109,7 @@ If you can identify multiple possible cards, return an array of objects.`,
     const aiData = await aiResponse.json();
     const content = aiData.choices?.[0]?.message?.content || "";
 
-    let identifications: any[];
+    let identifications: Identification[];
     try {
       const cleaned = content.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
       const parsed = JSON.parse(cleaned);
@@ -117,9 +143,10 @@ If you can identify multiple possible cards, return an array of objects.`,
         return type || "Monster";
       };
 
-      for (const id of identifications.slice(0, 3)) {
+      for (const rawId of identifications.slice(0, 3)) {
+        const id = rawId as YgoCardIdentification;
         try {
-          let ygoData: any;
+          let ygoData: { data?: any[] } | null = null;
 
           // Strategy 1: Passcode Search (Most Accurate)
           if (id.passcode && id.passcode.length === 8 && !id.passcode.startsWith("0000")) {
@@ -135,19 +162,21 @@ If you can identify multiple possible cards, return an array of objects.`,
             const nameRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${searchName}`);
             if (nameRes.ok) {
               const results = await nameRes.json();
-              const fullData = results.data || [];
+              // deno-lint-ignore no-explicit-any
+              const fullData = (results.data || []) as any[];
 
               if (fullData.length === 1) {
                 ygoData = { data: [fullData[0]] };
               } else if (fullData.length > 1) {
                 // Multi-factor scoring logic
-                const scoredResults = fullData.map((a: any) => {
+                const scoredResults = fullData.map((a) => {
                   let score = 0;
                   // Stats (High Weight)
                   if (a.atk === id.atk) score += 10;
                   if (a.def === id.def) score += 10;
                   // Set Code (Tie-breaker Weight)
-                  if (id.set_code && a.card_sets?.some((s: any) => s.set_code?.toLowerCase().includes(id.set_code.toLowerCase()))) score += 15;
+                  // deno-lint-ignore no-explicit-any
+                  if (id.set_code && a.card_sets?.some((s: any) => s.set_code?.toLowerCase().includes(id.set_code!.toLowerCase()))) score += 15;
                   // Attribute & Race (Medium Weight)
                   if (a.attribute === id.attribute) score += 5;
                   if (a.race === id.race) score += 5;
@@ -158,7 +187,7 @@ If you can identify multiple possible cards, return an array of objects.`,
                   return { card: a, score };
                 });
 
-                const bestMatch = scoredResults.sort((a: any, b: any) => b.score - a.score)[0].card;
+                const bestMatch = scoredResults.sort((a, b) => b.score - a.score)[0].card;
                 ygoData = { data: [bestMatch] };
               }
             }
@@ -195,7 +224,8 @@ If you can identify multiple possible cards, return an array of objects.`,
         } catch { /* skip */ }
       }
     } else if (game === "mtg") {
-      for (const id of identifications.slice(0, 3)) {
+      for (const rawId of identifications.slice(0, 3)) {
+        const id = rawId as MtgCardIdentification;
         try {
           const scryfallRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(id.name)}`);
           if (scryfallRes.ok) {
@@ -226,15 +256,21 @@ If you can identify multiple possible cards, return an array of objects.`,
     // Fallback
     if (candidates.length === 0 && identifications.length > 0) {
       const id = identifications[0];
-      const fallback: any = {
+      const fallback: Record<string, unknown> = {
         card_id: `manual-${Date.now()}`, card_name: id.name || "Unknown",
-        card_image_url: "", card_set: id.set || "", card_number: id.number || "",
-        card_type: id.type || (game === "mtg" ? "Creature" : "Monster"),
+        card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
+        card_type: (id as any).type || (game === "mtg" ? "Creature" : "Monster"),
         energy_type: "",
         confidence: (id.confidence || 0.5) * 0.7,
       };
-      if (game === "yugioh") { fallback.atk = id.atk; fallback.def = id.def; fallback.level = id.level; fallback.attribute = id.attribute || ""; fallback.card_race = id.race || ""; }
-      if (game === "mtg") { fallback.mana_cost = id.mana_cost || ""; fallback.color_identity = id.color_identity || []; fallback.cmc = 0; fallback.rarity = ""; fallback.oracle_text = ""; }
+      if (game === "yugioh") {
+        const yid = id as YgoCardIdentification;
+        fallback.atk = yid.atk; fallback.def = yid.def; fallback.level = yid.level; fallback.attribute = yid.attribute || ""; fallback.card_race = yid.race || "";
+      }
+      if (game === "mtg") {
+        const mid = id as MtgCardIdentification;
+        fallback.mana_cost = mid.mana_cost || ""; fallback.color_identity = mid.color_identity || []; fallback.cmc = 0; fallback.rarity = ""; fallback.oracle_text = "";
+      }
       candidates.push(fallback);
     }
 

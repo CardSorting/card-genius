@@ -39,7 +39,7 @@ const GOOGLE_CATEGORY_MAP: Record<string, string> = {
 };
 
 export interface ExportCard {
-    id: string; // Internal/Supabase ID
+    id?: string; // Internal/Supabase ID
     card_id: string; // Game-specific unique ID (e.g., Scryfall ID)
     tcgplayer_id?: string;
     cardmarket_id?: string;

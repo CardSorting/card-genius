@@ -1,6 +1,8 @@
-export function validateDeck(deckResult: any, collection: any[], copyLimit: number) {
-    const ownedMap = new Map(collection.map((c: any) => [c.card_id, c.quantity]));
-    const imageMap = new Map(collection.map((c: any) => [c.card_id, c.card_image_url]));
+import { Card, Deck, Collection } from "../types.ts";
+
+export function validateDeck(deckResult: Deck, collection: Collection, copyLimit: number) {
+    const ownedMap = new Map(collection.map((c: Card) => [c.card_id, c.quantity]));
+    const imageMap = new Map(collection.map((c: Card) => [c.card_id, c.card_image_url]));
 
     if (!deckResult.cards || !Array.isArray(deckResult.cards)) {
         throw new Error("Invalid deck format: missing cards array");
@@ -17,8 +19,8 @@ export function validateDeck(deckResult: any, collection: any[], copyLimit: numb
     }
 
     // Filter out any 0-quantity cards and recalculate total
-    deckResult.cards = deckResult.cards.filter((c: any) => (c.quantity || 0) > 0);
-    deckResult.total_cards = deckResult.cards.reduce((sum: number, c: any) => sum + (c.quantity || 0), 0);
+    deckResult.cards = deckResult.cards.filter((c: Card) => (c.quantity || 0) > 0);
+    deckResult.total_cards = deckResult.cards.reduce((sum: number, c: Card) => sum + (c.quantity || 0), 0);
 
     return deckResult;
 }

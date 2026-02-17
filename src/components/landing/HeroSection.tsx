@@ -49,7 +49,7 @@ const HeroSection = () => (
             size="lg"
             className="h-14 gap-2 rounded-full px-10 text-lg font-black shadow-2xl shadow-red-600/30 transition-all hover:scale-[1.08] hover:shadow-red-600/50 sm:px-12 bg-red-600 hover:bg-red-700 animate-bounce-subtle"
           >
-            Claim Your AI Ownership — Stop Growing Extinct
+            Claim Your AI Ownership — Prevent your store from going extinct
             <ArrowRight className="h-5 w-5" />
           </Button>
         </Link>

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { type Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
 import { useGameContext } from "@/hooks/useGameContext";
 import { useToast } from "@/hooks/use-toast";
@@ -34,13 +35,13 @@ export type CollectionCard = {
   card_race: string | null;
   // Pokemon fields
   hp: string | null;
-  abilities: any[] | null;
-  attacks: any[] | null;
-  weaknesses: any[] | null;
+  abilities: Json[] | null;
+  attacks: Json[] | null;
+  weaknesses: Json[] | null;
   retreat_cost: number | null;
   evolves_from: string | null;
   subtypes: string[] | null;
-  resistances: any[] | null;
+  resistances: Json[] | null;
   // YGO fields
   archetype: string | null;
   description: string | null;
@@ -49,12 +50,12 @@ export type CollectionCard = {
   link_value: number | null;
   link_markers: string[] | null;
   // Global
-  legalities: any | null;
+  legalities: Json | null;
   artist: string | null;
   // Pokemon fields (Tier 4)
   rules: string[] | null;
   regulation_mark: string | null;
-  ancient_trait: any | null;
+  ancient_trait: Json | null;
   // MTG fields (Tier 4)
   loyalty: string | null;
   defense_stats: string | null;
@@ -84,52 +85,52 @@ export const useCollection = () => {
     enabled: !!user,
   });
 
-  const buildDbPayload = (card: Record<string, any>) => ({
-    card_id: card.card_id,
-    card_name: card.card_name,
-    card_image_url: card.card_image_url || null,
-    user_photo_url: card.user_photo_url || null,
-    card_set: card.card_set || null,
-    card_number: card.card_number || null,
-    card_type: card.card_type || null,
-    energy_type: card.energy_type || null,
-    mana_cost: card.mana_cost || null,
-    color_identity: card.color_identity || null,
-    cmc: card.cmc ?? null,
-    rarity: card.rarity || null,
-    oracle_text: card.oracle_text || null,
-    atk: card.atk ?? null,
-    def: card.def ?? null,
-    level: card.level ?? null,
-    attribute: card.attribute || null,
-    card_race: card.card_race || null,
-    power: card.power || null,
-    toughness: card.toughness || null,
-    flavor_text: card.flavor_text || null,
-    loyalty: card.loyalty || null,
-    defense_stats: card.defense_stats || null,
-    watermark: card.watermark || null,
-    archetype: card.archetype || null,
-    description: card.description || null,
-    pendulum_scale: card.pendulum_scale ?? null,
-    pendulum_text: card.pendulum_text || null,
-    link_value: card.link_value ?? null,
-    link_markers: card.link_markers || null,
-    raw_type: card.raw_type || null,
-    frame_type: card.frame_type || null,
-    hp: card.hp || null,
-    abilities: card.abilities || null,
-    attacks: card.attacks || null,
-    weaknesses: card.weaknesses || null,
-    retreat_cost: card.retreat_cost ?? null,
-    evolves_from: card.evolves_from || null,
-    subtypes: card.subtypes || null,
-    resistances: card.resistances || null,
-    rules: card.rules || null,
-    regulation_mark: card.regulation_mark || null,
-    ancient_trait: card.ancient_trait || null,
-    legalities: card.legalities || null,
-    artist: card.artist || null,
+  const buildDbPayload = (card: Record<string, unknown>) => ({
+    card_id: card.card_id as string,
+    card_name: card.card_name as string,
+    card_image_url: (card.card_image_url as string) || null,
+    user_photo_url: (card.user_photo_url as string) || null,
+    card_set: (card.card_set as string) || null,
+    card_number: (card.card_number as string) || null,
+    card_type: (card.card_type as string) || null,
+    energy_type: (card.energy_type as string) || null,
+    mana_cost: (card.mana_cost as string) || null,
+    color_identity: (card.color_identity as string[]) || null,
+    cmc: (card.cmc as number) ?? null,
+    rarity: (card.rarity as string) || null,
+    oracle_text: (card.oracle_text as string) || null,
+    atk: (card.atk as number) ?? null,
+    def: (card.def as number) ?? null,
+    level: (card.level as number) ?? null,
+    attribute: (card.attribute as string) || null,
+    card_race: (card.card_race as string) || null,
+    power: (card.power as string) || null,
+    toughness: (card.toughness as string) || null,
+    flavor_text: (card.flavor_text as string) || null,
+    loyalty: (card.loyalty as string) || null,
+    defense_stats: (card.defense_stats as string) || null,
+    watermark: (card.watermark as string) || null,
+    archetype: (card.archetype as string) || null,
+    description: (card.description as string) || null,
+    pendulum_scale: (card.pendulum_scale as number) ?? null,
+    pendulum_text: (card.pendulum_text as string) || null,
+    link_value: (card.link_value as number) ?? null,
+    link_markers: (card.link_markers as string[]) || null,
+    raw_type: (card.raw_type as string) || null,
+    frame_type: (card.frame_type as string) || null,
+    hp: (card.hp as string) || null,
+    abilities: (card.abilities as Json[]) || null,
+    attacks: (card.attacks as Json[]) || null,
+    weaknesses: (card.weaknesses as Json[]) || null,
+    retreat_cost: (card.retreat_cost as number) ?? null,
+    evolves_from: (card.evolves_from as string) || null,
+    subtypes: (card.subtypes as string[]) || null,
+    resistances: (card.resistances as Json[]) || null,
+    rules: (card.rules as string[]) || null,
+    regulation_mark: (card.regulation_mark as string) || null,
+    ancient_trait: (card.ancient_trait as Json) || null,
+    legalities: (card.legalities as Json) || null,
+    artist: (card.artist as string) || null,
   });
 
   // Retry helper with exponential backoff
@@ -149,7 +150,7 @@ export const useCollection = () => {
     mutationFn: async (card: {
       card_id: string;
       card_name: string;
-      [key: string]: any;
+      [key: string]: unknown;
     }) => {
       if (!user) throw new Error("You must be logged in to add cards");
 
@@ -169,13 +170,13 @@ export const useCollection = () => {
         if (existing) {
           const { error } = await supabase
             .from("collections")
-            .update({ quantity: existing.quantity + (card.quantity || 1) })
+            .update({ quantity: existing.quantity + ((card.quantity as number) || 1) })
             .eq("id", existing.id);
           if (error) throw error;
         } else {
           const { error } = await supabase
             .from("collections")
-            .insert({ ...dbPayload, user_id: user.id, quantity: card.quantity || 1, game });
+            .insert({ ...dbPayload, user_id: user.id, quantity: (card.quantity as number) || 1, game });
           if (error) throw error;
         }
       });
@@ -189,12 +190,12 @@ export const useCollection = () => {
         const existingIdx = previous.findIndex((c) => c.card_id === card.card_id);
         if (existingIdx >= 0) {
           const updated = [...previous];
-          updated[existingIdx] = { ...updated[existingIdx], quantity: updated[existingIdx].quantity + (card.quantity || 1) };
+          updated[existingIdx] = { ...updated[existingIdx], quantity: updated[existingIdx].quantity + ((card.quantity as number) || 1) };
           queryClient.setQueryData(["collection", user?.id, game], updated);
         } else {
           queryClient.setQueryData(["collection", user?.id, game], [
             ...previous,
-            { ...buildDbPayload(card), id: `temp-${Date.now()}`, quantity: card.quantity || 1, game } as CollectionCard,
+            { ...buildDbPayload(card), id: `temp-${Date.now()}`, quantity: (card.quantity as number) || 1, game } as CollectionCard,
           ]);
         }
       }

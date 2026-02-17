@@ -9,9 +9,6 @@ import {
 import { validateDeck } from "./services/deck-validator.ts";
 import { BuildRequest } from "./types.ts";
 
-// deno-lint-ignore no-explicit-any
-const DenoAny = Deno as any;
-
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -39,7 +36,8 @@ serve(async (req: Request) => {
       });
     }
 
-    const LOVABLE_API_KEY = DenoAny.env.get("LOVABLE_API_KEY");
+    // @ts-expect-error: Deno is available in Supabase functions
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY not configured");
     }
@@ -47,8 +45,8 @@ serve(async (req: Request) => {
     let finalSystemPrompt: string;
     let collectionSummary: string;
     let finalUserMessage: string;
-    let toolChoice: any = undefined;
-    let tools: any[] = [];
+    let toolChoice: unknown = undefined;
+    let tools: unknown[] = [];
     let copyLimitValue = 4;
 
     if (mode === "analyze") {
@@ -108,7 +106,7 @@ serve(async (req: Request) => {
       toolChoice = { type: "function", function: { name: "suggest_decks" } };
 
     } else if (mode === "refine") {
-      const { prompt, summary } = buildRefinePrompt(game, format, currentDeck, userFeedback!, collection, competitiveMode, isBeginner);
+      const { prompt, summary } = buildRefinePrompt(game, format, currentDeck!, userFeedback!, collection, competitiveMode, isBeginner);
       finalSystemPrompt = prompt;
       collectionSummary = summary;
       finalUserMessage = `${randomSeed()}\n\nHere is the current deck list:\n${JSON.stringify(currentDeck?.cards, null, 2)}\n\nUser Refinement Request: "${userFeedback}"\n\nRefine this deck using your expert knowledge and the available collection. Maintain the core identity unless the request specifically asks for a pivot. Output the FULL refined deck list.\n\n${collectionSummary}`;

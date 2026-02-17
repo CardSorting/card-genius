@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { type Json } from "@/integrations/supabase/types";
 import {
   calculatePhash,
   compareHashes,
@@ -74,7 +75,7 @@ type ScanCandidate = {
   link_value?: number;
   link_markers?: string[];
   // Global
-  legalities?: any;
+  legalities?: Json;
   artist?: string;
   // MTG fields (Tier 4)
   loyalty?: string;
@@ -115,7 +116,7 @@ const Scanner = () => {
   const [proximityWarning, setProximityWarning] = useState(false);
   const [glareWarning, setGlareWarning] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-  const [sessionCards, setSessionCards] = useState<any[]>([]); // Current session scans
+  const [sessionCards, setSessionCards] = useState<ScanCandidate[]>([]); // Current session scans
   const [cooldownRemaining, setCooldownRemaining] = useState(0); // in ms
   const [stableFrameCount, setStableFrameCount] = useState(0); // For UI feedback
   const [flyOffCard, setFlyOffCard] = useState<string | null>(null); // For success animation
@@ -149,7 +150,7 @@ const Scanner = () => {
         await videoRef.current.play();
         setCameraActive(true);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.warn("High-quality camera init failed, trying fallback...", err);
 
       try {
@@ -161,13 +162,15 @@ const Scanner = () => {
           setCameraActive(true);
           toast({ title: "Camera started (Low Quality)", description: "Could not access high-quality back camera." });
         }
-      } catch (fallbackErr: any) {
+      } catch (fallbackErr) {
         console.error("Camera init failed:", fallbackErr);
 
         let title = "Camera error";
         let description = "Could not start camera.";
 
-        if (fallbackErr.name === "NotAllowedError" || fallbackErr.name === "PermissionDeniedError") {
+        const err = fallbackErr as Error; // Cast to access name/message safely
+
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
           title = "Permission denied";
           description = "Please allow camera access in your browser settings.";
         } else if (fallbackErr.name === "NotFoundError" || fallbackErr.name === "DevicesNotFoundError") {
@@ -185,14 +188,6 @@ const Scanner = () => {
     }
   }, [toast]);
 
-  // Auto-start camera on mount
-  useEffect(() => {
-    startCamera();
-    return () => {
-      stopCamera();
-    };
-  }, [startCamera]);
-
   const stopCamera = useCallback(() => {
     if (videoRef.current?.srcObject) {
       (videoRef.current.srcObject as MediaStream).getTracks().forEach((t) => t.stop());
@@ -200,6 +195,14 @@ const Scanner = () => {
     }
     setCameraActive(false);
   }, []);
+
+  // Auto-start camera on mount
+  useEffect(() => {
+    startCamera();
+    return () => {
+      stopCamera();
+    };
+  }, [startCamera, stopCamera]);
 
   useEffect(() => {
     // Initialize success sound
@@ -254,7 +257,7 @@ const Scanner = () => {
     }
   }, []);
 
-  const addCardToCollection = useCallback(async (card: any, isAuto = false, capturedPhotoDataUrl?: string) => {
+  const addCardToCollection = useCallback(async (card: ScanCandidate, isAuto = false, capturedPhotoDataUrl?: string) => {
     // Upload photo in background — don't block card addition
     let userPhotoUrl: string | null = null;
     if (capturedPhotoDataUrl) {
@@ -286,7 +289,7 @@ const Scanner = () => {
         description: "Auto-added to session",
       });
     }
-  }, [addCard, game, uploadUserPhoto]);
+  }, [addCard, game, uploadUserPhoto, toast]);
 
   const scanImage = async (originalImageDataUrl: string, isRetry = false) => {
     setScanning(true);
@@ -390,8 +393,9 @@ const Scanner = () => {
       }
 
       processScanResults(data);
-    } catch (error: any) {
-      toast({ title: "Scan failed", description: error.message, variant: "destructive" });
+    } catch (error) {
+      const err = error as Error;
+      toast({ title: "Scan failed", description: err.message, variant: "destructive" });
       triggerHaptic("error");
       setFrozenFrame(null);
     } finally {
@@ -399,7 +403,7 @@ const Scanner = () => {
     }
   };
 
-  const processScanResults = (data: any) => {
+  const processScanResults = (data: { candidates?: ScanCandidate[] }) => {
     if (data.candidates?.length > 0) {
       const top = data.candidates[0];
       if (top.confidence >= 0.85) {
@@ -466,7 +470,7 @@ const Scanner = () => {
     }
 
     await scanImage(finalImageDataUrl);
-  }, [scanning, autoScan]);
+  }, [scanning, scanImage]);
 
   // Auto-scan logic - Stability Triggered
   useEffect(() => {
@@ -556,7 +560,7 @@ const Scanner = () => {
 
     const requestId = requestAnimationFrame(analysisLoop);
     return () => cancelAnimationFrame(requestId);
-  }, [autoScan, cameraActive, scanning, candidates.length, captureAndScan]);
+  }, [autoScan, cameraActive, scanning, candidates.length, captureAndScan, isRetrying, cooldownRemaining]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -713,9 +717,9 @@ const Scanner = () => {
             </div>
             <div className="px-2 py-3 flex gap-3 overflow-x-auto scrollbar-hide">
               {sessionCards.map((card, i) => (
-                <div key={`${card.id}-${i}`} className="flex-shrink-0 relative group">
+                <div key={`${card.card_id}-${i}`} className="flex-shrink-0 relative group">
                   <div className="w-16 h-22 rounded-md overflow-hidden border border-white/10 shadow-lg transition-transform group-hover:scale-105">
-                    <img src={card.image_url} alt="" className="w-full h-full object-cover" />
+                    <img src={card.card_image_url} alt="" className="w-full h-full object-cover" />
                   </div>
                   <div className="absolute -top-1 -right-1 bg-green-500 rounded-full p-0.5 border border-black">
                     <Check className="h-2 w-2 text-white" />

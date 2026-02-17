@@ -9,8 +9,10 @@ import {
     exportToCardmarket
 } from "@/utils/exportUtils";
 
+import { CollectionCard } from "@/hooks/useCollection";
+
 interface UseExportProps {
-    cards: any[];
+    cards: CollectionCard[];
     game: string;
     selectedIds?: Set<string>;
 }

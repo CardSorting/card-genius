@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { DeckCard, DeckResult, AISuggestion, mtgArchetypes, ygoArchetypes } from "./types";
-import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket } from "@/utils/exportUtils";
+import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket, type ExportCard } from "@/utils/exportUtils";
 import { CollectionCard } from "@/hooks/useCollection";
 
 export function useDeckBuilderLogic() {
@@ -50,11 +50,11 @@ export function useDeckBuilderLogic() {
 
     const collectionPayload = useMemo(() => {
         if (!collection) return [];
-        return collection.map((c: any) => ({
+        return collection.map((c: CollectionCard) => ({
             card_id: c.card_id, card_name: c.card_name, card_image_url: c.card_image_url,
             card_type: c.card_type, quantity: c.quantity,
-            rarity: c.rarity, expansion: c.expansion, set_name: c.set_name,
-            collector_number: c.collector_number,
+            rarity: c.rarity, expansion: c.card_set, set_name: c.card_set,
+            collector_number: c.card_number,
             ...(game === "mtg" ? {
                 mana_cost: c.mana_cost, color_identity: c.color_identity, cmc: c.cmc, oracle_text: c.oracle_text,
                 power: c.power, toughness: c.toughness
@@ -93,8 +93,8 @@ export function useDeckBuilderLogic() {
             });
             if (error) throw error;
             setSuggestions(data.suggestions || []);
-        } catch (error: any) {
-            toast({ title: "Analysis failed", description: error.message, variant: "destructive" });
+        } catch (error) {
+            toast({ title: "Analysis failed", description: (error as Error).message, variant: "destructive" });
         } finally { setAnalyzing(false); }
     };
 
@@ -138,8 +138,8 @@ export function useDeckBuilderLogic() {
 
             setResult(buildData);
             toast({ title: "Auto-Pilot Complete!", description: `Built a ${topSuggestion.name} deck for you.` });
-        } catch (error: any) {
-            toast({ title: "Auto-Pilot failed", description: error.message, variant: "destructive" });
+        } catch (error) {
+            toast({ title: "Auto-Pilot failed", description: (error as Error).message, variant: "destructive" });
         } finally {
             setAutoBuilding(false);
         }
@@ -169,8 +169,8 @@ export function useDeckBuilderLogic() {
             });
             if (error) throw error;
             setResult(data);
-        } catch (error: any) {
-            toast({ title: "Build failed", description: error.message, variant: "destructive" });
+        } catch (error) {
+            toast({ title: "Build failed", description: (error as Error).message, variant: "destructive" });
         } finally { setBuilding(false); }
     };
 
@@ -193,8 +193,8 @@ export function useDeckBuilderLogic() {
             if (error) throw error;
             setResult(data);
             toast({ title: "Deck refined!", description: "Strategic adjustments applied based on your feedback." });
-        } catch (error: any) {
-            toast({ title: "Refinement failed", description: error.message, variant: "destructive" });
+        } catch (error) {
+            toast({ title: "Refinement failed", description: (error as Error).message, variant: "destructive" });
         } finally { setBuilding(false); }
     };
 
@@ -214,7 +214,7 @@ export function useDeckBuilderLogic() {
             if (cardsError) throw cardsError;
             toast({ title: "Deck saved!" });
             navigate("/dashboard/decks");
-        } catch (error: any) { toast({ title: "Save failed", description: error.message, variant: "destructive" }); }
+        } catch (error) { toast({ title: "Save failed", description: (error as Error).message, variant: "destructive" }); }
     };
 
     const exportDeck = useCallback(() => {
@@ -226,31 +226,61 @@ export function useDeckBuilderLogic() {
 
     const exportDeckAsShopify = useCallback(() => {
         if (!result) return;
-        exportToShopify({ cards: result.cards as any, filename: `${result.name}_shopify.csv`, game });
+        const exportCards = result.cards.map(c => ({
+            ...c,
+            id: c.card_id,
+            user_price: 0,
+            card_set: c.set_name || c.expansion
+        })) as ExportCard[];
+        exportToShopify({ cards: exportCards, filename: `${result.name}_shopify.csv`, game });
         toast({ title: "Exported to Shopify!", description: "CSV file has been downloaded." });
     }, [result, game, toast]);
 
     const exportDeckAsWooCommerce = useCallback(() => {
         if (!result) return;
-        exportToWooCommerce({ cards: result.cards as any, filename: `${result.name}_woocommerce.csv`, game });
+        const exportCards = result.cards.map(c => ({
+            ...c,
+            id: c.card_id,
+            user_price: 0,
+            card_set: c.set_name || c.expansion
+        })) as ExportCard[];
+        exportToWooCommerce({ cards: exportCards, filename: `${result.name}_woocommerce.csv`, game });
         toast({ title: "Exported to WooCommerce!", description: "CSV file has been downloaded." });
     }, [result, game, toast]);
 
     const exportDeckAsEbay = useCallback(() => {
         if (!result) return;
-        exportToEbay({ cards: result.cards as any, filename: `${result.name}_ebay.csv`, game });
+        const exportCards = result.cards.map(c => ({
+            ...c,
+            id: c.card_id,
+            user_price: 0,
+            card_set: c.set_name || c.expansion
+        })) as ExportCard[];
+        exportToEbay({ cards: exportCards, filename: `${result.name}_ebay.csv`, game });
         toast({ title: "Exported to eBay!", description: "CSV file has been downloaded." });
     }, [result, game, toast]);
 
     const exportDeckAsTCGplayer = useCallback(() => {
         if (!result) return;
-        exportToTCGplayer({ cards: result.cards as any, filename: `${result.name}_tcgplayer.csv`, game });
+        const exportCards = result.cards.map(c => ({
+            ...c,
+            id: c.card_id,
+            user_price: 0,
+            card_set: c.set_name || c.expansion
+        })) as ExportCard[];
+        exportToTCGplayer({ cards: exportCards, filename: `${result.name}_tcgplayer.csv`, game });
         toast({ title: "Exported to TCGplayer!", description: "CSV file has been downloaded." });
     }, [result, game, toast]);
 
     const exportDeckAsCardmarket = useCallback(() => {
         if (!result) return;
-        exportToCardmarket({ cards: result.cards as any, filename: `${result.name}_cardmarket.csv`, game });
+        const exportCards = result.cards.map(c => ({
+            ...c,
+            id: c.card_id,
+            user_price: 0,
+            card_set: c.set_name || c.expansion
+        })) as ExportCard[];
+        exportToCardmarket({ cards: exportCards, filename: `${result.name}_cardmarket.csv`, game });
         toast({ title: "Exported to Cardmarket!", description: "CSV file has been downloaded." });
     }, [result, game, toast]);
 

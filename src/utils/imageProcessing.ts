@@ -384,7 +384,7 @@ export const applyHighContrastFilter = async (imageDataUrl: string): Promise<str
 const CACHE_PREFIX = "card_scan_cache_v1_";
 const CACHE_TTL = 1000 * 60 * 60 * 24; // 24 hours
 
-export const getCachedScan = (game: string, hash: string): any | null => {
+export const getCachedScan = (game: string, hash: string): unknown | null => {
     try {
         const key = `${CACHE_PREFIX}${game}_${hash}`;
         const item = localStorage.getItem(key);
@@ -401,7 +401,7 @@ export const getCachedScan = (game: string, hash: string): any | null => {
     }
 };
 
-export const setCachedScan = (game: string, hash: string, data: any) => {
+export const setCachedScan = (game: string, hash: string, data: unknown) => {
     try {
         const key = `${CACHE_PREFIX}${game}_${hash}`;
         localStorage.setItem(key, JSON.stringify({

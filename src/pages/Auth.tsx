@@ -46,10 +46,11 @@ const Auth = () => {
           description: "We sent you a confirmation link to verify your account.",
         });
       }
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as Error;
       toast({
         title: "Error",
-        description: error.message,
+        description: err.message,
         variant: "destructive",
       });
     } finally {

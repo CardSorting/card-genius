@@ -207,7 +207,7 @@ export const CollectionFilters = ({
                         </Button>
 
                         {selectedCount > 0 && (
-                            <Select onValueChange={(v: any) => handleExport(v)}>
+                            <Select onValueChange={(v) => handleExport(v as "shopify" | "woocommerce" | "ebay" | "tcgplayer" | "cardmarket")}>
                                 <SelectTrigger className="h-8 w-[140px] px-3 text-[10px] font-bold bg-primary/10 border-primary/20 hover:bg-primary/20 transition-all">
                                     <Download className="h-3.5 w-3.5 mr-2" />
                                     <span>Export {selectedCount}</span>

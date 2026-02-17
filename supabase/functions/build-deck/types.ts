@@ -4,10 +4,10 @@ export interface Card {
     card_image_url?: string;
     card_type: string;
     quantity: number;
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
-export interface Collection extends Array<Card> { }
+export type Collection = Card[];
 
 export interface Deck {
     name: string;
@@ -39,5 +39,5 @@ export interface BuildRequest {
     competitiveMode?: "creative" | "max";
     isBeginner?: boolean;
     userFeedback?: string;
-    currentDeck?: any;
+    currentDeck?: Deck;
 }
