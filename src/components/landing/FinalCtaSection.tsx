@@ -13,12 +13,12 @@ const FinalCtaSection = () => (
         <Sparkles className="h-6 w-6 text-primary" />
       </div>
 
-      <h2 className="mx-auto max-w-2xl text-4xl font-black tracking-tight md:text-6xl">
-        The shift is happening. <br />
-        <span className="bg-gradient-to-r from-red-600 to-primary bg-clip-text text-transparent italic">Don't be the last to list.</span>
+      <h2 className="mx-auto max-w-4xl text-4xl font-black tracking-tight md:text-7xl">
+        AI is Re-Owning the Market. <br />
+        <span className="bg-gradient-to-r from-red-600 to-primary bg-clip-text text-transparent italic underline decoration-red-500/30">Don't be Replaced.</span>
       </h2>
-      <p className="mx-auto mt-4 max-w-lg text-muted-foreground text-lg">
-        Manual sellers are losing ground every second. Secure your market position in 30 seconds or risk being listed out permanently.
+      <p className="mx-auto mt-4 max-w-2xl text-muted-foreground text-xl">
+        Manual entry is no longer a business model—it's a path to extinction. Secure your <span className="text-foreground font-black uppercase">AI Market Ownership</span> position today.
       </p>
 
       <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">

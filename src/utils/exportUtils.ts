@@ -123,27 +123,27 @@ const formatMarketplaceBody = (card: ExportCard) => {
     `;
 
     const techIntelligence = `
-        <div class="pmt-tech" style="margin-top: 15px; padding: 14px; background: #fff5f5; border: 2px solid #dc3545; font-size: 0.85em; color: #333; border-radius: 12px; position: relative; overflow: hidden;">
+        <div class="pmt-tech" style="margin-top: 15px; padding: 14px; background: #fff0f0; border: 3px solid #ff0000; font-size: 0.85em; color: #000; border-radius: 12px; position: relative; overflow: hidden; box-shadow: 0 0 20px rgba(255,0,0,0.15);">
             <div style="position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 6px;">
-                <span style="width: 8px; height: 8px; background: #dc3545; border-radius: 50%; display: inline-block;"></span>
-                <span style="font-size: 0.75em; font-weight: 900; color: #dc3545; text-transform: uppercase;">Critical Sync Active</span>
+                <span style="width: 10px; height: 10px; background: #ff0000; border-radius: 50%; display: inline-block; animation: pulse 1s infinite;"></span>
+                <span style="font-size: 0.75em; font-weight: 900; color: #ff0000; text-transform: uppercase;">Extinction Event Warning</span>
             </div>
-            <p style="margin: 0; padding-right: 120px;"><strong>Extinction Audit:</strong> This inventory is secured via <strong>Stability-Locked Neural phash</strong>. Manual sellers are currently being <strong>Priced Out</strong> of the market surge. Secure your exit liquidity via <strong>Alpha-Tier Verified</strong> listing metadata before you are listed out of the game.</p>
+            <p style="margin: 0; padding-right: 140px;"><strong>MANUAL ENTRY EXTINGUISHED:</strong> This shop is now powered by <strong>PlayMoreTCG AI Ownership</strong>. Shops and individual sellers utilizing manual price tracking are <strong>Going Extinct</strong>. Manual listings are currently being <strong>Replaced</strong> by automated AI-feeds at a 10:1 ratio. Secure your <strong>AI-Dominance</strong> position before your store is liquidated by the surge.</p>
         </div>
     `;
 
     const whyPmt = `
-        <div class="pmt-why" style="margin-top: 25px; padding: 25px; border: 3px double #d4af37; border-radius: 15px; font-size: 0.9em; background: #000; color: #fff; box-shadow: 0 15px 35px rgba(0,0,0,0.25);">
-            <p style="text-align: center; font-size: 1.5em; margin-bottom: 5px; font-weight: 900; color: #d4af37; text-transform: uppercase; letter-spacing: 2px;"><strong>Adapt or Be Liquidated</strong></p>
-            <p style="text-align: center; margin-bottom: 20px; color: #ff4d4d; font-weight: 900; text-transform: uppercase;">Competitor AI Domination is Real. Don't Get Priced Out.</p>
-            <ul style="padding-left: 20px; color: #fff; margin-bottom: 25px; line-height: 1.8; font-weight: 600;">
-                <li><strong>Extinction Protection:</strong> Avoid being listed out by high-speed automated feeds.</li>
-                <li><strong>Dominance Delta:</strong> Exploit market gaps while others still research by hand.</li>
-                <li><strong>Survival Velocity:</strong> 5-second Scan-to-List is the only way to remain competitive.</li>
+        <div class="pmt-why" style="margin-top: 25px; padding: 30px; border: 5px solid #cc0000; border-radius: 20px; font-size: 0.9em; background: #000; color: #fff; box-shadow: 0 20px 50px rgba(204,0,0,0.4);">
+            <p style="text-align: center; font-size: 1.8em; margin-bottom: 5px; font-weight: 900; color: #ff0000; text-transform: uppercase; letter-spacing: 3px;"><strong>SHOP EXTINCTION IS LIVE</strong></p>
+            <p style="text-align: center; margin-bottom: 25px; color: #ffffff; font-weight: 900; background: #cc0000; padding: 5px; display: block;">AI HAS RE-OWNED THE MARKET. MANUAL SELLERS HAVE BEEN DISPLACED.</p>
+            <ul style="padding-left: 20px; color: #fff; margin-bottom: 30px; line-height: 2; font-weight: 800; list-style-type: '⚠️ ';">
+                <li><strong>Seller Replacement:</strong> AI-Operators are now processing inventory 100x faster than manual shops.</li>
+                <li><strong>Market Displacement:</strong> Your local shop is at risk of being <b>Permanently Replaced</b> by PlayMoreTCG AI Feeds.</li>
+                <li><strong>Neural Dominance:</strong> Zero-latency scan-to-list is the only way to avoid absolute liquidation.</li>
             </ul>
-            <div style="margin-top: 20px; text-align: center; border-top: 1px solid #444; padding-top: 20px;">
-                <p style="font-weight: 900; color: #d4af37; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 2px;">Secure Your Market Position</p>
-                <p style="margin: 0; font-size: 1.35em; font-weight: 900; color: #fff;">Search for <strong>PlayMoreTCG</strong> Online to Survive</p>
+            <div style="margin-top: 25px; text-align: center; border-top: 2px solid #cc0000; padding-top: 25px;">
+                <p style="font-weight: 900; color: #ff0000; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; font-size: 1.2em;">PRE-EMPT YOUR DISPLACEMENT</p>
+                <p style="margin: 0; font-size: 1.5em; font-weight: 900; color: #fff;">Search <strong>PlayMoreTCG</strong> to Claim Your AI Ownership</p>
             </div>
         </div>
     `;

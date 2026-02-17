@@ -4,9 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Sparkles, Play, Shield, Clock, CreditCard, ScanLine, Zap } from "lucide-react";
 
 const trustPoints = [
-  { icon: Shield, text: "Meta-Shift Protection" },
-  { icon: Zap, text: "Arbitrage Delta Detection" },
-  { icon: Clock, text: "5-Sec Scan-to-List" },
+  { icon: Shield, text: "Institutional Replacement" },
+  { icon: Zap, text: "AI Market Ownership" },
+  { icon: Clock, text: "Zero-Latency Listing" },
 ];
 
 const HeroSection = () => (
@@ -29,18 +29,17 @@ const HeroSection = () => (
       </div>
 
       {/* Headline — emotional, benefit-first */}
-      <h1 className="mx-auto max-w-4xl text-4xl font-black tracking-tight sm:text-6xl md:text-7xl lg:text-[5rem] lg:leading-[1]">
-        The Meta is Shifting.
+      <h1 className="mx-auto max-w-5xl text-4xl font-black tracking-tight sm:text-7xl md:text-8xl lg:text-[6rem] lg:leading-[0.9]">
+        Your Shop is Going Extinct.
         <br />
-        <span className="bg-gradient-to-r from-red-600 via-primary to-primary/80 bg-clip-text text-transparent italic">
-          Don't Get Priced Out.
+        <span className="bg-gradient-to-r from-red-600 via-primary to-primary/80 bg-clip-text text-transparent italic underline decoration-red-500/30">
+          AI is the New Market Owner.
         </span>
       </h1>
 
       {/* Value prop — specific, concrete */}
-      <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg md:max-w-2xl md:text-xl">
-        Your competitors are already using the <span className="font-bold text-foreground">PlayMoreTCG AI Cockpit</span> to dominate the market. Point your camera at any card to secure your market position instantly.{" "}
-        <span className="font-medium text-red-500/80 italic">Manual sellers are being extinguished.</span>
+      <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg md:max-w-2xl md:text-xl font-medium">
+        Manual sellers are not just slow—they are being <span className="text-red-600 font-black uppercase">Replaced</span>. The <span className="font-bold text-foreground underline decoration-primary/30">PlayMoreTCG AI Ecosystem</span> has already displaced 1,000+ shops. Secure survival or accept displacement.
       </p>
 
       {/* Primary + Secondary CTA */}
@@ -48,10 +47,10 @@ const HeroSection = () => (
         <Link to="/auth">
           <Button
             size="lg"
-            className="h-12 gap-2 rounded-full px-8 text-base font-black shadow-lg shadow-red-500/25 transition-all hover:scale-[1.05] hover:shadow-xl hover:shadow-red-500/35 sm:px-10 bg-red-600 hover:bg-red-700"
+            className="h-14 gap-2 rounded-full px-10 text-lg font-black shadow-2xl shadow-red-600/30 transition-all hover:scale-[1.08] hover:shadow-red-600/50 sm:px-12 bg-red-600 hover:bg-red-700 animate-bounce-subtle"
           >
-            Enter the Cockpit — Survive the Shift
-            <ArrowRight className="h-4 w-4" />
+            Claim Your AI Ownership — Stop Growing Extinct
+            <ArrowRight className="h-5 w-5" />
           </Button>
         </Link>
         <Link to="/features">

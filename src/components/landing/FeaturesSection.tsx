@@ -4,20 +4,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ScanLine, DollarSign, Layers, Brain, Archive, Zap, Shield, ArrowRight } from "lucide-react";
 
 const features = [
-  { icon: Brain, title: "Market Panic Protection", desc: "AI detects meta-shifts in real-time. Catch price spikes before your inventory devaluates.", tag: "Survival" },
-  { icon: Shield, title: "Competitor AI Domination", desc: "Manual sellers lose 40% ROI. Our ecosystem ensures you are the one undercutting with precision.", tag: "Elite" },
-  { icon: ScanLine, title: "Liquidation Velocity", desc: "Turn raw cardboard into active marketplace listings in 5 seconds per card. Beat the feed.", tag: "Liquidity" },
-  { icon: Zap, title: "Arbitrage Delta Sync", desc: "Identifies buy/sell gaps across major platforms automatically. Dominate the arbitrage surge.", tag: "Dominate" },
-  { icon: Archive, title: "Institutional Vault", desc: "Total collection security with financial-grade indexing and live market-sync valuation.", tag: "Secure" },
+  { icon: Brain, title: "Market Displacement Shield", desc: "Our AI-driven feeds displace 10 manual sellers per second. Ensure you're the one holding the trigger.", tag: "Ownership" },
+  { icon: Shield, title: "Manual Obsolescence", desc: "Local shops are closing. AI-neutralizing scan speeds allow 1 person to do the work of a 10-man team.", tag: "Efficiency" },
+  { icon: ScanLine, title: "Instant Liquidity Event", desc: "Total store liquidation enabled in minutes. Beat the permanent market cooldown with AI listing velocity.", tag: "Liquidity" },
+  { icon: Zap, title: "Neural Arbitrage Engine", desc: "Institutional-grade delta detection. Exploit buy/sell gaps before manual sellers even check the price.", tag: "Extinguish" },
+  { icon: Archive, title: "AI-Dominance Vault", desc: "Financial-grade indexing protected by neural hash verification. Your assets, secured by the best.", tag: "Control" },
 ];
 
 const FeaturesSection = () => (
   <section id="features" className="border-t py-24">
     <div className="container">
       <div className="mb-16 text-center">
-        <p className="mb-2 text-xs font-black uppercase tracking-[0.3em] text-red-500">Extinction-Level Tooling</p>
-        <h2 className="text-3xl font-black tracking-tight md:text-5xl">Adapt or be Liquidated</h2>
-        <p className="mt-3 text-muted-foreground text-lg">Stop paying the competition for their research. Dominate or get priced out.</p>
+        <p className="mb-2 text-xs font-black uppercase tracking-[0.4em] text-red-600">Total Market Displacement</p>
+        <h2 className="text-3xl font-black tracking-tight md:text-6xl">Manual Entry is Dead.</h2>
+        <p className="mt-3 text-muted-foreground text-xl">The market is being re-owned by AI operators. Reclaim your position or get replaced.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
