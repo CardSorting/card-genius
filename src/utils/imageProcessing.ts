@@ -85,8 +85,8 @@ export const isBlurry = async (imageDataUrl: string): Promise<{ blurry: boolean;
             }
 
             const score = diffSum / (64 * 64);
-            // Heuristic threshold: lower score = more blurry
-            resolve({ blurry: score < 10, score });
+            // Heuristic threshold: lower score = more blurry. Relaxed from 10 to 5.
+            resolve({ blurry: score < 5, score });
         };
         img.onerror = reject;
         img.src = imageDataUrl;
@@ -198,10 +198,183 @@ export const detectCardShape = async (imageDataUrl: string): Promise<{ detected:
             const totalScore = edgeCounter / 1000;
             const distributionScore = centerEdgeCounter / (edgeCounter || 1);
 
-            const detected = totalScore > 0.5 && distributionScore > 0.4;
+            // Relaxed thresholds: totalScore 0.35, distributionScore 0.2 (was 0.3)
+            const detected = totalScore > 0.35 && distributionScore > 0.2;
             resolve({ detected, score: totalScore });
         };
         img.onerror = reject;
+        img.src = imageDataUrl;
+    });
+};
+
+/**
+ * Compares a list of image data URLs and returns the best one based on sharpness and glare.
+ */
+export const getBestFrame = async (frames: string[]): Promise<string> => {
+    const results = await Promise.all(frames.map(async (f) => {
+        const { score: sharpness } = await isBlurry(f);
+        const glare = await detectGlare(f);
+        // Weighted score: higher sharpness is good, lower glare is good.
+        // Glare is 0-1 (percentage of blown pixels), so (1 - glare) is better.
+        const totalScore = (sharpness * 0.7) + ((1 - glare) * 10 * 0.3);
+        return { frame: f, totalScore };
+    }));
+
+    // Sort by totalScore descending
+    results.sort((a, b) => b.totalScore - a.totalScore);
+    return results[0].frame;
+};
+
+/**
+ * Finds the bounding box of a card-like object.
+ * Returns {x, y, w, h} in 0-1 scale.
+ */
+export const findCardBoundingBox = async (imageDataUrl: string): Promise<{ x: number, y: number, w: number, h: number } | null> => {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return resolve(null);
+
+            canvas.width = 100;
+            canvas.height = 100;
+            ctx.drawImage(img, 0, 0, 100, 100);
+
+            const { data } = ctx.getImageData(0, 0, 100, 100);
+            let minX = 100, minY = 100, maxX = 0, maxY = 0;
+            let foundEdges = 0;
+
+            for (let y = 5; y < 95; y++) {
+                for (let x = 5; x < 95; x++) {
+                    const idx = (y * 100 + x) * 4;
+                    const val = (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+                    const right = (data[idx + 4] + data[idx + 5] + data[idx + 6]) / 3;
+                    const down = (data[idx + 400] + data[idx + 401] + data[idx + 402]) / 3;
+
+                    if (Math.abs(val - right) > 25 || Math.abs(val - down) > 25) {
+                        minX = Math.min(minX, x);
+                        minY = Math.min(minY, y);
+                        maxX = Math.max(maxX, x);
+                        maxY = Math.max(maxY, y);
+                        foundEdges++;
+                    }
+                }
+            }
+
+            if (foundEdges < 100) return resolve(null); // Not enough edges
+
+            // Add some padding (5%)
+            minX = Math.max(0, minX - 5);
+            minY = Math.max(0, minY - 5);
+            maxX = Math.min(100, maxX + 5);
+            maxY = Math.min(100, maxY + 5);
+
+            resolve({
+                x: minX / 100,
+                y: minY / 100,
+                w: (maxX - minX) / 100,
+                h: (maxY - minY) / 100
+            });
+        };
+        img.src = imageDataUrl;
+    });
+};
+
+/**
+ * Crops an image to a bounding box.
+ */
+export const cropToBoundingBox = async (imageDataUrl: string, bbox: { x: number, y: number, w: number, h: number }): Promise<string> => {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return resolve(imageDataUrl);
+
+            const sourceX = img.width * bbox.x;
+            const sourceY = img.height * bbox.y;
+            const sourceW = img.width * bbox.w;
+            const sourceH = img.height * bbox.h;
+
+            canvas.width = sourceW;
+            canvas.height = sourceH;
+            ctx.drawImage(img, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW, sourceH);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.src = imageDataUrl;
+    });
+};
+
+/**
+ * Detects glare hotspots in the image center.
+ * Returns a score between 0 and 1 (percentage of blown-out pixels in center).
+ */
+export const detectGlare = async (imageDataUrl: string): Promise<number> => {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return resolve(0);
+
+            canvas.width = 40;
+            canvas.height = 40;
+            ctx.drawImage(img, 0, 0, 40, 40);
+
+            const { data } = ctx.getImageData(10, 10, 20, 20); // Center area
+            let glareCount = 0;
+            const totalPixels = 20 * 20;
+            for (let i = 0; i < data.length; i += 4) {
+                // Highly saturated white/bright pixels
+                if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) {
+                    glareCount++;
+                }
+            }
+            resolve(glareCount / totalPixels);
+        };
+        img.src = imageDataUrl;
+    });
+};
+
+/**
+ * Normalizes brightness and contrast for better API recognition.
+ */
+export const enhanceImage = async (imageDataUrl: string): Promise<string> => {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return resolve(imageDataUrl);
+
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.filter = "contrast(1.2) brightness(1.1)";
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL("image/jpeg", 0.9));
+        };
+        img.src = imageDataUrl;
+    });
+};
+
+/**
+ * Applies a high-contrast grayscale filter for adaptive retries.
+ */
+export const applyHighContrastFilter = async (imageDataUrl: string): Promise<string> => {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return resolve(imageDataUrl);
+
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.filter = "grayscale(1) contrast(1.5) brightness(1.2)";
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL("image/jpeg", 0.9));
+        };
         img.src = imageDataUrl;
     });
 };

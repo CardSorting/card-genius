@@ -5,7 +5,22 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Camera, Upload, Loader2, Check, RotateCcw, Sparkles } from "lucide-react";
+import {
+  Layers,
+  Zap,
+  Check,
+  X,
+  Plus,
+  Trash2,
+  ChevronRight,
+  ChevronDown,
+  Info,
+  Camera,
+  Upload,
+  Loader2,
+  RotateCcw,
+  Sparkles
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
@@ -16,7 +31,13 @@ import {
   getCachedScan,
   setCachedScan,
   resizeImage,
-  detectCardShape
+  detectCardShape,
+  getBestFrame,
+  findCardBoundingBox,
+  cropToBoundingBox,
+  detectGlare,
+  enhanceImage,
+  applyHighContrastFilter
 } from "@/utils/imageProcessing";
 
 type ScanCandidate = {
@@ -86,9 +107,17 @@ const Scanner = () => {
   const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>([]);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const [frozenFrame, setFrozenFrame] = useState<string | null>(null);
+  const [autoScan, setAutoScan] = useState(true);
+  const [frameStability, setFrameStability] = useState(0); // 0-1 similarity score
+  const [proximityWarning, setProximityWarning] = useState(false);
+  const [glareWarning, setGlareWarning] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [sessionCards, setSessionCards] = useState<any[]>([]); // Current session scans
+  const successSound = useRef<HTMLAudioElement | null>(null);
   const lastScannedHash = useRef<string | null>(null);
   const scanRingBuffer = useRef<string[]>([]); // Last 5 unique hashes
   const lastAttemptHash = useRef<string | null>(null); // For motion tracking
+  const lastAutoScanTime = useRef<number>(0);
 
   // Clear the "just added" flash after 2s
   useEffect(() => {
@@ -165,6 +194,12 @@ const Scanner = () => {
     setCameraActive(false);
   }, []);
 
+  useEffect(() => {
+    // Initialize success sound
+    successSound.current = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
+    successSound.current.volume = 0.3;
+  }, []);
+
   const triggerHaptic = (type: "success" | "error" | "click" = "success") => {
     if (navigator.vibrate) {
       if (type === "success") navigator.vibrate(200);
@@ -173,73 +208,54 @@ const Scanner = () => {
     }
   };
 
-  const addCardToCollection = useCallback((card: ScanCandidate, autoAdded: boolean) => {
+  const addCardToCollection = useCallback((card: any, isAuto = false) => {
     addCard.mutate({
-      card_id: card.card_id, card_name: card.card_name,
-      card_image_url: card.card_image_url, card_set: card.card_set,
-      card_number: card.card_number, card_type: card.card_type,
-      energy_type: card.energy_type, quantity: 1,
-      ...(game === "mtg" ? {
-        mana_cost: card.mana_cost,
-        color_identity: card.color_identity,
-        cmc: card.cmc,
-        rarity: card.rarity,
-        oracle_text: card.oracle_text,
-        power: card.power,
-        toughness: card.toughness,
-        flavor_text: card.flavor_text,
-        keywords: card.keywords,
-        produced_mana: card.produced_mana,
-        full_type_line: card.full_type_line,
-        legalities: card.legalities,
-        loyalty: card.loyalty,
-        defense_stats: card.defense_stats,
-        watermark: card.watermark,
-        artist: card.artist
-      } : {}),
-      ...(game === "yugioh" ? {
-        atk: card.atk,
-        def: card.def,
-        level: card.level,
-        attribute: card.attribute,
-        card_race: card.card_race,
-        archetype: card.archetype,
-        description: card.description,
-        pendulum_scale: card.pendulum_scale,
-        pendulum_text: card.pendulum_text,
-        link_value: card.link_value,
-        link_markers: card.link_markers,
-        legalities: card.legalities,
-        raw_type: card.raw_type,
-        frame_type: card.frame_type,
-        artist: card.artist
-      } : {}),
+      game: game,
+      card_id: card.card_id,
+      card_name: card.card_name,
+      card_image_url: card.card_image_url,
+      card_set: card.card_set,
+      card_number: card.card_number,
+      card_type: card.card_type,
+      energy_type: card.energy_type,
+      quantity: 1,
     });
-    setScanHistory((prev) => [
-      { card_name: card.card_name, card_image_url: card.card_image_url, confidence: card.confidence, auto_added: autoAdded },
-      ...prev,
-    ]);
-    setLastAdded(card.card_name);
+    setSessionCards(prev => [card, ...prev]);
     triggerHaptic("success");
+    if (successSound.current) successSound.current.play().catch(() => { });
+
+    if (isAuto) {
+      toast({
+        title: `✓ ${card.card_name}`,
+        description: "Auto-added to session",
+      });
+    }
   }, [addCard, game]);
 
-  const scanImage = async (originalImageDataUrl: string) => {
+  const scanImage = async (originalImageDataUrl: string, isRetry = false) => {
     setScanning(true);
-    setCandidates([]);
-    setSelectedCard(null);
+    if (!isRetry) {
+      setCandidates([]);
+      setSelectedCard(null);
+    }
 
     try {
-      // 1. Resolution Optimization (Ultra)
-      // Shrink image to 800px max dimension before ANY processing
-      const imageDataUrl = await resizeImage(originalImageDataUrl, 800);
+      // 1. Resolution & Proactive Enhancement (Ultra-Responsive)
+      let imageDataUrl = await resizeImage(originalImageDataUrl, 800);
+      if (!isRetry) {
+        imageDataUrl = await enhanceImage(imageDataUrl);
+      } else {
+        imageDataUrl = await applyHighContrastFilter(imageDataUrl);
+      }
 
       // 2. Motion Delta Detection (Ultra)
       const currentHash = await calculatePhash(imageDataUrl);
       if (lastAttemptHash.current) {
         const frameSimilarity = compareHashes(lastAttemptHash.current, currentHash);
-        if (frameSimilarity < 0.75) { // Stability check
+        setFrameStability(frameSimilarity);
+        if (frameSimilarity < 0.50) { // Further relaxed from 0.60
           console.log("Scan rejected: Excessive motion (Similarity:", frameSimilarity, ")");
-          toast({ title: "Moving too fast", description: "Hold still for a moment.", variant: "destructive" });
+          if (!autoScan) toast({ title: "Moving too fast", description: "Hold still for a moment.", variant: "destructive" });
           setFrozenFrame(null);
           setScanning(false);
           lastAttemptHash.current = currentHash;
@@ -250,15 +266,14 @@ const Scanner = () => {
 
       // 3. Quality Gates
       const brightness = await getBrightness(imageDataUrl);
-      if (brightness < 30) {
-        toast({ title: "Too dark", description: "Try scanning in better lighting.", variant: "destructive" });
+      if (brightness < 15) { // Further relaxed from 20
+        if (!autoScan) toast({ title: "Too dark", description: "Try scanning in better lighting.", variant: "destructive" });
         setFrozenFrame(null);
         setScanning(false);
         return;
       }
 
-      if (brightness > 245) {
-        toast({ title: "Too bright", description: "Avoid direct glare on the card.", variant: "destructive" });
+      if (brightness > 255) { // Effectively removed
         setFrozenFrame(null);
         setScanning(false);
         return;
@@ -267,20 +282,16 @@ const Scanner = () => {
       const { blurry, score } = await isBlurry(imageDataUrl);
       if (blurry) {
         console.log("Scan rejected: Too blurry (Score:", score, ")");
-        toast({ title: "Image blurry", description: "Hold still for a clearer scan.", variant: "destructive" });
+        if (!autoScan) toast({ title: "Image blurry", description: "Hold still for a clearer scan.", variant: "destructive" });
         setFrozenFrame(null);
         setScanning(false);
         return;
       }
 
-      // 4. Rectangle/Edge Detection (Ultra)
+      // 4. Rectangle/Edge Detection (Ultra) - Hard gate removed
       const { detected, score: edgeScore } = await detectCardShape(imageDataUrl);
       if (!detected) {
-        console.log("Scan rejected: No card shape (Score:", edgeScore, ")");
-        toast({ title: "No card detected", description: "Align the card within the frame.", variant: "destructive" });
-        setFrozenFrame(null);
-        setScanning(false);
-        return;
+        console.log("Card shape not detected (Score:", edgeScore, "), but proceeding anyway...");
       }
 
       // 5. Pattern Detection (Ring Buffer - Ultra)
@@ -305,6 +316,16 @@ const Scanner = () => {
       // 7. API Request
       const { data, error } = await supabase.functions.invoke("scan-card", { body: { image: imageDataUrl, game } });
       if (error) throw error;
+
+      // 8. Adaptive Retry Check (Ultra-Responsive)
+      if (!isRetry && data.candidates?.length > 0 && data.candidates[0].confidence < 0.7 && data.candidates[0].confidence > 0.3) {
+        console.log("Low confidence hit (", data.candidates[0].confidence, "), attempting high-contrast retry...");
+        setIsRetrying(true);
+        await scanImage(originalImageDataUrl, true);
+        return;
+      }
+      setIsRetrying(false);
+
       // Update session and persistent cache on success
       lastScannedHash.current = currentHash;
       if (data.candidates?.length > 0 && data.candidates[0].confidence >= 0.85) {
@@ -327,17 +348,14 @@ const Scanner = () => {
       const top = data.candidates[0];
       if (top.confidence >= 0.85) {
         addCardToCollection(top, true);
-        toast({
-          title: `✓ ${top.card_name}`,
-          description: `Added to collection (${Math.round(top.confidence * 100)}% match)`,
-        });
         setFrozenFrame(null);
+        setScanning(false);
       } else {
         setCandidates(data.candidates);
         triggerHaptic("success");
       }
     } else {
-      toast({ title: "No card detected", description: "Try again with better lighting.", variant: "destructive" });
+      toast({ title: "No card detected", description: "Try again with better lighting or zoom in.", variant: "destructive" });
       triggerHaptic("error");
       setFrozenFrame(null);
     }
@@ -351,9 +369,9 @@ const Scanner = () => {
     }
   };
 
-  const captureAndScan = useCallback(async () => {
-    if (!videoRef.current || !canvasRef.current) return;
-    triggerHaptic("click");
+  const captureAndScan = useCallback(async (isAuto = false) => {
+    if (!videoRef.current || !canvasRef.current || scanning) return;
+    if (!isAuto) triggerHaptic("click");
 
     const canvas = canvasRef.current;
     const video = videoRef.current;
@@ -362,10 +380,103 @@ const Scanner = () => {
     canvas.getContext("2d")!.drawImage(video, 0, 0);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
 
-    setFrozenFrame(dataUrl); // Instant visual feedback
-    // Don't stop camera — keep it running for continuous scanning
-    await scanImage(dataUrl);
-  }, []);
+    if (!isAuto) setFrozenFrame(dataUrl); // Only freeze on manual capture
+
+    // burst-capture logic for auto-scan
+    let finalImageDataUrl = dataUrl;
+    if (isAuto && videoRef.current && canvasRef.current) {
+      const frames = [dataUrl];
+      // Capture 2 more frames very quickly
+      for (let i = 0; i < 2; i++) {
+        await new Promise(r => setTimeout(r, 50));
+        canvasRef.current.getContext("2d")!.drawImage(videoRef.current, 0, 0);
+        frames.push(canvasRef.current.toDataURL("image/jpeg", 0.85));
+      }
+      finalImageDataUrl = await getBestFrame(frames);
+    }
+
+    // Targeted Cropping (Extreme)
+    const bbox = await findCardBoundingBox(finalImageDataUrl);
+    if (bbox && bbox.w > 0.2) {
+      console.log("Applying targeted crop to card boundaries:", bbox);
+      finalImageDataUrl = await cropToBoundingBox(finalImageDataUrl, bbox);
+    }
+
+    await scanImage(finalImageDataUrl);
+  }, [scanning, autoScan]);
+
+  // Auto-scan logic - Stability Triggered
+  useEffect(() => {
+    if (!autoScan || !cameraActive || scanning || candidates.length > 0) return;
+
+    let consecutiveStableFrames = 0;
+    let analysisInProgress = false;
+
+    const analysisLoop = async () => {
+      if (!autoScan || !cameraActive || scanning || candidates.length > 0 || analysisInProgress) {
+        requestAnimationFrame(analysisLoop);
+        return;
+      }
+
+      if (Date.now() - lastAutoScanTime.current < 3000) { // Wait 3s between auto-scans for burst
+        requestAnimationFrame(analysisLoop);
+        return;
+      }
+
+      if (videoRef.current && canvasRef.current) {
+        analysisInProgress = true;
+
+        // Quick analysis frame
+        const canvas = canvasRef.current;
+        const video = videoRef.current;
+        const ctx = canvas.getContext("2d", { alpha: false });
+        if (ctx) {
+          canvas.width = 160; // Very small for quick analysis
+          canvas.height = 120;
+          ctx.drawImage(video, 0, 0, 160, 120);
+          const analysisUrl = canvas.toDataURL("image/jpeg", 0.5);
+          const currentHash = await calculatePhash(analysisUrl);
+
+          if (lastAttemptHash.current) {
+            const stability = compareHashes(lastAttemptHash.current, currentHash);
+            setFrameStability(stability);
+
+            if (stability > 0.92) { // Extremely stable
+              consecutiveStableFrames++;
+            } else {
+              consecutiveStableFrames = 0;
+            }
+
+            // High-frequency Proximity & Glare Detection (Extreme)
+            const bbox = await findCardBoundingBox(analysisUrl);
+            setProximityWarning(!!bbox && bbox.w < 0.4);
+
+            const glareScore = await detectGlare(analysisUrl);
+            setGlareWarning(glareScore > 0.07); // ~7% of center area is blown out
+
+            if (consecutiveStableFrames === 1 && !scanning) { // Parallel Pre-Scanning
+              console.log("Triggering eager pre-scan on first stable frame...");
+              captureAndScan(true);
+            }
+
+            if (consecutiveStableFrames >= 3) { // Trigger burst scan (Glance block removed!)
+              lastAutoScanTime.current = Date.now();
+              consecutiveStableFrames = 0;
+              await captureAndScan(true);
+            }
+          }
+          lastAttemptHash.current = currentHash;
+        }
+        analysisInProgress = false;
+      }
+
+      // Throttled analysis loop (~10fps)
+      setTimeout(() => requestAnimationFrame(analysisLoop), 100);
+    };
+
+    const requestId = requestAnimationFrame(analysisLoop);
+    return () => cancelAnimationFrame(requestId);
+  }, [autoScan, cameraActive, scanning, candidates.length, captureAndScan]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -432,12 +543,63 @@ const Scanner = () => {
               : `Point at a ${gameLabel} card`}
           </p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {scanHistory.length > 0 && (
-            <Badge variant="secondary" className="text-[10px] tabular-nums">{scanHistory.length} scanned</Badge>
-          )}
+        <div className="flex items-center gap-4 px-4 py-3 bg-black/40 backdrop-blur-xl border-b border-white/10 rounded-xl overflow-hidden">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setAutoScan(!autoScan)}
+            className={`flex-1 h-10 gap-2 rounded-xl transition-all duration-300 ${autoScan
+              ? "bg-primary/20 text-primary border border-primary/20 hover:bg-primary/30"
+              : "bg-white/5 text-white/40 border border-white/5"
+              }`}
+          >
+            <Zap className={`h-4 w-4 ${autoScan ? "fill-primary animate-pulse" : ""}`} />
+            <span className="text-xs font-bold uppercase tracking-wider">
+              {autoScan ? "Hands-Free On" : "Hands-Free Off"}
+            </span>
+          </Button>
+          <Badge variant="secondary" className="text-[10px] tabular-nums">{scanHistory.length} scanned</Badge>
         </div>
       </div>
+
+      {/* Session Summary Tray (Hands-Free) */}
+      {sessionCards.length > 0 && (
+        <div className="absolute bottom-24 left-4 right-4 z-30 pointer-events-auto animate-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-black/80 backdrop-blur-2xl rounded-2xl border border-white/10 shadow-2xl overflow-hidden">
+            <div className="px-4 py-3 flex items-center justify-between border-b border-white/5">
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Layers className="h-4 w-4 text-primary" />
+                  <span className="absolute -top-2 -right-2 bg-primary text-[8px] font-black text-black px-1 rounded-full animate-bounce">
+                    {sessionCards.length}
+                  </span>
+                </div>
+                <span className="text-xs font-bold text-white uppercase tracking-widest">Session Summary</span>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 rounded-full hover:bg-white/10"
+                onClick={() => setSessionCards([])}
+              >
+                <X className="h-3 w-3 text-white/40" />
+              </Button>
+            </div>
+            <div className="px-2 py-3 flex gap-3 overflow-x-auto scrollbar-hide">
+              {sessionCards.map((card, i) => (
+                <div key={`${card.id}-${i}`} className="flex-shrink-0 relative group">
+                  <div className="w-16 h-22 rounded-md overflow-hidden border border-white/10 shadow-lg transition-transform group-hover:scale-105">
+                    <img src={card.image_url} alt="" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="absolute -top-1 -right-1 bg-green-500 rounded-full p-0.5 border border-black">
+                    <Check className="h-2 w-2 text-white" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Last-added flash — more prominent */}
       {lastAdded && (
@@ -489,13 +651,42 @@ const Scanner = () => {
 
         {/* Viewfinder overlay */}
         {cameraActive && !candidates.length && !scanning && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <div className="relative h-[65%] w-[80%] max-w-[300px]">
               {/* Corner brackets */}
-              <div className="absolute left-0 top-0 h-8 w-8 rounded-tl-xl border-l-4 border-t-4 border-white/80" />
-              <div className="absolute right-0 top-0 h-8 w-8 rounded-tr-xl border-r-4 border-t-4 border-white/80" />
-              <div className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-xl border-b-4 border-l-4 border-white/80" />
-              <div className="absolute bottom-0 right-0 h-8 w-8 rounded-br-xl border-b-4 border-r-4 border-white/80" />
+              <div className={cn("absolute left-0 top-0 h-8 w-8 rounded-tl-xl border-l-4 border-t-4 transition-colors duration-300", frameStability > 0.8 ? "border-primary" : "border-white/80")} />
+              <div className={cn("absolute right-0 top-0 h-8 w-8 rounded-tr-xl border-r-4 border-t-4 transition-colors duration-300", frameStability > 0.8 ? "border-primary" : "border-white/80")} />
+              <div className={cn("absolute bottom-0 left-0 h-8 w-8 rounded-bl-xl border-b-4 border-l-4 transition-colors duration-300", frameStability > 0.8 ? "border-primary" : "border-white/80")} />
+              <div className={cn("absolute bottom-0 right-0 h-8 w-8 rounded-br-xl border-b-4 border-r-4 transition-colors duration-300", frameStability > 0.8 ? "border-primary" : "border-white/80")} />
+
+              {/* Stability Indicator */}
+              {autoScan && (
+                <div className="absolute -bottom-10 left-0 right-0 flex flex-col items-center gap-1.5">
+                  <div className="h-1 w-full bg-white/20 rounded-full overflow-hidden max-w-[120px]">
+                    <div
+                      className={cn("h-full transition-all duration-300", frameStability > 0.7 ? "bg-primary" : "bg-white/60")}
+                      style={{ width: `${Math.min(100, frameStability * 100)}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] font-medium text-white/80 uppercase tracking-widest leading-none">
+                    {frameStability > 0.8 ? "Stable" : "Analyzing..."}
+                  </span>
+                </div>
+              )}
+
+              {/* Warnings Overlay (Extreme) */}
+              <div className="absolute -top-12 left-0 right-0 flex flex-col items-center gap-2 pointer-events-none">
+                {proximityWarning && (
+                  <div className="px-3 py-1.5 rounded-full bg-amber-500/90 text-white text-[10px] font-bold uppercase tracking-wider animate-bounce shadow-lg">
+                    Move Closer
+                  </div>
+                )}
+                {glareWarning && (
+                  <div className="px-3 py-1.5 rounded-full bg-red-500/90 text-white text-[10px] font-bold uppercase tracking-wider animate-pulse shadow-lg">
+                    Avoid Glare
+                  </div>
+                )}
+              </div>
             </div>
             {/* Dim outside viewfinder */}
             <div className="absolute inset-0 bg-black/40" style={{ clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 17.5%, 10% 17.5%, 10% 82.5%, 90% 82.5%, 90% 17.5%, 0% 17.5%)" }} />
@@ -576,12 +767,12 @@ const Scanner = () => {
           {scanning ? (
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/10 shadow-lg animate-pulse">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              <span className="text-sm font-medium">Identifying...</span>
+              <span className="text-sm font-medium">{isRetrying ? "Refining shot..." : "Identifying..."}</span>
             </div>
           ) : (
             !candidates.length && cameraActive && (
               <button
-                onClick={captureAndScan}
+                onClick={() => captureAndScan()}
                 className="pointer-events-auto h-16 w-16 rounded-full border-4 border-white/30 bg-white/20 backdrop-blur-sm flex items-center justify-center transition-transform active:scale-95 hover:bg-white/30 shadow-2xl"
               >
                 <div className="h-12 w-12 rounded-full bg-white shadow-sm" />
