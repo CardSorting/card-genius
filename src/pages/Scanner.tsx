@@ -92,6 +92,8 @@ type ScanHistoryEntry = {
   auto_added: boolean;
 };
 
+const AUTO_SCAN_COOLDOWN_MS = 6000;
+
 const Scanner = () => {
   const { addCard } = useCollection();
   const { game, gameLabel } = useGameContext();
@@ -113,6 +115,8 @@ const Scanner = () => {
   const [glareWarning, setGlareWarning] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
   const [sessionCards, setSessionCards] = useState<any[]>([]); // Current session scans
+  const [cooldownRemaining, setCooldownRemaining] = useState(0); // in ms
+  const [stableFrameCount, setStableFrameCount] = useState(0); // For UI feedback
   const successSound = useRef<HTMLAudioElement | null>(null);
   const lastScannedHash = useRef<string | null>(null);
   const scanRingBuffer = useRef<string[]>([]); // Last 5 unique hashes
@@ -407,9 +411,8 @@ const Scanner = () => {
 
   // Auto-scan logic - Stability Triggered
   useEffect(() => {
-    if (!autoScan || !cameraActive || scanning || candidates.length > 0) return;
+    if (!autoScan || !cameraActive || (scanning && !isRetrying) || candidates.length > 0) return;
 
-    let consecutiveStableFrames = 0;
     let analysisInProgress = false;
 
     const analysisLoop = async () => {
@@ -418,20 +421,23 @@ const Scanner = () => {
         return;
       }
 
-      if (Date.now() - lastAutoScanTime.current < 3000) { // Wait 3s between auto-scans for burst
+      const timeSinceLastScan = Date.now() - lastAutoScanTime.current;
+
+      if (timeSinceLastScan < AUTO_SCAN_COOLDOWN_MS) {
+        setCooldownRemaining(Math.max(0, AUTO_SCAN_COOLDOWN_MS - timeSinceLastScan));
         requestAnimationFrame(analysisLoop);
         return;
       }
 
+      setCooldownRemaining(0);
+
       if (videoRef.current && canvasRef.current) {
         analysisInProgress = true;
-
-        // Quick analysis frame
         const canvas = canvasRef.current;
         const video = videoRef.current;
         const ctx = canvas.getContext("2d", { alpha: false });
         if (ctx) {
-          canvas.width = 160; // Very small for quick analysis
+          canvas.width = 160;
           canvas.height = 120;
           ctx.drawImage(video, 0, 0, 160, 120);
           const analysisUrl = canvas.toDataURL("image/jpeg", 0.5);
@@ -441,28 +447,36 @@ const Scanner = () => {
             const stability = compareHashes(lastAttemptHash.current, currentHash);
             setFrameStability(stability);
 
-            if (stability > 0.92) { // Extremely stable
-              consecutiveStableFrames++;
-            } else {
-              consecutiveStableFrames = 0;
-            }
-
             // High-frequency Proximity & Glare Detection (Extreme)
             const bbox = await findCardBoundingBox(analysisUrl);
-            setProximityWarning(!!bbox && bbox.w < 0.4);
+            const isTooFar = !!bbox && bbox.w < 0.4;
+            setProximityWarning(isTooFar);
 
             const glareScore = await detectGlare(analysisUrl);
-            setGlareWarning(glareScore > 0.07); // ~7% of center area is blown out
+            const isGlarey = glareScore > 0.07;
+            setGlareWarning(isGlarey);
 
-            if (consecutiveStableFrames === 1 && !scanning) { // Parallel Pre-Scanning
-              console.log("Triggering eager pre-scan on first stable frame...");
-              captureAndScan(true);
+            // Card-Swap Awareness: If visual change is massive, reset cooldown
+            if (cooldownRemaining > 0 && stability < 0.35) {
+              console.log("Card swap detected! Resetting cooldown...");
+              setCooldownRemaining(0);
+              lastAutoScanTime.current = 0;
             }
 
-            if (consecutiveStableFrames >= 3) { // Trigger burst scan (Glance block removed!)
-              lastAutoScanTime.current = Date.now();
-              consecutiveStableFrames = 0;
-              await captureAndScan(true);
+            if (stability > 0.92 && !isTooFar && !isGlarey) { // Extremely stable & passing checks
+              setStableFrameCount(prev => {
+                const updated = prev + 1;
+                if (updated > 0 && updated < 3) triggerHaptic("click"); // Haptic tick
+                if (updated === 1 && !scanning) captureAndScan(true);
+                if (updated >= 3) {
+                  lastAutoScanTime.current = Date.now();
+                  captureAndScan(true);
+                  return 0;
+                }
+                return updated;
+              });
+            } else {
+              setStableFrameCount(0);
             }
           }
           lastAttemptHash.current = currentHash;
@@ -530,6 +544,35 @@ const Scanner = () => {
           box-shadow: 0 0 15px 2px #3b82f6;
           z-index: 25;
           animation: scan-line 2s ease-in-out infinite;
+        }
+        @keyframes spin-slow {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+          animation: spin-slow 3s linear infinite;
+        }
+        @keyframes breathe {
+          0%, 100% { transform: scale(1); opacity: 0.8; }
+          50% { transform: scale(1.05); opacity: 1; }
+        }
+        .animate-breathe {
+          animation: breathe 2s ease-in-out infinite;
+        }
+        @keyframes portal-pulse {
+          0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+          70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+          100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+        .animate-portal {
+          animation: portal-pulse 1.5s infinite;
+        }
+        @keyframes aura-pulse {
+          0%, 100% { opacity: 0.05; }
+          50% { opacity: 0.15; }
+        }
+        .animate-aura {
+          animation: aura-pulse 3s ease-in-out infinite;
         }
       `}</style>
 
@@ -650,46 +693,153 @@ const Scanner = () => {
         )}
 
         {/* Viewfinder overlay */}
-        {cameraActive && !candidates.length && !scanning && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <div className="relative h-[65%] w-[80%] max-w-[300px]">
-              {/* Corner brackets */}
-              <div className={cn("absolute left-0 top-0 h-8 w-8 rounded-tl-xl border-l-4 border-t-4 transition-colors duration-300", frameStability > 0.8 ? "border-primary" : "border-white/80")} />
-              <div className={cn("absolute right-0 top-0 h-8 w-8 rounded-tr-xl border-r-4 border-t-4 transition-colors duration-300", frameStability > 0.8 ? "border-primary" : "border-white/80")} />
-              <div className={cn("absolute bottom-0 left-0 h-8 w-8 rounded-bl-xl border-b-4 border-l-4 transition-colors duration-300", frameStability > 0.8 ? "border-primary" : "border-white/80")} />
-              <div className={cn("absolute bottom-0 right-0 h-8 w-8 rounded-br-xl border-b-4 border-r-4 transition-colors duration-300", frameStability > 0.8 ? "border-primary" : "border-white/80")} />
-
-              {/* Stability Indicator */}
-              {autoScan && (
-                <div className="absolute -bottom-10 left-0 right-0 flex flex-col items-center gap-1.5">
-                  <div className="h-1 w-full bg-white/20 rounded-full overflow-hidden max-w-[120px]">
-                    <div
-                      className={cn("h-full transition-all duration-300", frameStability > 0.7 ? "bg-primary" : "bg-white/60")}
-                      style={{ width: `${Math.min(100, frameStability * 100)}%` }}
-                    />
-                  </div>
-                  <span className="text-[10px] font-medium text-white/80 uppercase tracking-widest leading-none">
-                    {frameStability > 0.8 ? "Stable" : "Analyzing..."}
-                  </span>
-                </div>
+        {cameraActive && !candidates.length && (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center z-20">
+            {/* Ambient State Aura */}
+            <div
+              className={cn(
+                "absolute inset-0 transition-all duration-1000 animate-aura",
+                cooldownRemaining > 0 ? "bg-black/40" :
+                  stableFrameCount > 0 ? "bg-primary/20" : "bg-blue-500/5"
               )}
+            />
+
+            {/* Viewfinder Brackets */}
+            <div className="relative h-[65%] w-[80%] max-w-[300px] transition-all duration-500">
+              {/* Corner brackets */}
+              {[
+                "left-0 top-0 rounded-tl-2xl border-l-4 border-t-4",
+                "right-0 top-0 rounded-tr-2xl border-r-4 border-t-4",
+                "left-0 bottom-0 rounded-bl-2xl border-l-4 border-b-4",
+                "right-0 bottom-0 rounded-br-2xl border-r-4 border-b-4",
+              ].map((style, i) => (
+                <div
+                  key={i}
+                  className={cn(
+                    "absolute h-10 w-10 transition-all duration-300",
+                    style,
+                    cooldownRemaining > 0
+                      ? "border-white/10"
+                      : stableFrameCount > 0
+                        ? "border-primary scale-95 shadow-[0_0_15px_rgba(59,130,246,0.5)]"
+                        : "border-white/40 animate-breathe"
+                  )}
+                />
+              ))}
+
+              {/* Central Action Portal */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                {cooldownRemaining > 0 ? (
+                  <div className="flex flex-col items-center gap-3 animate-in fade-in zoom-in duration-300">
+                    <div className="relative h-20 w-20 flex items-center justify-center">
+                      <svg className="h-full w-full rotate-[-90deg]">
+                        <circle
+                          cx="40"
+                          cy="40"
+                          r="36"
+                          fill="transparent"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                          className="text-white/5"
+                        />
+                        <circle
+                          cx="40"
+                          cy="40"
+                          r="36"
+                          fill="transparent"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                          strokeDasharray={226}
+                          strokeDashoffset={226 * (cooldownRemaining / AUTO_SCAN_COOLDOWN_MS)}
+                          className="text-primary/60 transition-all duration-100 ease-linear shadow-[0_0_10px_rgba(59,130,246,0.5)]"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="text-2xl font-black tabular-nums text-white animate-pulse">
+                          {Math.ceil(cooldownRemaining / 1000)}
+                        </span>
+                        <span className="text-[8px] font-black uppercase tracking-widest text-white/60">Next</span>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="bg-primary/10 border-primary/20 text-primary uppercase tracking-[0.2em] px-4 py-0.5 text-[8px]">
+                      Resetting
+                    </Badge>
+                  </div>
+                ) : scanning ? (
+                  <div className="flex flex-col items-center gap-2 animate-portal">
+                    <div className="h-12 w-12 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+                    <span className="text-[11px] font-black text-primary uppercase tracking-[0.3em] drop-shadow-[0_0_8px_rgba(59,130,246,0.5)]">
+                      Indexing
+                    </span>
+                  </div>
+                ) : stableFrameCount > 0 ? (
+                  <div className="flex flex-col items-center gap-3 scale-110 transition-transform duration-300">
+                    <div className="relative h-20 w-20 flex items-center justify-center">
+                      <svg className="h-full w-full rotate-[-90deg]">
+                        {/* Segmented Stability Loader */}
+                        {[0, 1, 2].map(i => (
+                          <circle
+                            key={i}
+                            cx="40"
+                            cy="40"
+                            r="34"
+                            fill="transparent"
+                            stroke="currentColor"
+                            strokeWidth="6"
+                            strokeDasharray="68 3" // Roughly 1/3 segments
+                            strokeDashoffset={-(71 * i)}
+                            className={cn(
+                              "transition-all duration-500",
+                              stableFrameCount > i ? "text-primary opacity-100" : "text-white/10 opacity-30"
+                            )}
+                          />
+                        ))}
+                      </svg>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className={cn("h-4 w-4 rounded-full transition-all duration-300", stableFrameCount >= 3 ? "bg-primary scale-150" : "bg-white/40")} />
+                      </div>
+                    </div>
+                    <span className="text-[12px] font-black text-white uppercase tracking-[0.25em] bg-primary/90 backdrop-blur-md px-4 py-1 rounded-full shadow-xl">
+                      Steady
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-4 opacity-100">
+                    <div className="relative h-16 w-16 group">
+                      <div className="absolute inset-0 rounded-full border-2 border-white/5 animate-spin-slow" />
+                      <div className="absolute inset-2 rounded-full border border-white/10 border-dashed animate-spin-slow reverse" />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <Camera className="h-6 w-6 text-white/20" />
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-black text-white/30 uppercase tracking-[0.4em] translate-y-1">
+                      Ready
+                    </span>
+                  </div>
+                )}
+              </div>
 
               {/* Warnings Overlay (Extreme) */}
-              <div className="absolute -top-12 left-0 right-0 flex flex-col items-center gap-2 pointer-events-none">
+              <div className="absolute -top-16 left-0 right-0 flex flex-col items-center gap-2">
                 {proximityWarning && (
-                  <div className="px-3 py-1.5 rounded-full bg-amber-500/90 text-white text-[10px] font-bold uppercase tracking-wider animate-bounce shadow-lg">
+                  <div className="px-4 py-2 rounded-xl bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest animate-bounce shadow-2xl border-2 border-amber-400">
                     Move Closer
                   </div>
                 )}
                 {glareWarning && (
-                  <div className="px-3 py-1.5 rounded-full bg-red-500/90 text-white text-[10px] font-bold uppercase tracking-wider animate-pulse shadow-lg">
+                  <div className="px-4 py-2 rounded-xl bg-red-600 text-white text-[10px] font-black uppercase tracking-widest animate-pulse shadow-2xl border-2 border-red-500">
                     Avoid Glare
                   </div>
                 )}
               </div>
             </div>
-            {/* Dim outside viewfinder */}
-            <div className="absolute inset-0 bg-black/40" style={{ clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 17.5%, 10% 17.5%, 10% 82.5%, 90% 82.5%, 90% 17.5%, 0% 17.5%)" }} />
+
+            {/* Hint text at the bottom of viewfinder */}
+            {!cooldownRemaining && !scanning && !stableFrameCount && (
+              <p className="mt-8 text-[11px] font-medium text-white/40 uppercase tracking-[0.2em] animate-pulse">
+                Align card within brackets
+              </p>
+            )}
           </div>
         )}
 
