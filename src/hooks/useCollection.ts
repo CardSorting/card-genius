@@ -131,6 +131,7 @@ export const useCollection = () => {
     ancient_trait: (card.ancient_trait as Json) || null,
     legalities: (card.legalities as Json) || null,
     artist: (card.artist as string) || null,
+    user_price: (card.user_price as number) ?? null,
   });
 
   // Retry helper with exponential backoff
@@ -173,11 +174,15 @@ export const useCollection = () => {
             .update({ quantity: existing.quantity + ((card.quantity as number) || 1) })
             .eq("id", existing.id);
           if (error) throw error;
+          return { id: existing.id };
         } else {
-          const { error } = await supabase
+          const { data, error } = await supabase
             .from("collections")
-            .insert({ ...dbPayload, user_id: user.id, quantity: (card.quantity as number) || 1, game });
+            .insert({ ...dbPayload, user_id: user.id, quantity: (card.quantity as number) || 1, game })
+            .select("id")
+            .single();
           if (error) throw error;
+          return { id: data.id };
         }
       });
     },

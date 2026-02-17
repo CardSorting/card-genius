@@ -81,21 +81,20 @@ export const CardTile = ({
     };
 
     return (
-        <CardHoverPreview imageUrl={card.card_image_url} cardName={card.card_name}>
-            <div
-                onClick={handleClick}
-                onMouseDown={startLongPress}
-                onMouseUp={clearLongPress}
-                onMouseLeave={clearLongPress}
-                onTouchStart={startLongPress}
-                onTouchEnd={clearLongPress}
-                className={cn(
-                    "group relative flex flex-col overflow-hidden rounded-2xl border bg-card/50 backdrop-blur-sm transition-all duration-500 hover:shadow-2xl active:scale-[0.98] cursor-pointer",
-                    isSelected ? "ring-2 ring-red-600 border-red-600 shadow-red-600/20" : "hover:shadow-red-600/10 border-border/40",
-                    isRare && "holographic-shine",
-                    isPremium && "border-red-600/30 bg-red-600/[0.02] shadow-[0_0_30px_-12px_rgba(220,38,38,0.2)]"
-                )}
-            >
+        <div
+            onClick={handleClick}
+            onMouseDown={startLongPress}
+            onMouseUp={clearLongPress}
+            onMouseLeave={clearLongPress}
+            onTouchStart={startLongPress}
+            onTouchEnd={clearLongPress}
+            className={cn(
+                "group relative flex flex-col overflow-hidden rounded-2xl border bg-card/50 backdrop-blur-sm transition-all duration-500 hover:shadow-2xl active:scale-[0.98] cursor-pointer",
+                isSelected ? "ring-2 ring-red-600 border-red-600 shadow-red-600/20" : "hover:shadow-red-600/10 border-border/40",
+                isRare && "holographic-shine",
+                isPremium && "border-red-600/30 bg-red-600/[0.02] shadow-[0_0_30px_-12px_rgba(220,38,38,0.2)]"
+            )}
+        >
                 {isManageMode && (
                     <div className="absolute left-3 top-3 z-30">
                         <div className={cn(
@@ -216,6 +215,5 @@ export const CardTile = ({
                     )}
                 </div>
             </div>
-        </CardHoverPreview>
     );
 };
