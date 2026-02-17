@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Sparkles, Play, Shield, Clock, CreditCard, ScanLine } from "lucide-react";
+import { ArrowRight, Sparkles, Play, Shield, Clock, CreditCard, ScanLine, Zap } from "lucide-react";
 
 const trustPoints = [
-  { icon: Clock, text: "Ready in 30 seconds" },
-  { icon: CreditCard, text: "No credit card" },
-  { icon: Shield, text: "Free forever plan" },
+  { icon: Shield, text: "Meta-Shift Protection" },
+  { icon: Zap, text: "Arbitrage Delta Detection" },
+  { icon: Clock, text: "5-Sec Scan-to-List" },
 ];
 
 const HeroSection = () => (
@@ -18,26 +18,29 @@ const HeroSection = () => (
 
     <div className="container relative py-24 text-center md:py-36 lg:py-44">
       {/* Pill badge */}
-      <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-4 py-2 shadow-sm">
-        <ScanLine className="h-3.5 w-3.5 text-primary" />
-        <span className="text-xs font-medium text-foreground/80">
-          AI-powered card scanner & price tracker for Pokémon · Magic · Yu-Gi-Oh!
+      <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-red-500/10 px-4 py-2 shadow-sm animate-pulse">
+        <span className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+        </span>
+        <span className="text-xs font-black text-red-500 uppercase tracking-widest">
+          Critical Market Surge Active — Don't Get Listed Out
         </span>
       </div>
 
       {/* Headline — emotional, benefit-first */}
-      <h1 className="mx-auto max-w-3xl text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-[4.25rem] lg:leading-[1.1]">
-        Scan your cards.
+      <h1 className="mx-auto max-w-4xl text-4xl font-black tracking-tight sm:text-6xl md:text-7xl lg:text-[5rem] lg:leading-[1]">
+        The Meta is Shifting.
         <br />
-        <span className="bg-gradient-to-r from-primary via-primary/80 to-primary/50 bg-clip-text text-transparent">
-          Know their value.
+        <span className="bg-gradient-to-r from-red-600 via-primary to-primary/80 bg-clip-text text-transparent italic">
+          Don't Get Priced Out.
         </span>
       </h1>
 
       {/* Value prop — specific, concrete */}
       <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg md:max-w-2xl md:text-xl">
-        Point your camera at any card. Our AI identifies it instantly, then{" "}
-        <span className="font-medium text-foreground/70">track your collection's value</span> with custom pricing. Plus, build tournament-ready decks from your cards.
+        Your competitors are already using the <span className="font-bold text-foreground">PlayMoreTCG AI Cockpit</span> to dominate the market. Point your camera at any card to secure your market position instantly.{" "}
+        <span className="font-medium text-red-500/80 italic">Manual sellers are being extinguished.</span>
       </p>
 
       {/* Primary + Secondary CTA */}
@@ -45,9 +48,9 @@ const HeroSection = () => (
         <Link to="/auth">
           <Button
             size="lg"
-            className="h-12 gap-2 rounded-full px-8 text-base font-semibold shadow-lg shadow-primary/25 transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/35 sm:px-10"
+            className="h-12 gap-2 rounded-full px-8 text-base font-black shadow-lg shadow-red-500/25 transition-all hover:scale-[1.05] hover:shadow-xl hover:shadow-red-500/35 sm:px-10 bg-red-600 hover:bg-red-700"
           >
-            Start Scanning — It's Free
+            Enter the Cockpit — Survive the Shift
             <ArrowRight className="h-4 w-4" />
           </Button>
         </Link>

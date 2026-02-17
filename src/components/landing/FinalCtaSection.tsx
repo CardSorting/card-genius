@@ -13,11 +13,12 @@ const FinalCtaSection = () => (
         <Sparkles className="h-6 w-6 text-primary" />
       </div>
 
-      <h2 className="mx-auto max-w-md text-3xl font-bold tracking-tight md:text-4xl">
-        Your next win is one scan away
+      <h2 className="mx-auto max-w-2xl text-4xl font-black tracking-tight md:text-6xl">
+        The shift is happening. <br />
+        <span className="bg-gradient-to-r from-red-600 to-primary bg-clip-text text-transparent italic">Don't be the last to list.</span>
       </h2>
-      <p className="mx-auto mt-4 max-w-sm text-muted-foreground">
-        12,000+ players already building smarter decks. Your first one takes 30 seconds.
+      <p className="mx-auto mt-4 max-w-lg text-muted-foreground text-lg">
+        Manual sellers are losing ground every second. Secure your market position in 30 seconds or risk being listed out permanently.
       </p>
 
       <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">

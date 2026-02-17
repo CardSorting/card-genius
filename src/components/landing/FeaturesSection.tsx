@@ -4,22 +4,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ScanLine, DollarSign, Layers, Brain, Archive, Zap, Shield, ArrowRight } from "lucide-react";
 
 const features = [
-  { icon: ScanLine, title: "AI Card Scanner", desc: "Identify any card in under a second — across every set ever printed for all three games.", tag: "Core" },
-  { icon: DollarSign, title: "Custom Price Tracker", desc: "Set your own prices on every card and track your collection's total value in real time.", tag: "Core" },
-  { icon: Layers, title: "Smart Deck Builder", desc: "AI evaluates your MTG & Yu-Gi-Oh! collection and outputs tournament-ready lists with strategy notes.", tag: "Build" },
-  { icon: Brain, title: "Archetype Fusion", desc: "Discovers mechanical bridges between partial archetypes in your collection to create unique, unexpected builds.", tag: "AI" },
-  { icon: Archive, title: "Collection Vault", desc: "Track every card with quantities, sets, rarity, pricing, and instant search. Your collection in the cloud.", tag: "Organize" },
-  { icon: Zap, title: "Multi-Game Engine", desc: "Pokémon, Magic, and Yu-Gi-Oh! — each powered by game-specific logic and card databases.", tag: "Platform" },
-  { icon: Shield, title: "Encrypted Cloud Sync", desc: "Your data is encrypted, backed up, and accessible from any device. Never lose a collection again.", tag: "Platform" },
+  { icon: Brain, title: "Market Panic Protection", desc: "AI detects meta-shifts in real-time. Catch price spikes before your inventory devaluates.", tag: "Survival" },
+  { icon: Shield, title: "Competitor AI Domination", desc: "Manual sellers lose 40% ROI. Our ecosystem ensures you are the one undercutting with precision.", tag: "Elite" },
+  { icon: ScanLine, title: "Liquidation Velocity", desc: "Turn raw cardboard into active marketplace listings in 5 seconds per card. Beat the feed.", tag: "Liquidity" },
+  { icon: Zap, title: "Arbitrage Delta Sync", desc: "Identifies buy/sell gaps across major platforms automatically. Dominate the arbitrage surge.", tag: "Dominate" },
+  { icon: Archive, title: "Institutional Vault", desc: "Total collection security with financial-grade indexing and live market-sync valuation.", tag: "Secure" },
 ];
 
 const FeaturesSection = () => (
   <section id="features" className="border-t py-24">
     <div className="container">
       <div className="mb-16 text-center">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">Features</p>
-        <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Built for collectors who know their cards' worth</h2>
-        <p className="mt-3 text-muted-foreground">Every tool a serious collector and player needs — nothing you don't.</p>
+        <p className="mb-2 text-xs font-black uppercase tracking-[0.3em] text-red-500">Extinction-Level Tooling</p>
+        <h2 className="text-3xl font-black tracking-tight md:text-5xl">Adapt or be Liquidated</h2>
+        <p className="mt-3 text-muted-foreground text-lg">Stop paying the competition for their research. Dominate or get priced out.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -138,9 +138,16 @@ const PublicNavbar = () => {
               Log In
             </Button>
           </Link>
+          <div className="flex items-center gap-3 rounded-full border border-green-500/20 bg-green-500/5 px-3 py-1 mr-2 md:flex hidden">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+            </span>
+            <span className="text-[10px] font-black text-green-500 uppercase tracking-widest">Live Meta-Sync Active</span>
+          </div>
           <Link to="/auth">
-            <Button size="sm" className="gap-1.5 rounded-full px-5 shadow-md shadow-primary/20 transition-all hover:shadow-lg hover:shadow-primary/30">
-              Start Free <ArrowRight className="h-3 w-3" />
+            <Button size="sm" className="gap-1.5 rounded-full px-5 shadow-lg shadow-red-500/20 bg-red-600 hover:bg-red-700 transition-all hover:scale-[1.05] font-black text-xs uppercase tracking-tighter">
+              Secure Position <ArrowRight className="h-3 w-3" />
             </Button>
           </Link>
         </div>
