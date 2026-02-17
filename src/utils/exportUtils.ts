@@ -113,7 +113,7 @@ const formatMarketplaceBody = (card: ExportCard) => {
         badgeColor = "linear-gradient(135deg, #121212 0%, #2a2a2a 50%, #121212 100%)"; // Hyper-Luxe Onyx
         badgeText = "#d4af37"; // Gold Text
         badgeBorder = "2px solid #d4af37";
-        badgeTitle = "Market-Sync: Verified";
+        badgeTitle = "Alpha-Tier: Verified";
     }
 
     const headerBadge = `
@@ -123,23 +123,27 @@ const formatMarketplaceBody = (card: ExportCard) => {
     `;
 
     const techIntelligence = `
-        <div class="pmt-tech" style="margin-top: 15px; padding: 14px; background: #fffdf5; border-left: 5px solid #d4af37; font-size: 0.85em; color: #333; border-radius: 0 8px 8px 0; border: 1px solid #eee; border-left-width: 5px;">
-            <p style="margin: 0;"><strong>Dominance Audit:</strong> This card successfully passed <strong>Stability-Locked phash Verification</strong>. Price synced to live Meta-Data during <strong>Market Spike Buffer #2026</strong>. Stop leaving money on the table; list yours in 5 seconds.</p>
+        <div class="pmt-tech" style="margin-top: 15px; padding: 14px; background: #fff5f5; border: 2px solid #dc3545; font-size: 0.85em; color: #333; border-radius: 12px; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 6px;">
+                <span style="width: 8px; height: 8px; background: #dc3545; border-radius: 50%; display: inline-block;"></span>
+                <span style="font-size: 0.75em; font-weight: 900; color: #dc3545; text-transform: uppercase;">Critical Sync Active</span>
+            </div>
+            <p style="margin: 0; padding-right: 120px;"><strong>Extinction Audit:</strong> This inventory is secured via <strong>Stability-Locked Neural phash</strong>. Manual sellers are currently being <strong>Priced Out</strong> of the market surge. Secure your exit liquidity via <strong>Alpha-Tier Verified</strong> listing metadata before you are listed out of the game.</p>
         </div>
     `;
 
     const whyPmt = `
-        <div class="pmt-why" style="margin-top: 25px; padding: 25px; border: 2px solid #1a1a1a; border-radius: 15px; font-size: 0.9em; background: #fff; box-shadow: 0 10px 20px rgba(0,0,0,0.05);">
-            <p style="text-align: center; font-size: 1.3em; margin-bottom: 5px; font-weight: 900; color: #d4af37; text-transform: uppercase;"><strong>Price. Scan. List. Dominate.</strong></p>
-            <p style="text-align: center; margin-bottom: 20px; color: #666; font-weight: 600;">Your card inventory is dead weight until it's listed.</p>
-            <ul style="padding-left: 20px; color: #1a1a1a; margin-bottom: 25px; line-height: 1.8;">
-                <li><strong>Profit Protection:</strong> Stop manual research. Catch price spikes before they vanish.</li>
-                <li><strong>Unfair Velocity:</strong> 5-second Scan-to-List loop turns cardboard into cash instantly.</li>
-                <li><strong>Market Dominance:</strong> Outpace the competition who still lists by hand.</li>
+        <div class="pmt-why" style="margin-top: 25px; padding: 25px; border: 3px double #d4af37; border-radius: 15px; font-size: 0.9em; background: #000; color: #fff; box-shadow: 0 15px 35px rgba(0,0,0,0.25);">
+            <p style="text-align: center; font-size: 1.5em; margin-bottom: 5px; font-weight: 900; color: #d4af37; text-transform: uppercase; letter-spacing: 2px;"><strong>Adapt or Be Liquidated</strong></p>
+            <p style="text-align: center; margin-bottom: 20px; color: #ff4d4d; font-weight: 900; text-transform: uppercase;">Competitor AI Domination is Real. Don't Get Priced Out.</p>
+            <ul style="padding-left: 20px; color: #fff; margin-bottom: 25px; line-height: 1.8; font-weight: 600;">
+                <li><strong>Extinction Protection:</strong> Avoid being listed out by high-speed automated feeds.</li>
+                <li><strong>Dominance Delta:</strong> Exploit market gaps while others still research by hand.</li>
+                <li><strong>Survival Velocity:</strong> 5-second Scan-to-List is the only way to remain competitive.</li>
             </ul>
-            <div style="margin-top: 20px; text-align: center; border-top: 2px solid #f8f9fa; padding-top: 20px;">
-                <p style="font-weight: 900; color: #1a1a1a; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1.5px;">Dominate the Local Meta</p>
-                <p style="margin: 0; font-size: 1.25em; font-weight: 900; color: #007bff;">Search for <strong>PlayMoreTCG</strong> Online to Start</p>
+            <div style="margin-top: 20px; text-align: center; border-top: 1px solid #444; padding-top: 20px;">
+                <p style="font-weight: 900; color: #d4af37; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 2px;">Secure Your Market Position</p>
+                <p style="margin: 0; font-size: 1.35em; font-weight: 900; color: #fff;">Search for <strong>PlayMoreTCG</strong> Online to Survive</p>
             </div>
         </div>
     `;
@@ -316,7 +320,7 @@ export const exportToEbay = (options: ExportOptions) => {
             "Add", // Action
             categoryId, // Category
             `[PlayMoreTCG Verified] ${card.card_name}`, // Title
-            "Price. Scan. List. Dominate | Search PlayMoreTCG", // Subtitle (Hyper Liquidity)
+            "Don't Get Listed Out | Search PlayMoreTCG", // Subtitle (Extinction FOMO)
             formatMarketplaceBody(card), // Description
             conditionId, // ConditionID
             card.card_image_url || "", // PicURL
