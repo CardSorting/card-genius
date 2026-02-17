@@ -1,0 +1,198 @@
+import { Search, ArrowUpDown, Filter, LayoutGrid, CheckSquare, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { SortOption } from "./SortDrawer";
+
+interface CollectionFiltersProps {
+    search: string;
+    setSearch: (v: string) => void;
+    sortBy: SortOption;
+    setSortBy: (v: SortOption) => void;
+    typeFilter: string;
+    setTypeFilter: (v: string) => void;
+    rarityFilter: string;
+    setRarityFilter: (v: string) => void;
+    searchOracleText: boolean;
+    setSearchOracleText: (v: boolean) => void;
+    isManageMode: boolean;
+    setIsManageMode: (v: boolean) => void;
+    setIsSortDrawerOpen: (v: boolean) => void;
+    uniqueTypes: string[];
+    uniqueRarities: string[];
+    selectedCount: number;
+    filteredCount: number;
+    toggleSelectAll: () => void;
+    handleMassDelete: () => void;
+    isMobile: boolean;
+}
+
+export const CollectionFilters = ({
+    search,
+    setSearch,
+    sortBy,
+    setSortBy,
+    typeFilter,
+    setTypeFilter,
+    rarityFilter,
+    setRarityFilter,
+    searchOracleText,
+    setSearchOracleText,
+    isManageMode,
+    setIsManageMode,
+    setIsSortDrawerOpen,
+    uniqueTypes,
+    uniqueRarities,
+    selectedCount,
+    filteredCount,
+    toggleSelectAll,
+    handleMassDelete,
+    isMobile,
+}: CollectionFiltersProps) => {
+    return (
+        <div className="sticky top-0 z-20 -mx-3.5 flex flex-col gap-2 bg-background/95 px-3.5 py-3 backdrop-blur-xl sm:relative sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none border-b sm:border-none shadow-sm sm:shadow-none transition-all">
+            <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        placeholder="Search library..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="h-10 pl-9 text-[13px] font-bold shadow-sm transition-all focus:ring-2 focus:ring-primary/20"
+                    />
+                </div>
+
+                <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-10 w-10 shrink-0 sm:hidden"
+                    onClick={() => setIsSortDrawerOpen(true)}
+                >
+                    <ArrowUpDown className="h-4 w-4" />
+                </Button>
+
+                <div className="hidden sm:block">
+                    <Select value={sortBy} onValueChange={(v: SortOption) => setSortBy(v)}>
+                        <SelectTrigger className="h-10 w-[130px] px-3 text-[12px] font-bold shadow-sm">
+                            <ArrowUpDown className="h-4 w-4 mr-2" />
+                            <span>Sort</span>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="newest">Newest First</SelectItem>
+                            <SelectItem value="name">Name (A-Z)</SelectItem>
+                            <SelectItem value="quantity">Quantity (High)</SelectItem>
+                            <SelectItem value="rarity">Rarity (High)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <Sheet>
+                    <SheetTrigger asChild>
+                        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0">
+                            <Filter className="h-4 w-4" />
+                        </Button>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+                        <SheetHeader>
+                            <SheetTitle className="font-black uppercase tracking-widest text-sm">Advanced Filters</SheetTitle>
+                            <SheetDescription>Refine your collection view with precise attributes.</SheetDescription>
+                        </SheetHeader>
+                        <div className="mt-8 space-y-6">
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Search Scope</Label>
+                                <div className="flex items-center justify-between rounded-xl border p-3 bg-muted/30">
+                                    <div className="space-y-0.5">
+                                        <p className="text-xs font-bold">Oracle / Effect Text</p>
+                                        <p className="text-[10px] text-muted-foreground">Search card descriptions</p>
+                                    </div>
+                                    <Switch checked={searchOracleText} onCheckedChange={setSearchOracleText} />
+                                </div>
+                            </div>
+
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Filter by Type</Label>
+                                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                                    <SelectTrigger className="font-bold text-xs ring-offset-background">
+                                        <SelectValue placeholder="All Types" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Types</SelectItem>
+                                        {uniqueTypes.map((t) => (
+                                            <SelectItem key={t} value={t}>{t}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Filter by Rarity</Label>
+                                <Select value={rarityFilter} onValueChange={setRarityFilter}>
+                                    <SelectTrigger className="font-bold text-xs">
+                                        <SelectValue placeholder="All Rarities" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Rarities</SelectItem>
+                                        {uniqueRarities.map((r) => (
+                                            <SelectItem key={r} value={r}>{r}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                        <SheetFooter className="absolute bottom-6 left-6 right-6">
+                            <Button
+                                className="w-full font-bold"
+                                variant="secondary"
+                                onClick={() => {
+                                    setTypeFilter("all");
+                                    setRarityFilter("all");
+                                    setSearchOracleText(false);
+                                }}
+                            >
+                                Reset All Filters
+                            </Button>
+                        </SheetFooter>
+                    </SheetContent>
+                </Sheet>
+
+                <Button
+                    variant={isManageMode ? "secondary" : "outline"}
+                    size="icon"
+                    className={cn("h-10 w-10 shrink-0 shadow-sm", isManageMode && "ring-2 ring-primary")}
+                    onClick={() => {
+                        setIsManageMode(!isManageMode);
+                    }}
+                >
+                    {isManageMode ? <CheckSquare className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
+                </Button>
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:pb-0">
+                {isManageMode ? (
+                    <div className="flex items-center gap-2 animate-in fade-in slide-in-from-left-2 transition-all">
+                        <Button size="sm" variant="ghost" onClick={toggleSelectAll} className="h-8 px-3 text-[10px] font-bold">
+                            {selectedCount === filteredCount ? "Deselect All" : "Select All"}
+                        </Button>
+                        {selectedCount > 0 && !isMobile && (
+                            <Button size="sm" variant="destructive" onClick={handleMassDelete} className="h-8 px-3 text-[11px] font-bold flex items-center gap-2">
+                                <Trash2 className="h-3.5 w-3.5" /> Delete {selectedCount}
+                            </Button>
+                        )}
+                    </div>
+                ) : (
+                    <div className="flex gap-2 shrink-0">
+                        {typeFilter !== "all" && <Badge variant="secondary" onClick={() => setTypeFilter("all")} className="cursor-pointer h-7 text-[10px] font-bold bg-primary/10 hover:bg-primary/20">{typeFilter} ×</Badge>}
+                        {rarityFilter !== "all" && <Badge variant="secondary" onClick={() => setRarityFilter("all")} className="cursor-pointer h-7 text-[10px] font-bold bg-primary/10 hover:bg-primary/20">{rarityFilter} ×</Badge>}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+

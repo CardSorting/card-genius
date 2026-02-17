@@ -38,6 +38,9 @@ const DeckBuilder = () => {
     saveDeck,
     resetAll,
     exportDeck,
+    exportDeckAsShopify,
+    exportDeckAsWooCommerce,
+    exportDeckAsEbay,
   } = useDeckBuilderLogic();
 
   // Pokémon doesn't support deck building
@@ -97,6 +100,9 @@ const DeckBuilder = () => {
         setIsRefineDialogOpen={setIsRefineDialogOpen}
         resetAll={resetAll}
         exportDeck={exportDeck}
+        exportDeckAsShopify={exportDeckAsShopify}
+        exportDeckAsWooCommerce={exportDeckAsWooCommerce}
+        exportDeckAsEbay={exportDeckAsEbay}
         saveDeck={saveDeck}
         refineDeck={refineDeck}
         isCommander={false}

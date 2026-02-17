@@ -4,10 +4,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import {
     ArrowLeft, Wand2, Layers, Sparkles, Star, Brain, CheckCircle2,
-    AlertCircle, RefreshCw, Loader2, Zap, RefreshCcw
+    AlertCircle, RefreshCw, Loader2, Zap, RefreshCcw, Clipboard, ShoppingCart, Share, ExternalLink
 } from "lucide-react";
 import { DeckResult, getTypeGroup, groupOrder, barColors, DeckCard } from "./types";
 import { RefineOptionsDialog } from "@/components/RefineOptionsDialog";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface ResultViewProps {
     result: DeckResult;
@@ -18,6 +26,9 @@ interface ResultViewProps {
     setIsRefineDialogOpen: (open: boolean) => void;
     resetAll: () => void;
     exportDeck: () => void;
+    exportDeckAsShopify: () => void;
+    exportDeckAsWooCommerce: () => void;
+    exportDeckAsEbay: () => void;
     saveDeck: () => void;
     refineDeck: (feedback: string) => void;
     isCommander?: boolean;
@@ -32,6 +43,9 @@ export function ResultView({
     setIsRefineDialogOpen,
     resetAll,
     exportDeck,
+    exportDeckAsShopify,
+    exportDeckAsWooCommerce,
+    exportDeckAsEbay,
     saveDeck,
     refineDeck,
     isCommander,
@@ -149,9 +163,31 @@ export function ResultView({
                                 <span className="text-sm font-medium text-muted-foreground">{totalCards}/{targetSize} cards</span>
                             </CardDescription>
                         </div>
-                        <Button size="sm" variant="outline" className="gap-2 h-9 px-4 rounded-full border-primary/30 hover:bg-primary/5 hover:border-primary/50" onClick={exportDeck}>
-                            <Wand2 className="h-4 w-4" /> Export List
-                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button size="sm" variant="outline" className="gap-2 h-9 px-4 rounded-full border-primary/30 hover:bg-primary/5 hover:border-primary/50 shadow-sm transition-all hover:scale-105">
+                                    <Share className="h-4 w-4" /> Export List
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-56">
+                                <DropdownMenuLabel>Export Options</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={exportDeck} className="gap-2">
+                                    <Clipboard className="h-4 w-4" /> Copy to Clipboard
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Marketplace CSV</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={exportDeckAsShopify} className="gap-2">
+                                    <ShoppingCart className="h-4 w-4" /> Shopify CSV
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={exportDeckAsWooCommerce} className="gap-2">
+                                    <ExternalLink className="h-4 w-4" /> WooCommerce CSV
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={exportDeckAsEbay} className="gap-2">
+                                    <Zap className="h-4 w-4" /> eBay CSV
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
                 </CardHeader>
 
@@ -224,8 +260,8 @@ export function ResultView({
                                         <div className="flex justify-between items-center text-sm">
                                             <span className="text-muted-foreground">Complexity</span>
                                             <span className={`font-bold px-1.5 py-0.5 rounded text-[10px] ${result.complexity_rating <= 3 ? "bg-green-500/10 text-green-600" :
-                                                    result.complexity_rating <= 6 ? "bg-yellow-500/10 text-yellow-600" :
-                                                        "bg-red-500/10 text-red-600"
+                                                result.complexity_rating <= 6 ? "bg-yellow-500/10 text-yellow-600" :
+                                                    "bg-red-500/10 text-red-600"
                                                 }`}>
                                                 {result.complexity_rating}/10 {result.complexity_rating <= 3 ? "(Easy)" : result.complexity_rating <= 6 ? "(Mid)" : "(Expert)"}
                                             </span>

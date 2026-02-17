@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { DeckCard, DeckResult, AISuggestion, mtgArchetypes, ygoArchetypes } from "./types";
+import { exportToShopify, exportToWooCommerce, exportToEbay } from "@/utils/exportUtils";
 
 export function useDeckBuilderLogic() {
     const { data: collection } = useCollection();
@@ -222,6 +223,24 @@ export function useDeckBuilderLogic() {
         toast({ title: "Copied to clipboard!", description: "Deck list is ready to paste." });
     }, [result, toast]);
 
+    const exportDeckAsShopify = useCallback(() => {
+        if (!result) return;
+        exportToShopify({ cards: result.cards as any, filename: `${result.name}_shopify.csv`, game });
+        toast({ title: "Exported to Shopify!", description: "CSV file has been downloaded." });
+    }, [result, game, toast]);
+
+    const exportDeckAsWooCommerce = useCallback(() => {
+        if (!result) return;
+        exportToWooCommerce({ cards: result.cards as any, filename: `${result.name}_woocommerce.csv`, game });
+        toast({ title: "Exported to WooCommerce!", description: "CSV file has been downloaded." });
+    }, [result, game, toast]);
+
+    const exportDeckAsEbay = useCallback(() => {
+        if (!result) return;
+        exportToEbay({ cards: result.cards as any, filename: `${result.name}_ebay.csv`, game });
+        toast({ title: "Exported to eBay!", description: "CSV file has been downloaded." });
+    }, [result, game, toast]);
+
     return {
         game,
         collection,
@@ -251,5 +270,8 @@ export function useDeckBuilderLogic() {
         saveDeck,
         resetAll,
         exportDeck,
+        exportDeckAsShopify,
+        exportDeckAsWooCommerce,
+        exportDeckAsEbay,
     };
 }
