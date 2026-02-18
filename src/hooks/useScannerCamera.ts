@@ -1,5 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { CameraPreview } from "@capacitor-community/camera-preview";
+import { Capacitor } from "@capacitor/core";
 
 export const useScannerCamera = () => {
   const { toast } = useToast();
@@ -8,54 +10,65 @@ export const useScannerCamera = () => {
   const [cameraActive, setCameraActive] = useState(false);
 
   const startCamera = useCallback(async () => {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast({ title: "Camera not supported", description: "Your browser does not support camera access.", variant: "destructive" });
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } },
-      });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-        setCameraActive(true);
+    if (!Capacitor.isNativePlatform()) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast({ title: "Camera not supported", description: "Your browser does not support camera access.", variant: "destructive" });
+        return;
       }
-    } catch (err) {
-      console.warn("High-quality camera init failed, trying fallback...", err);
+
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } },
+        });
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
           setCameraActive(true);
-          toast({ title: "Camera started (Low Quality)", description: "Could not access high-quality back camera." });
         }
-      } catch (fallbackErr) {
-        console.error("Camera init failed:", fallbackErr);
-        let title = "Camera error";
-        let description = "Could not start camera.";
-        const err = fallbackErr as Error;
-        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-          title = "Permission denied";
-          description = "Please allow camera access in your browser settings.";
-        } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
-          title = "No camera found";
-          description = "No camera device was found on your system.";
-        } else if (err.name === "NotReadableError" || err.name === "TrackStartError") {
-          title = "Camera in use";
-          description = "Camera is being used by another application.";
-        } else if (err.message) {
-          description = err.message;
+      } catch (err) {
+        console.warn("High-quality camera init failed, trying fallback...", err);
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            await videoRef.current.play();
+            setCameraActive(true);
+            toast({ title: "Camera started (Low Quality)", description: "Could not access high-quality back camera." });
+          }
+        } catch (fallbackErr) {
+          console.error("Camera init failed:", fallbackErr);
+          toast({ title: "Camera error", description: "Could not start camera.", variant: "destructive" });
         }
-        toast({ title, description, variant: "destructive" });
       }
+      return;
+    }
+
+    // Native Platform Logic
+    try {
+      await CameraPreview.start({
+        parent: "camera-preview-container",
+        position: "rear",
+        toBack: true,
+        width: window.screen.width,
+        height: window.screen.height,
+      });
+      document.body.classList.add("camera-active");
+      setCameraActive(true);
+    } catch (err) {
+      console.error("Native camera failed:", err);
+      toast({ title: "Native camera error", description: "Failed to start camera preview." });
     }
   }, [toast]);
 
-  const stopCamera = useCallback(() => {
-    if (videoRef.current?.srcObject) {
+  const stopCamera = useCallback(async () => {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await CameraPreview.stop();
+        document.body.classList.remove("camera-active");
+      } catch (e) {
+        console.error("Stop native camera failed", e);
+      }
+    } else if (videoRef.current?.srcObject) {
       (videoRef.current.srcObject as MediaStream).getTracks().forEach((t) => t.stop());
       videoRef.current.srcObject = null;
     }
@@ -64,7 +77,9 @@ export const useScannerCamera = () => {
 
   useEffect(() => {
     startCamera();
-    return () => stopCamera();
+    return () => {
+      stopCamera();
+    };
   }, [startCamera, stopCamera]);
 
   return {

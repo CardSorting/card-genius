@@ -1,8 +1,10 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 import { useCollection } from "@/hooks/useCollection";
 import { useGameContext } from "@/hooks/useGameContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { Capacitor } from "@capacitor/core";
 import { cn } from "@/lib/utils";
 import {
   calculatePhash,
@@ -78,11 +80,21 @@ const Scanner = () => {
     successSound.current.volume = 0.3;
   }, []);
 
-  const triggerHaptic = (type: "success" | "error" | "click" = "success") => {
-    if (navigator.vibrate) {
-      if (type === "success") navigator.vibrate(200);
-      else if (type === "click") navigator.vibrate(50);
-      else navigator.vibrate([100, 50, 100]);
+  const triggerHaptic = async (type: "success" | "error" | "click" = "success") => {
+    try {
+      if (type === "success") {
+        await Haptics.notification({ type: NotificationType.Success });
+      } else if (type === "click") {
+        await Haptics.impact({ style: ImpactStyle.Light });
+      } else if (type === "error") {
+        await Haptics.notification({ type: NotificationType.Error });
+      }
+    } catch (e) {
+      if (navigator.vibrate) {
+        if (type === "success") navigator.vibrate(200);
+        else if (type === "click") navigator.vibrate(50);
+        else navigator.vibrate([100, 50, 100]);
+      }
     }
   };
 
@@ -464,12 +476,15 @@ const Scanner = () => {
         />
       )}
 
-      <div className="flex-1 relative overflow-hidden rounded-2xl border border-border shadow-md bg-black w-full">
+      <div
+        className="flex-1 relative overflow-hidden rounded-2xl border border-border shadow-md bg-black w-full"
+        id="camera-preview-container"
+      >
         <video
           ref={videoRef}
           className={cn(
             "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
-            cameraActive ? "opacity-100" : "opacity-0"
+            cameraActive && !Capacitor.isNativePlatform() ? "opacity-100" : "opacity-0"
           )}
           playsInline
           muted

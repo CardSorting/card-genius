@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useGameContext } from "@/hooks/useGameContext";
+import { useNotifications } from "@/hooks/useNotifications";
 import GameSwitcher from "@/components/GameSwitcher";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, ScanLine, Layers, Archive, Trophy, LogOut } from "lucide-react";
@@ -18,6 +19,7 @@ const AppLayout = () => {
   const { signOut } = useAuth();
   const { game } = useGameContext();
   const navigate = useNavigate();
+  useNotifications();
 
   const handleSignOut = async () => {
     await signOut();
@@ -29,7 +31,7 @@ const AppLayout = () => {
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b bg-card/80 backdrop-blur-sm">
+      <header className="sticky top-0 z-40 border-b bg-card/80 backdrop-blur-sm pt-safe">
         <div className="flex h-12 items-center justify-between px-3 sm:px-6">
           <span className="text-base font-bold tracking-tight sm:text-lg">{appName}</span>
           <div className="flex items-center gap-1.5">
@@ -45,7 +47,7 @@ const AppLayout = () => {
         <Outlet />
       </main>
 
-      <nav className="sticky bottom-0 z-40 border-t bg-card/90 backdrop-blur-md safe-area-bottom">
+      <nav className="sticky bottom-0 z-40 border-t bg-card/90 backdrop-blur-md pb-safe">
         <div className="flex h-16 items-center justify-around px-2">
           {navItems.filter(({ to }) => showDeckBuilder || (to !== "/dashboard/deck-builder" && to !== "/dashboard/decks" && to !== "/dashboard/compare")).map(({ to, icon: Icon, label }) => (
             <NavLink
