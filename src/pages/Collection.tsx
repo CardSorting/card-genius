@@ -1,9 +1,10 @@
 import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useCollection, CollectionCard } from "@/hooks/useCollection";
+import { useSubcollections } from "@/hooks/useSubcollections";
 import { useGameContext } from "@/hooks/useGameContext";
 import { Button } from "@/components/ui/button";
-import { Loader2, ScanLine, Search, Layers, Trash2 } from "lucide-react";
+import { Loader2, ScanLine, Search, Layers, Trash2, FolderPlus, Folder, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +13,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import CardPreviewDialog from "@/components/CardPreviewDialog";
@@ -19,20 +27,17 @@ import CardPreviewDrawer from "@/components/CardPreviewDrawer";
 import MtgCardSearch from "@/components/MtgCardSearch";
 import YgoCardSearch from "@/components/YgoCardSearch";
 
-// New modular components
 import { CardTile } from "@/components/collection/CardTile";
 import { SortDrawer, SortOption } from "@/components/collection/SortDrawer";
 import { CollectionStats } from "@/components/collection/CollectionStats";
 import { CollectionFilters } from "@/components/collection/CollectionFilters";
 
-// Hooks
 import { useExport } from "@/hooks/useExport";
-
-// Utils
 import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket } from "@/utils/exportUtils";
 
 const Collection = () => {
   const { data: cards, isLoading, updateQuantity, bulkDelete, updatePrice } = useCollection();
+  const { data: subcollections, create: createSubcollection, remove: removeSubcollection } = useSubcollections();
   const { game } = useGameContext();
   const isMobile = useIsMobile();
 
@@ -47,6 +52,9 @@ const Collection = () => {
   const [isManageMode, setIsManageMode] = useState(false);
   const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set());
   const [isSortDrawerOpen, setIsSortDrawerOpen] = useState(false);
+  const [activeSubcollection, setActiveSubcollection] = useState<string>("all");
+  const [newSubName, setNewSubName] = useState("");
+  const [showNewSubInput, setShowNewSubInput] = useState(false);
 
   const { priceMultiplier, setPriceMultiplier, handleExport } = useExport({
     cards: cards || [],
@@ -91,7 +99,14 @@ const Collection = () => {
       const matchesType = typeFilter === "all" || filterField === typeFilter;
       const matchesRarity = rarityFilter === "all" || c.rarity === rarityFilter;
 
-      return matchesSearch && matchesType && matchesRarity;
+      // Subcollection filter
+      const matchesSub = activeSubcollection === "all"
+        ? true
+        : activeSubcollection === "unsorted"
+          ? !c.subcollection_id
+          : c.subcollection_id === activeSubcollection;
+
+      return matchesSearch && matchesType && matchesRarity && matchesSub;
     });
 
     result = [...result].sort((a, b) => {
@@ -111,7 +126,7 @@ const Collection = () => {
     });
 
     return result;
-  }, [cards, search, typeFilter, rarityFilter, searchOracleText, game, sortBy]);
+  }, [cards, search, typeFilter, rarityFilter, searchOracleText, game, sortBy, activeSubcollection]);
 
   // Derived Stats
   const totalCards = cards?.reduce((sum, c) => sum + (c.quantity || 0), 0) ?? 0;
@@ -136,6 +151,14 @@ const Collection = () => {
       setSelectedCards(new Set());
     } else {
       setSelectedCards(new Set(filtered.map(c => c.id)));
+    }
+  };
+
+  const handleCreateSubcollection = () => {
+    if (newSubName.trim()) {
+      createSubcollection.mutate(newSubName.trim());
+      setNewSubName("");
+      setShowNewSubInput(false);
     }
   };
 
@@ -167,21 +190,11 @@ const Collection = () => {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Marketplace Export</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => handleExport("shopify")}>
-                Export to Shopify
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("woocommerce")}>
-                Export to WooCommerce
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("ebay")}>
-                Export to eBay
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("tcgplayer")}>
-                Export to TCGplayer
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("cardmarket")}>
-                Export to Cardmarket
-              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("shopify")}>Export to Shopify</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("woocommerce")}>Export to WooCommerce</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("ebay")}>Export to eBay</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("tcgplayer")}>Export to TCGplayer</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("cardmarket")}>Export to Cardmarket</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -196,6 +209,81 @@ const Collection = () => {
             </Button>
           </Link>
         </div>
+      </div>
+
+      {/* Subcollection Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1">
+        <button
+          onClick={() => setActiveSubcollection("all")}
+          className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all ${
+            activeSubcollection === "all"
+              ? "bg-primary text-primary-foreground shadow-md"
+              : "bg-muted/50 text-muted-foreground hover:bg-muted"
+          }`}
+        >
+          All Cards
+        </button>
+        <button
+          onClick={() => setActiveSubcollection("unsorted")}
+          className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all ${
+            activeSubcollection === "unsorted"
+              ? "bg-primary text-primary-foreground shadow-md"
+              : "bg-muted/50 text-muted-foreground hover:bg-muted"
+          }`}
+        >
+          Unsorted
+        </button>
+        {subcollections?.map((sub) => (
+          <button
+            key={sub.id}
+            onClick={() => setActiveSubcollection(sub.id)}
+            className={`group shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all ${
+              activeSubcollection === sub.id
+                ? "bg-primary text-primary-foreground shadow-md"
+                : "bg-muted/50 text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            <Folder className="h-3 w-3" />
+            {sub.name}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                if (confirm(`Delete "${sub.name}"? Cards will move to Unsorted.`)) {
+                  removeSubcollection.mutate(sub.id);
+                  if (activeSubcollection === sub.id) setActiveSubcollection("all");
+                }
+              }}
+              className="hidden group-hover:flex h-4 w-4 items-center justify-center rounded-full hover:bg-destructive/20"
+            >
+              <X className="h-2.5 w-2.5" />
+            </button>
+          </button>
+        ))}
+        {showNewSubInput ? (
+          <div className="flex items-center gap-1 shrink-0">
+            <input
+              autoFocus
+              value={newSubName}
+              onChange={(e) => setNewSubName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleCreateSubcollection();
+                if (e.key === "Escape") { setShowNewSubInput(false); setNewSubName(""); }
+              }}
+              placeholder="Collection name"
+              className="h-7 w-32 rounded-full bg-muted/50 border border-border px-3 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+            <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={handleCreateSubcollection}>
+              <FolderPlus className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setShowNewSubInput(true)}
+            className="shrink-0 flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-muted/30 text-muted-foreground hover:bg-muted/60 transition-all border border-dashed border-border"
+          >
+            <FolderPlus className="h-3 w-3" /> New
+          </button>
+        )}
       </div>
 
       <CollectionStats
@@ -307,7 +395,7 @@ const Collection = () => {
         />
       )}
 
-      {/* Floating Action Button (FAB) - Mobile Only */}
+      {/* FAB - Mobile Only */}
       {isMobile && !isManageMode && (
         <div className="fixed bottom-6 right-6 z-40 animate-in fade-in zoom-in slide-in-from-bottom-10 duration-500">
           <Link to="/dashboard/scanner">
@@ -318,7 +406,7 @@ const Collection = () => {
         </div>
       )}
 
-      {/* Sticky Bottom Action Bar - Mobile Manage Mode */}
+      {/* Sticky Bottom - Mobile Manage Mode */}
       {isMobile && isManageMode && (
         <div className="fixed bottom-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-t pb-safe shadow-[0_-10px_30px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom-full duration-300">
           <div className="flex items-center justify-between p-4 px-6">
@@ -327,12 +415,7 @@ const Collection = () => {
               <span className="text-sm font-black">{selectedCards.size} Selected</span>
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsManageMode(false)}
-                className="font-bold text-xs h-9"
-              >
+              <Button variant="ghost" size="sm" onClick={() => setIsManageMode(false)} className="font-bold text-xs h-9">
                 Cancel
               </Button>
               <Button
@@ -351,7 +434,5 @@ const Collection = () => {
     </div>
   );
 };
-
-
 
 export default Collection;

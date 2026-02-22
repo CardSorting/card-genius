@@ -17,7 +17,7 @@ interface BuildSelectionProps {
     analyzeCollection: (isBeginner?: boolean) => void;
     handleAutoBuild: (isBeginner?: boolean) => void;
     autoBuilding: boolean;
-    archetypes: Record<string, unknown>[]; // Using generic record to simplify
+    archetypes: { id: string; name: string; desc: string; icon: any; color: string }[];
     buildDeck: (archetypeId?: string, prompt?: string, isBeginner?: boolean) => void;
     customPrompt: string;
     setCustomPrompt: (prompt: string) => void;

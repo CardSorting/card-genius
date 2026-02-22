@@ -18,6 +18,8 @@ export type CollectionCard = {
   quantity: number;
   game: string;
   user_price: number | null;
+  created_at: string;
+  subcollection_id: string | null;
   // MTG fields
   mana_cost: string | null;
   color_identity: string[] | null;
@@ -132,6 +134,7 @@ export const useCollection = () => {
     legalities: (card.legalities as Json) || null,
     artist: (card.artist as string) || null,
     user_price: (card.user_price as number) ?? null,
+    subcollection_id: (card.subcollection_id as string) || null,
   });
 
   // Retry helper with exponential backoff

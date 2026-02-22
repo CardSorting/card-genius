@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 import { useCollection } from "@/hooks/useCollection";
+import { useSubcollections } from "@/hooks/useSubcollections";
 import { useGameContext } from "@/hooks/useGameContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +37,7 @@ const AUTO_SCAN_COOLDOWN_MS = 6000;
 
 const Scanner = () => {
   const { addCard } = useCollection();
+  const { data: subcollections } = useSubcollections();
   const { game, gameLabel } = useGameContext();
   const { toast } = useToast();
   const { videoRef, canvasRef, cameraActive, startCamera } = useScannerCamera();
@@ -58,6 +60,7 @@ const Scanner = () => {
   const [flyOffCard, setFlyOffCard] = useState<string | null>(null);
   const [lastAddedPrice, setLastAddedPrice] = useState<string>("");
   const [manualPrice, setManualPrice] = useState<string>("");
+  const [scanToSubcollection, setScanToSubcollection] = useState<string | null>(null);
 
   const successSound = useRef<HTMLAudioElement | null>(null);
   const hasMovedRef = useRef(false);
@@ -154,6 +157,7 @@ const Scanner = () => {
       quantity: 1,
       user_photo_url: userPhotoUrl,
       user_price: price,
+      subcollection_id: scanToSubcollection,
     }, {
       onSuccess: () => {
         setLastAdded(card.card_name);
@@ -467,6 +471,23 @@ const Scanner = () => {
         autoScan={autoScan}
         setAutoScan={setAutoScan}
       />
+
+      {/* Subcollection Picker */}
+      {subcollections && subcollections.length > 0 && (
+        <div className="flex items-center gap-2 px-1 shrink-0">
+          <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Scan to:</span>
+          <select
+            value={scanToSubcollection || ""}
+            onChange={(e) => setScanToSubcollection(e.target.value || null)}
+            className="h-7 rounded-lg bg-muted/50 border border-border px-2 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary"
+          >
+            <option value="">Default (Unsorted)</option>
+            {subcollections.map((sub) => (
+              <option key={sub.id} value={sub.id}>{sub.name}</option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {lastAdded && (
         <LastAddedFlash
