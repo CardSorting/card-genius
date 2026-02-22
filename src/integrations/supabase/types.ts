@@ -60,6 +60,7 @@ export type Database = {
           resistances: Json | null
           retreat_cost: number | null
           rules: string[] | null
+          subcollection_id: string | null
           subtypes: string[] | null
           toughness: string | null
           updated_at: string
@@ -114,6 +115,7 @@ export type Database = {
           resistances?: Json | null
           retreat_cost?: number | null
           rules?: string[] | null
+          subcollection_id?: string | null
           subtypes?: string[] | null
           toughness?: string | null
           updated_at?: string
@@ -168,6 +170,7 @@ export type Database = {
           resistances?: Json | null
           retreat_cost?: number | null
           rules?: string[] | null
+          subcollection_id?: string | null
           subtypes?: string[] | null
           toughness?: string | null
           updated_at?: string
@@ -177,7 +180,15 @@ export type Database = {
           watermark?: string | null
           weaknesses?: Json | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "collections_subcollection_id_fkey"
+            columns: ["subcollection_id"]
+            isOneToOne: false
+            referencedRelation: "subcollections"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       deck_cards: {
         Row: {
@@ -328,6 +339,60 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          platform: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      subcollections: {
+        Row: {
+          created_at: string
+          game: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          game?: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          game?: string
+          id?: string
+          name?: string
           updated_at?: string
           user_id?: string
         }

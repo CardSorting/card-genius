@@ -202,8 +202,7 @@ export function buildBuildPrompt(game: string, format: string | undefined, arche
 
     let summary: string;
     let copyLimit: number;
-    // @ts-expect-error: deckSize is set but not used yet
-    let deckSize: number;
+    let _deckSize: number;
     let gameRules: string;
     let archetypeDesc: string;
 
@@ -237,7 +236,7 @@ CRITICAL RULES:
 - Use ONLY card_ids that EXACTLY match those in provided collection.`;
 
     if (game === "yugioh") {
-        deckSize = 40;
+        _deckSize = 40;
         copyLimit = 3;
         summary = formatCollectionTiered("yugioh", collection, archetype, customPrompt, isBeginner);
         const knowledge = isBeginner ? YGO_BEGINNER_FRIENDLY_PROFILE : YGO_META_KNOWLEDGE;
@@ -247,7 +246,7 @@ CRITICAL RULES:
         // Default to MTG
         let knowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
         if (isBeginner) knowledge = MTG_BEGINNER_FRIENDLY_PROFILE;
-        deckSize = 60;
+        _deckSize = 60;
         copyLimit = 4;
         summary = formatCollectionTiered("mtg", collection, archetype, customPrompt, isBeginner);
         gameRules = `${knowledge}\nCONSTRUCTION: Exactly 60 cards. Apply Frank Karsten's math.`;
