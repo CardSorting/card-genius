@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, CheckCircle2, AlertCircle, Brain, Trophy, Zap, RefreshCcw } from "lucide-react";
+import { ArrowLeft, CheckCircle2, AlertCircle, Brain, Trophy, Zap, RefreshCcw, Star, Activity, GitBranch } from "lucide-react";
 import { AISuggestion } from "./types";
 
 interface SuggestionsViewProps {
@@ -30,9 +30,9 @@ export function SuggestionsView({
             </Button>
 
             <div className="space-y-1">
-                <h2 className="text-xl font-bold tracking-tight">AI-Recommended Builds</h2>
+                <h2 className="text-xl font-bold tracking-tight">AI-Recommended Strategic Paths</h2>
                 <p className="text-sm text-muted-foreground">
-                    Based on analysis of your {collectionCount} cards. Click to build.
+                    Phase 16 Adaptive Emergence Analysis of your {collectionCount} cards.
                 </p>
             </div>
 
@@ -58,41 +58,45 @@ export function SuggestionsView({
                             </p>
 
                             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-2 border-y border-muted/50">
-                                {s.complexity_rating !== undefined && (
-                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
-                                        <Brain className="h-3 w-3" />
-                                        <span>Complexity:</span>
-                                        <span className={s.complexity_rating <= 3 ? "text-green-500" : s.complexity_rating <= 6 ? "text-yellow-500" : "text-red-500"}>
-                                            {s.complexity_rating}/10
-                                        </span>
-                                    </div>
-                                )}
-                                {s.winnability_rating !== undefined && (
-                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
-                                        <Trophy className="h-3 w-3 text-primary" />
-                                        <span>Winnability:</span>
-                                        <span className="text-primary">
-                                            {s.winnability_rating}/10
-                                        </span>
-                                    </div>
-                                )}
-                                {s.momentum_score !== undefined && (
-                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
-                                        <Zap className="h-3 w-3 text-amber-500" />
-                                        <span>Momentum:</span>
-                                        <span className="text-amber-500">
-                                            {s.momentum_score}/10
-                                        </span>
-                                    </div>
-                                )}
-                                {s.swing_window_score !== undefined && (
-                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
-                                        <RefreshCcw className="h-3 w-3 text-blue-500" />
-                                        <span>Comeback:</span>
-                                        <span className="text-blue-500">
-                                            {s.swing_window_score}/10
-                                        </span>
-                                    </div>
+                                {s.phase16_metrics ? (
+                                    <>
+                                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
+                                            <Star className="h-3 w-3 text-purple-500" />
+                                            <span>Emergent Power:</span>
+                                            <span className="text-purple-600">{s.phase16_metrics.emergent_power_score}/10</span>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
+                                            <Activity className="h-3 w-3 text-green-500" />
+                                            <span>Coverage:</span>
+                                            <span className="text-green-600">{s.phase16_metrics.scenario_coverage}/10</span>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
+                                            <GitBranch className="h-3 w-3 text-blue-500" />
+                                            <span>Bulk Efficiency:</span>
+                                            <span className="text-blue-600">{s.phase16_metrics.bulk_integration_efficiency}/10</span>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        {s.complexity_rating !== undefined && (
+                                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
+                                                <Brain className="h-3 w-3" />
+                                                <span>Complexity:</span>
+                                                <span className={s.complexity_rating <= 3 ? "text-green-500" : s.complexity_rating <= 6 ? "text-yellow-500" : "text-red-500"}>
+                                                    {s.complexity_rating}/10
+                                                </span>
+                                            </div>
+                                        )}
+                                        {s.winnability_rating !== undefined && (
+                                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
+                                                <Trophy className="h-3 w-3 text-primary" />
+                                                <span>Winnability:</span>
+                                                <span className="text-primary">
+                                                    {s.winnability_rating}/10
+                                                </span>
+                                            </div>
+                                        )}
+                                    </>
                                 )}
                             </div>
 

@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import {
     ArrowLeft, Wand2, Layers, Sparkles, Star, Brain, CheckCircle2,
-    AlertCircle, RefreshCw, Loader2, Zap, RefreshCcw, Clipboard, ShoppingCart, Share, ExternalLink
+    AlertCircle, RefreshCw, Loader2, Zap, RefreshCcw, Clipboard, ShoppingCart, Share, ExternalLink, ShieldAlert, Activity, GitBranch
 } from "lucide-react";
 import { DeckResult, getTypeGroup, groupOrder, barColors, DeckCard } from "./types";
 import { RefineOptionsDialog } from "@/components/RefineOptionsDialog";
@@ -244,27 +244,44 @@ export function ResultView({
 
                         <Card className="bg-card/50 border-primary/10 overflow-hidden">
                             <CardHeader className="py-3 px-4">
-                                <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground italic">Strategy Overview</CardTitle>
+                                <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground italic">Emergent Power Metrics</CardTitle>
                             </CardHeader>
                             <CardContent className="px-4 pb-4">
                                 <div className="space-y-2">
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-muted-foreground">Deck Name</span>
-                                        <span className="font-bold text-primary truncate max-w-[150px]">{result.name}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-muted-foreground">Main Deck</span>
-                                        <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-xs">
-                                            {totalCards} / {targetSize}
-                                        </span>
-                                    </div>
-                                    {game === "yugioh" && (
-                                        <div className="flex justify-between items-center text-sm">
-                                            <span className="text-muted-foreground">Extra Deck</span>
-                                            <span className="font-mono bg-orange-500/10 text-orange-500 px-1.5 py-0.5 rounded text-xs">
-                                                {result.cards.filter(c => getTypeGroup(c.card_type, "yugioh") === "Extra Deck").reduce((acc, c) => acc + c.quantity, 0)} / 15
-                                            </span>
-                                        </div>
+                                    {result.phase16_metrics ? (
+                                        <>
+                                            <div className="flex justify-between items-center text-sm">
+                                                <span className="text-muted-foreground flex items-center gap-1">Emergent Power <Star className="h-3 w-3 text-purple-500" /></span>
+                                                <span className="font-bold text-purple-600 bg-purple-500/10 px-1.5 py-0.5 rounded text-[10px]">
+                                                    {result.phase16_metrics.emergent_power_score}/10
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-between items-center text-sm">
+                                                <span className="text-muted-foreground flex items-center gap-1">Scenario Coverage <Activity className="h-3 w-3 text-green-500" /></span>
+                                                <span className="font-bold text-green-600 bg-green-500/10 px-1.5 py-0.5 rounded text-[10px]">
+                                                    {result.phase16_metrics.scenario_coverage}/10
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-between items-center text-sm">
+                                                <span className="text-muted-foreground flex items-center gap-1">Bulk Integration <GitBranch className="h-3 w-3 text-blue-500" /></span>
+                                                <span className="font-bold text-blue-600 bg-blue-500/10 px-1.5 py-0.5 rounded text-[10px]">
+                                                    {result.phase16_metrics.bulk_integration_efficiency}/10
+                                                </span>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="flex justify-between items-center text-sm">
+                                                <span className="text-muted-foreground">Deck Name</span>
+                                                <span className="font-bold text-primary truncate max-w-[150px]">{result.name}</span>
+                                            </div>
+                                            <div className="flex justify-between items-center text-sm">
+                                                <span className="text-muted-foreground">Main Deck</span>
+                                                <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-xs">
+                                                    {totalCards} / {targetSize}
+                                                </span>
+                                            </div>
+                                        </>
                                     )}
                                     {result.complexity_rating !== undefined && (
                                         <div className="flex justify-between items-center text-sm">
@@ -273,35 +290,7 @@ export function ResultView({
                                                 result.complexity_rating <= 6 ? "bg-yellow-500/10 text-yellow-600" :
                                                     "bg-red-500/10 text-red-600"
                                                 }`}>
-                                                {result.complexity_rating}/10 {result.complexity_rating <= 3 ? "(Easy)" : result.complexity_rating <= 6 ? "(Mid)" : "(Expert)"}
-                                            </span>
-                                        </div>
-                                    )}
-                                    {result.winnability_rating !== undefined && (
-                                        <div className="flex justify-between items-center text-sm">
-                                            <span className="text-muted-foreground">Winnability</span>
-                                            <span className="font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded text-[10px]">
-                                                {result.winnability_rating}/10
-                                            </span>
-                                        </div>
-                                    )}
-                                    {result.momentum_score !== undefined && (
-                                        <div className="flex justify-between items-center text-sm">
-                                            <span className="text-muted-foreground flex items-center gap-1">
-                                                Momentum <Zap className="h-3 w-3 text-amber-500" />
-                                            </span>
-                                            <span className="font-bold text-amber-600 px-1.5 py-0.5 rounded text-[10px] bg-amber-500/10">
-                                                {result.momentum_score}/10
-                                            </span>
-                                        </div>
-                                    )}
-                                    {result.swing_window_score !== undefined && (
-                                        <div className="flex justify-between items-center text-sm">
-                                            <span className="text-muted-foreground flex items-center gap-1">
-                                                Comeback <RefreshCcw className="h-3 w-3 text-blue-500" />
-                                            </span>
-                                            <span className="font-bold text-blue-600 px-1.5 py-0.5 rounded text-[10px] bg-blue-500/10">
-                                                {result.swing_window_score}/10
+                                                {result.complexity_rating}/10
                                             </span>
                                         </div>
                                     )}
@@ -309,6 +298,29 @@ export function ResultView({
                             </CardContent>
                         </Card>
                     </div>
+
+                    {result.rogue_strategy_summary && (
+                        <div className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-5 space-y-3">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-purple-600 flex items-center gap-2">
+                                <Sparkles className="h-3.5 w-3.5" /> Rogue Strategy Summary
+                            </p>
+                            <p className="text-xs leading-relaxed text-foreground/90 italic">
+                                {result.rogue_strategy_summary}
+                            </p>
+                        </div>
+                    )}
+
+                    {result.robustness_assessment && (
+                        <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-5 space-y-3">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-600 flex items-center gap-2">
+                                <ShieldAlert className="h-3.5 w-3.5" /> Logical Robustness Assessment
+                            </p>
+                            <p className="text-xs leading-relaxed text-foreground/90">
+                                {result.robustness_assessment}
+                            </p>
+                        </div>
+                    )}
+
                     {/* Visual Distribution */}
                     <div className="space-y-3 p-4 rounded-xl bg-muted/30 border border-muted-foreground/5 mb-6">
                         <div className="flex items-center justify-between mb-1">
@@ -406,21 +418,11 @@ export function ResultView({
                     {result.strategy_notes && (
                         <div className="rounded-xl bg-muted/40 p-5 border border-muted-foreground/10">
                             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-3 flex items-center gap-2">
-                                <Brain className="h-3.5 w-3.5" /> Grandmaster Strategy
+                                <Brain className="h-3.5 w-3.5" /> Strategic Architecture
                             </p>
-                            <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line font-medium italic">
-                                {result.strategy_notes.split('\n')[0]}
+                            <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line font-medium">
+                                {result.strategy_notes}
                             </p>
-                            <div className="mt-4 grid grid-cols-1 gap-4">
-                                {result.strategy_notes.split('\n').slice(1).map((note, idx) => (
-                                    note.trim() && (
-                                        <div key={idx} className="flex gap-3 text-xs">
-                                            <span className="shrink-0 text-primary">•</span>
-                                            <span className="text-muted-foreground leading-normal">{note.trim()}</span>
-                                        </div>
-                                    )
-                                ))}
-                            </div>
                         </div>
                     )}
 
@@ -440,49 +442,58 @@ export function ResultView({
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     {groupedCards[group].map((c, i) => (
-                                        <div key={i} className="flex items-center gap-4 group/card rounded-xl border border-border/50 bg-card p-2.5 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 active:scale-[0.98]">
-                                            <div className="relative shrink-0">
-                                                {c.card_image_url ? (
-                                                    <img src={c.card_image_url} alt={c.card_name} className="h-16 w-12 rounded-lg object-cover shadow-md transition-transform group-hover/card:scale-105" />
-                                                ) : (
-                                                    <div className="h-16 w-12 rounded-lg bg-muted flex items-center justify-center shadow-inner"><Layers className="h-5 w-5 text-muted-foreground/50" /></div>
-                                                )}
-                                                <div className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-lg ring-2 ring-background">
-                                                    {c.quantity}
+                                        <div key={i} className="flex flex-col gap-2 rounded-xl border border-border/50 bg-card p-2.5 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 active:scale-[0.98]">
+                                            <div className="flex items-center gap-4 group/card">
+                                                <div className="relative shrink-0">
+                                                    {c.card_image_url ? (
+                                                        <img src={c.card_image_url} alt={c.card_name} className="h-16 w-12 rounded-lg object-cover shadow-md transition-transform group-hover/card:scale-105" />
+                                                    ) : (
+                                                        <div className="h-16 w-12 rounded-lg bg-muted flex items-center justify-center shadow-inner"><Layers className="h-5 w-5 text-muted-foreground/50" /></div>
+                                                    )}
+                                                    <div className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-lg ring-2 ring-background">
+                                                        {c.quantity}
+                                                    </div>
+                                                </div>
+                                                <div className="flex-1 min-w-0 pr-2">
+                                                    <p className="text-sm font-bold truncate group-hover/card:text-primary transition-colors">{c.card_name}</p>
+                                                    <p className="text-[10px] font-medium text-muted-foreground/80 mt-0.5 flex flex-wrap items-center gap-1.5 uppercase tracking-tighter">
+                                                        <span className="inline-block h-1 w-1 rounded-full bg-muted-foreground/40" />
+                                                        {c.card_type}
+                                                        {game === "mtg" && c.mana_cost && (
+                                                            <>
+                                                                <span className="text-primary/70 font-bold ml-1">{c.mana_cost}</span>
+                                                                {c.power !== undefined && c.toughness !== undefined && (
+                                                                    <span className="text-foreground/60 font-medium ml-1 bg-muted px-1 rounded text-[9px]">
+                                                                        {c.power}/{c.toughness}
+                                                                    </span>
+                                                                )}
+                                                            </>
+                                                        )}
+                                                        {game === "yugioh" && (c.atk !== undefined || c.def !== undefined) && (
+                                                            <span className="text-orange-500/70 font-bold ml-1 flex items-center gap-1">
+                                                                {c.attribute && (
+                                                                    <span className="uppercase text-[8px] bg-foreground/10 px-1 rounded tracking-wide text-foreground/70">
+                                                                        {c.attribute}
+                                                                    </span>
+                                                                )}
+                                                                {c.atk}/{c.def}
+                                                                {c.level && (
+                                                                    <span className="text-amber-600 ml-1">
+                                                                        • {c.card_type.toLowerCase().includes("xyz") ? "RANK" : "LVL"} {c.level}
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                        )}
+                                                    </p>
                                                 </div>
                                             </div>
-                                            <div className="flex-1 min-w-0 pr-2">
-                                                <p className="text-sm font-bold truncate group-hover/card:text-primary transition-colors">{c.card_name}</p>
-                                                <p className="text-[10px] font-medium text-muted-foreground/80 mt-0.5 flex flex-wrap items-center gap-1.5 uppercase tracking-tighter">
-                                                    <span className="inline-block h-1 w-1 rounded-full bg-muted-foreground/40" />
-                                                    {c.card_type}
-                                                    {game === "mtg" && c.mana_cost && (
-                                                        <>
-                                                            <span className="text-primary/70 font-bold ml-1">{c.mana_cost}</span>
-                                                            {c.power !== undefined && c.toughness !== undefined && (
-                                                                <span className="text-foreground/60 font-medium ml-1 bg-muted px-1 rounded text-[9px]">
-                                                                    {c.power}/{c.toughness}
-                                                                </span>
-                                                            )}
-                                                        </>
-                                                    )}
-                                                    {game === "yugioh" && (c.atk !== undefined || c.def !== undefined) && (
-                                                        <span className="text-orange-500/70 font-bold ml-1 flex items-center gap-1">
-                                                            {c.attribute && (
-                                                                <span className="uppercase text-[8px] bg-foreground/10 px-1 rounded tracking-wide text-foreground/70">
-                                                                    {c.attribute}
-                                                                </span>
-                                                            )}
-                                                            {c.atk}/{c.def}
-                                                            {c.level && (
-                                                                <span className="text-amber-600 ml-1">
-                                                                    • {c.card_type.toLowerCase().includes("xyz") ? "RANK" : "LVL"} {c.level}
-                                                                </span>
-                                                            )}
-                                                        </span>
-                                                    )}
-                                                </p>
-                                            </div>
+                                            {c.role_annotation && (
+                                                <div className="mt-1 px-2 py-1 rounded bg-muted/50 border-l-2 border-primary/30">
+                                                    <p className="text-[9px] text-muted-foreground leading-tight italic">
+                                                        {c.role_annotation}
+                                                    </p>
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>

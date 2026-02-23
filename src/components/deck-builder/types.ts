@@ -50,6 +50,7 @@ export type DeckCard = {
     card_image_url: string;
     card_type: string;
     quantity: number;
+    role_annotation?: string;
     // MTG specific
     mana_cost?: string;
     color_identity?: string[];
@@ -73,6 +74,8 @@ export type DeckCard = {
 export type StrategicAnalysis = {
     signature_play: { title: string; description: string; sequence: string[] };
     hidden_gem: { card_name: string; reason: string };
+    rogue_strategy_summary?: string;
+    robustness_assessment?: string;
 };
 
 export type DeckResult = {
@@ -85,6 +88,12 @@ export type DeckResult = {
     winnability_rating?: number;
     momentum_score?: number;
     swing_window_score?: number;
+    phase16_metrics?: {
+        emergent_power_score: number;
+        scenario_coverage: number;
+        bulk_integration_efficiency: number;
+        chain_length_viability: number;
+    };
 } & Partial<StrategicAnalysis>;
 
 export type AISuggestion = {
@@ -97,6 +106,12 @@ export type AISuggestion = {
     winnability_rating?: number;
     momentum_score?: number;
     swing_window_score?: number;
+    phase16_metrics?: {
+        emergent_power_score: number;
+        scenario_coverage: number;
+        bulk_integration_efficiency: number;
+        chain_length_viability: number;
+    };
 } & Partial<StrategicAnalysis>;
 
 export function getTypeGroup(cardType: string, game?: string): string {
