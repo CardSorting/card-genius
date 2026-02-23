@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     Star, Lightbulb, Trophy, Sparkles,
-    Rocket, Compass, Sword, Shield, Flame, Zap, Ghost, Skull, Target
+    Rocket, Compass, Sword, Shield, Flame, Zap, Ghost, Skull, Target, Brain, BookOpen
 } from "lucide-react";
 
 interface BuildSelectionProps {
@@ -39,6 +39,13 @@ const YGO_BEGINNER_STRATEGIES = [
     { title: "Kashtira", desc: "Zone Lockdown. A dominant meta strategy that banishes opponent's cards and locks their field.", prompt: "Competitive Kashtira deck focusing on banishing resources and field control", icon: Skull, color: "text-purple-500" },
 ];
 
+const POKEMON_BEGINNER_STRATEGIES = [
+    { title: "EX Rush", desc: "Power Play. Big EX Pokémon with energy acceleration for massive damage every turn.", prompt: "Competitive Pokémon EX turbo deck with energy acceleration and high-HP attackers", icon: Zap, color: "text-yellow-500" },
+    { title: "Single Prize Swarm", desc: "Efficient Trades. Low-cost attackers that overwhelm multi-prize Pokémon through sheer numbers.", prompt: "Competitive single-prize aggro deck with efficient attackers and draw support", icon: Sword, color: "text-red-500" },
+    { title: "Stage 2 Powerhouse", desc: "Evolution Power. Rare Candy into powerful evolved Pokémon with game-changing abilities.", prompt: "Competitive Stage 2 toolbox deck using Rare Candy for fast evolution into powerful attackers", icon: Brain, color: "text-purple-500" },
+    { title: "Spread & Sweep", desc: "Chip Damage. Spread damage across the board, then clean up with a sweeper attack.", prompt: "Competitive spread damage deck that damages multiple Pokémon then finishes with a sweeper", icon: Flame, color: "text-orange-500" },
+];
+
 export function BuildSelection({
     game,
     targetSize,
@@ -56,7 +63,7 @@ export function BuildSelection({
     ygoExtraDeckFocus,
     setYgoExtraDeckFocus,
 }: BuildSelectionProps) {
-    const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : YGO_BEGINNER_STRATEGIES;
+    const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : game === "yugioh" ? YGO_BEGINNER_STRATEGIES : POKEMON_BEGINNER_STRATEGIES;
 
     return (
         <div className="mx-auto max-w-3xl space-y-6">
@@ -66,6 +73,7 @@ export function BuildSelection({
                     Build a legal {targetSize}-card deck from your collection.
                     {game === "yugioh" && " (40–60 Main Deck + 15 Extra Deck)"}
                     {game === "mtg" && " (Modern Format - 60 Cards)"}
+                    {game === "pokemon" && " (Standard - 60 Cards)"}
                 </p>
             </div>
 

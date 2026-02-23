@@ -45,24 +45,7 @@ const DeckBuilder = () => {
     exportDeckAsCardmarket,
   } = useDeckBuilderLogic();
 
-  // Pokémon doesn't support deck building
-  if (game === "pokemon") {
-    return (
-      <div className="mx-auto max-w-lg">
-        <div className="flex flex-col items-center gap-4 py-24 text-center">
-          <div className="text-5xl">⚡</div>
-          <h2 className="text-2xl font-bold">Deck Builder Not Available</h2>
-          <p className="text-muted-foreground">
-            The AI Deck Builder is currently available for Magic: The Gathering and Yu-Gi-Oh! only.
-            Switch games to access this feature.
-          </p>
-          <Button variant="outline" onClick={() => navigate("/dashboard")}>
-            Back to Collection
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  // (Pokémon deck building is now supported)
 
   // --- LOADING STATES ---
   if (building || analyzing || autoBuilding) {

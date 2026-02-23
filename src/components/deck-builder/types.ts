@@ -32,6 +32,17 @@ export const ygoArchetypes: Archetype[] = [
     { id: "mill", name: "Mill / Deck-out", desc: "Force opponent to deck out", icon: BookOpen, color: "text-indigo-500" },
 ];
 
+export const pokemonArchetypes: Archetype[] = [
+    { id: "ex-turbo", name: "EX Turbo", desc: "Powerful EX attackers with energy acceleration", icon: Zap, color: "text-yellow-500" },
+    { id: "single-prize", name: "Single Prize Aggro", desc: "Efficient attackers that trade favorably", icon: Sword, color: "text-red-500" },
+    { id: "control", name: "Control", desc: "Disruption, energy denial, and ability lock", icon: Shield, color: "text-blue-500" },
+    { id: "spread", name: "Spread", desc: "Damage multiple Pokémon, then sweep", icon: Flame, color: "text-orange-500" },
+    { id: "stage2-toolbox", name: "Stage 2 Toolbox", desc: "Rare Candy into powerful evolved Pokémon", icon: Brain, color: "text-purple-500" },
+    { id: "stall", name: "Stall / Mill", desc: "Prevent attacks and deck the opponent out", icon: BookOpen, color: "text-indigo-500" },
+    { id: "combo", name: "Combo", desc: "Ability chains and synergy loops", icon: Sparkles, color: "text-cyan-500" },
+    { id: "tank", name: "Tank", desc: "High-HP Pokémon with healing and sustain", icon: Shield, color: "text-green-500" },
+];
+
 
 export type DeckCard = {
     card_id: string;
@@ -110,6 +121,13 @@ export function getTypeGroup(cardType: string, game?: string): string {
         return "Other";
     }
 
+    if (game === "pokemon") {
+        if (t.includes("pokémon") || t.includes("pokemon")) return "Pokémon";
+        if (t.includes("trainer") || t.includes("supporter") || t.includes("item") || t.includes("stadium") || t.includes("tool")) return "Trainers";
+        if (t.includes("energy")) return "Energy";
+        return "Other";
+    }
+
     return "Other";
 }
 
@@ -118,6 +136,8 @@ export const groupOrder = [
     "Creatures", "Planeswalkers", "Spells", "Artifacts", "Enchantments", "Lands",
     // Yu-Gi-Oh!
     "Extra Deck", "Monsters", "Spells", "Traps",
+    // Pokémon
+    "Pokémon", "Trainers", "Energy",
     // Fallback
     "Other"
 ];
