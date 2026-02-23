@@ -27,7 +27,7 @@ const AppLayout = () => {
   };
 
   const appName = game === "mtg" ? "🔮 SpellBook" : game === "yugioh" ? "🌀 DuelVault" : "⚡ PokéVault";
-  const showDeckBuilder = game !== "pokemon";
+  const showDeckBuilder = true;
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">

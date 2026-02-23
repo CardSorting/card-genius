@@ -1,5 +1,6 @@
 import { YGO_META_KNOWLEDGE, YGO_BEGINNER_FRIENDLY_PROFILE } from "../prompts/yugioh.ts";
 import { MTG_MAX_WIN_PROFILES, MTG_CREATIVE_WIN_PROFILES, MTG_BEGINNER_FRIENDLY_PROFILE } from "../prompts/mtg.ts";
+import { POKEMON_META_KNOWLEDGE, POKEMON_BEGINNER_FRIENDLY_PROFILE } from "../prompts/pokemon.ts";
 import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE, LARGE_COLLECTION_RESILIENCE, BEGINNER_WINNABILITY_DOCTRINE, ULTIMATE_BEGINNER_RESILIENCE, RETENTION_ENGINE_V2, DOCTRINAL_FLEXIBILITY_V3 } from "../prompts/doctrines.ts";
 import { Card, Collection, Deck } from "../types.ts";
 
@@ -63,6 +64,7 @@ function formatCollectionTiered(game: string, collection: Collection, archetype?
     const isExtreme = collection.length > 5000;
 
     if (game === "yugioh") {
+        // ... keep existing yugioh logic
         const remaining = collection.filter(c => !tier1.includes(c));
 
         const getArchetypeSynthesis = (cards: Card[]) => {
@@ -104,6 +106,49 @@ function formatCollectionTiered(game: string, collection: Collection, archetype?
         outputStr += `\n### FUNCTIONAL SUPPORT BUCKETS\n${getFunctionalClusteringYgo(remaining)}\n`;
         outputStr += `\n### EXTRA DECK POTENTIAL\n${getExtraDeckPotential(collection)}\n`;
         outputStr += `\n### COLLECTION CURVE HISTOGRAM (Lvl/Rank)\n${getCurveDensity(collection)}\n`;
+
+        const bulkSamples = isExtreme ? "" : ` | Samples: ${remaining.slice(0, 5).map(c => c.card_name).join(", ")}`;
+        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${remaining.length}${bulkSamples}...)`;
+
+        return outputStr;
+    } else if (game === "pokemon") {
+        const pokemon = collection.filter(c => (c.card_type || "").toLowerCase().includes("pokémon") || (c.card_type || "").toLowerCase().includes("pokemon"));
+        const trainers = collection.filter(c => {
+            const t = (c.card_type || "").toLowerCase();
+            return t.includes("trainer") || t.includes("supporter") || t.includes("item") || t.includes("stadium") || t.includes("tool");
+        });
+        const energy = collection.filter(c => (c.card_type || "").toLowerCase().includes("energy"));
+        const remaining = collection.filter(c => !tier1.includes(c));
+
+        const getEvolutionLines = (cards: Card[]) => {
+            const lines: Record<string, string[]> = {};
+            cards.forEach(c => {
+                if (c.evolves_from) {
+                    const key = String(c.evolves_from);
+                    if (!lines[key]) lines[key] = [];
+                    lines[key].push(c.card_name);
+                }
+            });
+            return Object.entries(lines).map(([base, evos]) => `${base} → ${evos.join(", ")}`).join(" | ") || "None";
+        };
+
+        const getEnergyBreakdown = (cards: Card[]) => {
+            const types: Record<string, number> = {};
+            cards.forEach(c => {
+                const etype = String(c.energy_type || c.card_name || "Unknown");
+                types[etype] = (types[etype] || 0) + c.quantity;
+            });
+            return Object.entries(types).map(([k, v]) => `${k}: ${v}`).join(", ") || "None";
+        };
+
+        const formatPkm = (c: Card) => `- ${c.card_name} [${c.card_type}] HP:${c.hp ?? "?"} Energy:${c.energy_type || "?"} x${c.quantity} id:${c.card_id}`;
+
+        let outputStr = `### TIER 1: CRITICAL ENGINE PIECES (Capped at ${tier1Limit})\n${tier1.map(formatPkm).join("\n") || "None"}\n`;
+        if (overflow.length > 0) outputStr += `\n*Overflow Tier 1 (${overflow.length} cards) demoted to summary.*\n`;
+
+        outputStr += `\n### POKÉMON BREAKDOWN\nTotal: ${pokemon.length} | Evolution Lines: ${getEvolutionLines(pokemon)}\n`;
+        outputStr += `\n### TRAINER BREAKDOWN\nTotal: ${trainers.length}\n`;
+        outputStr += `\n### ENERGY BREAKDOWN\n${getEnergyBreakdown(energy)}\n`;
 
         const bulkSamples = isExtreme ? "" : ` | Samples: ${remaining.slice(0, 5).map(c => c.card_name).join(", ")}`;
         outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${remaining.length}${bulkSamples}...)`;
@@ -176,6 +221,10 @@ export function buildAnalyzePrompt(game: string, format: string | undefined, col
         summary = formatCollectionTiered("yugioh", collection, undefined, undefined, isBeginner);
         const knowledge = isBeginner ? YGO_BEGINNER_FRIENDLY_PROFILE : YGO_META_KNOWLEDGE;
         gameSpecific = `GAME: Yu-Gi-Oh!\n${knowledge}`;
+    } else if (game === "pokemon") {
+        summary = formatCollectionTiered("pokemon", collection, undefined, undefined, isBeginner);
+        const knowledge = isBeginner ? POKEMON_BEGINNER_FRIENDLY_PROFILE : POKEMON_META_KNOWLEDGE;
+        gameSpecific = `GAME: Pokémon TCG\n${knowledge}`;
     } else {
         // Default to MTG
         let knowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
@@ -242,6 +291,13 @@ CRITICAL RULES:
         const knowledge = isBeginner ? YGO_BEGINNER_FRIENDLY_PROFILE : YGO_META_KNOWLEDGE;
         gameRules = `${knowledge}\nCONSTRUCTION: EXACTLY 40 Main Deck cards. 0-15 Extra Deck.`;
         archetypeDesc = customPrompt ? `CUSTOM BUILD REQUEST: "${customPrompt}"` : `Build a "${archetype}" strategy.`;
+    } else if (game === "pokemon") {
+        _deckSize = 60;
+        copyLimit = 4;
+        summary = formatCollectionTiered("pokemon", collection, archetype, customPrompt, isBeginner);
+        const knowledge = isBeginner ? POKEMON_BEGINNER_FRIENDLY_PROFILE : POKEMON_META_KNOWLEDGE;
+        gameRules = `${knowledge}\nCONSTRUCTION: Exactly 60 cards. Max 4 copies of any card (except Basic Energy).`;
+        archetypeDesc = customPrompt ? `CUSTOM BUILD REQUEST: "${customPrompt}"` : `Build a "${archetype}" deck.`;
     } else {
         // Default to MTG
         let knowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
@@ -271,6 +327,10 @@ export function buildRefinePrompt(game: string, format: string | undefined, curr
         const knowledge = isBeginner ? YGO_BEGINNER_FRIENDLY_PROFILE : YGO_META_KNOWLEDGE;
         gameRules = knowledge;
         summary = formatCollectionTiered("yugioh", collection, undefined, userFeedback, isBeginner);
+    } else if (game === "pokemon") {
+        const knowledge = isBeginner ? POKEMON_BEGINNER_FRIENDLY_PROFILE : POKEMON_META_KNOWLEDGE;
+        gameRules = knowledge;
+        summary = formatCollectionTiered("pokemon", collection, undefined, userFeedback, isBeginner);
     } else {
         let knowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
         if (isBeginner) knowledge = MTG_BEGINNER_FRIENDLY_PROFILE;
