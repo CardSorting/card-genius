@@ -1,4 +1,4 @@
-import { Search, ArrowUpDown, Filter, LayoutGrid, CheckSquare, Trash2, Download, Percent } from "lucide-react";
+import { Search, ArrowUpDown, Filter, LayoutGrid, CheckSquare, Trash2, Download, Percent, FolderInput } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { SortOption } from "./SortDrawer";
+import { Subcollection } from "@/hooks/useSubcollections";
 
 interface CollectionFiltersProps {
     search: string;
@@ -29,6 +30,8 @@ interface CollectionFiltersProps {
     filteredCount: number;
     toggleSelectAll: () => void;
     handleMassDelete: () => void;
+    handleBulkMove: (subcollectionId: string | null) => void;
+    subcollections: Subcollection[];
     isMobile: boolean;
     priceMultiplier: number;
     setPriceMultiplier: (v: number) => void;
@@ -55,6 +58,8 @@ export const CollectionFilters = ({
     filteredCount,
     toggleSelectAll,
     handleMassDelete,
+    handleBulkMove,
+    subcollections,
     isMobile,
     priceMultiplier,
     setPriceMultiplier,
@@ -219,6 +224,22 @@ export const CollectionFilters = ({
                                     <SelectItem value="ebay">eBay CSV</SelectItem>
                                     <SelectItem value="tcgplayer">TCGplayer CSV</SelectItem>
                                     <SelectItem value="cardmarket">Cardmarket CSV</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        )}
+
+                        {selectedCount > 0 && (
+                            <Select onValueChange={(v) => handleBulkMove(v === "unsorted" ? null : v)}>
+                                <SelectTrigger className="h-8 w-[140px] px-3 text-[10px] font-bold bg-accent/50 border-accent hover:bg-accent transition-all">
+                                    <FolderInput className="h-3.5 w-3.5 mr-2" />
+                                    <span>Move {selectedCount}</span>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <Label className="text-[9px] uppercase tracking-widest text-muted-foreground px-2 py-1">Move to</Label>
+                                    <SelectItem value="unsorted">Unsorted</SelectItem>
+                                    {subcollections.map((sub) => (
+                                        <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         )}

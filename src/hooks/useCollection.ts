@@ -334,5 +334,37 @@ export const useCollection = () => {
     },
   });
 
-  return { ...query, addCard, updateQuantity, bulkDelete, updatePrice };
+  const bulkMove = useMutation({
+    mutationFn: async ({ ids, subcollectionId }: { ids: string[]; subcollectionId: string | null }) => {
+      const { error } = await supabase
+        .from("collections")
+        .update({ subcollection_id: subcollectionId })
+        .in("id", ids);
+      if (error) throw error;
+    },
+    onMutate: async ({ ids, subcollectionId }) => {
+      await queryClient.cancelQueries({ queryKey: ["collection", user?.id, game] });
+      const previous = queryClient.getQueryData<CollectionCard[]>(["collection", user?.id, game]);
+      if (previous) {
+        queryClient.setQueryData<CollectionCard[]>(["collection", user?.id, game], (old) =>
+          old?.map((c) => ids.includes(c.id) ? { ...c, subcollection_id: subcollectionId } : c) ?? []
+        );
+      }
+      return { previous };
+    },
+    onSuccess: (_data, { ids }) => {
+      toast({ title: `Moved ${ids.length} card${ids.length > 1 ? "s" : ""}` });
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["collection", user?.id, game], context.previous);
+      }
+      toast({ title: "Error moving cards", description: err.message, variant: "destructive" });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["collection"] });
+    },
+  });
+
+  return { ...query, addCard, updateQuantity, bulkDelete, updatePrice, bulkMove };
 };
