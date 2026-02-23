@@ -4,7 +4,7 @@ import { useCollection, CollectionCard } from "@/hooks/useCollection";
 import { useSubcollections } from "@/hooks/useSubcollections";
 import { useGameContext } from "@/hooks/useGameContext";
 import { Button } from "@/components/ui/button";
-import { Loader2, ScanLine, Search, Layers, Trash2, FolderPlus, Folder, X } from "lucide-react";
+import { Loader2, ScanLine, Search, Layers, Trash2, FolderPlus, Folder, X, FolderInput } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +36,7 @@ import { useExport } from "@/hooks/useExport";
 import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket } from "@/utils/exportUtils";
 
 const Collection = () => {
-  const { data: cards, isLoading, updateQuantity, bulkDelete, updatePrice } = useCollection();
+  const { data: cards, isLoading, updateQuantity, bulkDelete, updatePrice, bulkMove } = useCollection();
   const { data: subcollections, create: createSubcollection, remove: removeSubcollection } = useSubcollections();
   const { game } = useGameContext();
   const isMobile = useIsMobile();
@@ -144,6 +144,18 @@ const Collection = () => {
         }
       });
     }
+  };
+
+  const handleBulkMove = (subcollectionId: string | null) => {
+    bulkMove.mutate(
+      { ids: Array.from(selectedCards), subcollectionId },
+      {
+        onSuccess: () => {
+          setSelectedCards(new Set());
+          setIsManageMode(false);
+        },
+      }
+    );
   };
 
   const toggleSelectAll = () => {
@@ -319,6 +331,8 @@ const Collection = () => {
         filteredCount={filtered.length}
         toggleSelectAll={toggleSelectAll}
         handleMassDelete={handleMassDelete}
+        handleBulkMove={handleBulkMove}
+        subcollections={subcollections || []}
         isMobile={isMobile}
         priceMultiplier={priceMultiplier}
         setPriceMultiplier={setPriceMultiplier}
@@ -415,6 +429,20 @@ const Collection = () => {
               <span className="text-sm font-black">{selectedCards.size} Selected</span>
             </div>
             <div className="flex items-center gap-2">
+              {selectedCards.size > 0 && (
+                <Select onValueChange={(v) => handleBulkMove(v === "unsorted" ? null : v)}>
+                  <SelectTrigger className="h-9 w-[110px] px-3 text-[10px] font-bold bg-accent/50 border-accent">
+                    <FolderInput className="h-3.5 w-3.5 mr-1" />
+                    <span>Move</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="unsorted">Unsorted</SelectItem>
+                    {subcollections?.map((sub) => (
+                      <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               <Button variant="ghost" size="sm" onClick={() => setIsManageMode(false)} className="font-bold text-xs h-9">
                 Cancel
               </Button>
