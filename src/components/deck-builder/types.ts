@@ -33,14 +33,14 @@ export const ygoArchetypes: Archetype[] = [
 ];
 
 export const pokemonArchetypes: Archetype[] = [
-    { id: "ex-turbo", name: "EX Turbo", desc: "Powerful EX attackers with energy acceleration", icon: Zap, color: "text-yellow-500" },
-    { id: "single-prize", name: "Single Prize Aggro", desc: "Efficient attackers that trade favorably", icon: Sword, color: "text-red-500" },
-    { id: "control", name: "Control", desc: "Disruption, energy denial, and ability lock", icon: Shield, color: "text-blue-500" },
-    { id: "spread", name: "Spread", desc: "Damage multiple Pokémon, then sweep", icon: Flame, color: "text-orange-500" },
-    { id: "stage2-toolbox", name: "Stage 2 Toolbox", desc: "Rare Candy into powerful evolved Pokémon", icon: Brain, color: "text-purple-500" },
-    { id: "stall", name: "Stall / Mill", desc: "Prevent attacks and deck the opponent out", icon: BookOpen, color: "text-indigo-500" },
-    { id: "combo", name: "Combo", desc: "Ability chains and synergy loops", icon: Sparkles, color: "text-cyan-500" },
-    { id: "tank", name: "Tank", desc: "High-HP Pokémon with healing and sustain", icon: Shield, color: "text-green-500" },
+    { id: "charizard-ex", name: "Charizard ex Engine", desc: "Fast setup with Pidgeot ex and high-HP Dark Tera Charizard ex", icon: Flame, color: "text-red-500" },
+    { id: "stellar-toolbox", name: "Stellar Tera", desc: "Use Stellar Crown Noctowl and Area Zero to power up Stellar Tera Pokémon", icon: Sparkles, color: "text-amber-400" },
+    { id: "raging-bolt", name: "Raging Bolt Turbo", desc: "Discard basic energy for massive damage, powered by Teal Mask Ogerpon", icon: Zap, color: "text-yellow-400" },
+    { id: "dragapult-ex", name: "Dragapult Spread", desc: "Phantom Dive to deal massive damage and spread damage counters", icon: Brain, color: "text-purple-500" },
+    { id: "gardevoir-ex", name: "Gardevoir ex", desc: "Psychic Embrace energy acceleration paired with Drifloon or Munkidori", icon: Sparkles, color: "text-pink-400" },
+    { id: "iron-thorns", name: "Quad Thorns Lock", desc: "Use Iron Thorns ex to turn off all Rule Box abilities and control the game", icon: Shield, color: "text-blue-400" },
+    { id: "lugia-vstar", name: "Lugia Archeops", desc: "Summon Archeops to attach Special Energy rapidly to powerful attackers", icon: Wind, color: "text-zinc-400" },
+    { id: "lost-box", name: "Lost Zone Box", desc: "Use Comfey and Colress to hit Lost Zone thresholds for powerful effects", icon: Target, color: "text-purple-400" },
 ];
 
 

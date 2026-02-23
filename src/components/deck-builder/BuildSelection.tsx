@@ -40,10 +40,10 @@ const YGO_BEGINNER_STRATEGIES = [
 ];
 
 const POKEMON_BEGINNER_STRATEGIES = [
-    { title: "EX Rush", desc: "Power Play. Big EX Pokémon with energy acceleration for massive damage every turn.", prompt: "Competitive Pokémon EX turbo deck with energy acceleration and high-HP attackers", icon: Zap, color: "text-yellow-500" },
-    { title: "Single Prize Swarm", desc: "Efficient Trades. Low-cost attackers that overwhelm multi-prize Pokémon through sheer numbers.", prompt: "Competitive single-prize aggro deck with efficient attackers and draw support", icon: Sword, color: "text-red-500" },
-    { title: "Stage 2 Powerhouse", desc: "Evolution Power. Rare Candy into powerful evolved Pokémon with game-changing abilities.", prompt: "Competitive Stage 2 toolbox deck using Rare Candy for fast evolution into powerful attackers", icon: Brain, color: "text-purple-500" },
-    { title: "Spread & Sweep", desc: "Chip Damage. Spread damage across the board, then clean up with a sweeper attack.", prompt: "Competitive spread damage deck that damages multiple Pokémon then finishes with a sweeper", icon: Flame, color: "text-orange-500" },
+    { title: "Charizard ex Overdrive", desc: "Top Tier. Evolve quickly into Charizard ex to accelerate energy and deal massive damage.", prompt: "Competitive Charizard ex deck with Pidgeot ex for searching and Dusknoir for damage counters", icon: Flame, color: "text-red-500" },
+    { title: "Raging Bolt Turbo", desc: "Aggressive. Draw cards and attach energy with Teal Mask Ogerpon to fuel Raging Bolt ex's massive attacks.", prompt: "Competitive Raging Bolt ex turbo deck with Teal Mask Ogerpon ex and Professor Sada's Vitality", icon: Zap, color: "text-yellow-400" },
+    { title: "Stellar Crown Toolbox", desc: "Synergy Power. Exploit Area Zero Underdepths and Noctowl to search for any Trainer card you need.", prompt: "Competitive Stellar Tera deck using Area Zero Underdepths, Noctowl, and Terapagos ex", icon: Sparkles, color: "text-amber-400" },
+    { title: "Iron Thorns Lock", desc: "Control. Shut down the opponent's abilities by just keeping Iron Thorns ex in the active spot.", prompt: "Competitive Quad Iron Thorns ex control deck focusing on ability lock and energy denial", icon: Shield, color: "text-blue-400" },
 ];
 
 export function BuildSelection({

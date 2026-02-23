@@ -4,203 +4,136 @@ import { POKEMON_META_KNOWLEDGE, POKEMON_BEGINNER_FRIENDLY_PROFILE } from "../pr
 import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE, LARGE_COLLECTION_RESILIENCE, BEGINNER_WINNABILITY_DOCTRINE, ULTIMATE_BEGINNER_RESILIENCE, RETENTION_ENGINE_V2, DOCTRINAL_FLEXIBILITY_V3 } from "../prompts/doctrines.ts";
 import { Card, Collection, Deck } from "../types.ts";
 
-// ─── HELPER: Semantic Compression (Phase 4: Adaptive Distillation) ───
+// ─── HELPER: Semantic Compression (Phase 11: Cross-Archetype Fusion & Tech Pocketing) ───
 function formatCollectionTiered(game: string, collection: Collection, archetype?: string, customPrompt?: string, isBeginner?: boolean) {
     const signalTerms = [
         ...(archetype ? archetype.toLowerCase().split(/\s+/) : []),
         ...(customPrompt ? customPrompt.toLowerCase().split(/\s+/) : []),
     ].filter(t => t.length > 3);
 
+    // 1. DYNAMIC MECHANICAL HEATMAP
+    const getMechanicalHeatmap = (cards: Card[], game: string) => {
+        const heatmap: Record<string, number> = {};
+        const keys: Record<string, string[]> = {
+            mtg: ["artifact", "enchantment", "graveyard", "sacrifice", "counter", "token", "discard", "draw", "ramp", "blink", "reanimate", "landfall", "convoke", "delirium"],
+            yugioh: ["special summon", "banish", "gy", "add from deck", "negate", "tribute", "fusion", "link", "xyz", "ritual", "pendulum", "destroy", "set", "trap"],
+            pokemon: ["lost zone", "discard", "energy acceleration", "ability", "draw", "search", "bench", "tera", "ancient", "future", "stellar", "retreat", "tool", "stadium"]
+        };
+        const activeKeys = keys[game === "mtg" ? "mtg" : game === "yugioh" ? "yugioh" : "pokemon"] || [];
+        cards.forEach(c => {
+            const text = `${c.card_name} ${c.oracle_text || c.description || ""} ${c.full_type_line || c.card_type || ""}`.toLowerCase();
+            activeKeys.forEach(k => { if (text.includes(k)) heatmap[k] = (heatmap[k] || 0) + c.quantity; });
+        });
+        return heatmap;
+    };
+
+    const heatmap = getMechanicalHeatmap(collection, game);
+
+    // 2. TECH POCKET IDENTIFICATION (High Impact, Low Density)
+    const getTechPockets = (cards: Card[], game: string) => {
+        const techs: string[] = [];
+        const techKeywords: Record<string, string[]> = {
+            mtg: ["board wipe", "destroy all", "exile target", "counterspell", "protection", "indestructible"],
+            yugioh: ["banish all", "negate the activation", "unaffected", "cannot be targeted", "raigeki"],
+            pokemon: ["canceling cologne", "enhanced hammer", "temple of sinnoh", "lost vacuum", "unfair stamp", "prime catcher"]
+        };
+        const activeTechs = techKeywords[game as keyof typeof techKeywords] || [];
+        cards.forEach(c => {
+            const text = `${c.card_name} ${c.oracle_text || c.description || ""}`.toLowerCase();
+            if (activeTechs.some(k => text.includes(k))) techs.push(`${c.card_name} (x${c.quantity})`);
+        });
+        return [...new Set(techs)].slice(0, 10);
+    };
+
+    // 3. POWER CENTER DISCOVERY (Build-Arounds)
+    const getPowerCenters = (cards: Card[], heatmap: Record<string, number>) => {
+        return cards
+            .filter(c => c.quantity >= 2 || ["rare", "mythic", "ultra rare", "secret rare"].includes((String(c.rarity) || "").toLowerCase()))
+            .map(c => {
+                const text = `${c.card_name} ${c.oracle_text || c.description || ""}`.toLowerCase();
+                let synergyScore = 0;
+                Object.entries(heatmap).forEach(([k, v]) => { if (text.includes(k)) synergyScore += v; });
+                return { name: c.card_name, score: synergyScore, quantity: c.quantity };
+            })
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 12);
+    };
+
+    // 4. ARCHETYPE OVERLAP & FUSION ANALYSIS
+    const getFusionPotential = (heatmap: Record<string, number>, game: string) => {
+        const topHubs = Object.entries(heatmap).sort((a, b) => b[1] - a[1]).slice(0, 4).map(h => h[0]);
+        if (topHubs.length < 2) return "Single-focus collection detected.";
+        return `High synergy overlap between ${topHubs.join(" and ")}. Consider fusing these mechanics.`;
+    };
+
     const isKeyStaple = (c: Card) => {
         const name = c.card_name.toLowerCase();
-        const staples = [
-            // MTG
-            "sol ring", "counterspell", "swords to plowshares", "lightning bolt", "brainstorm", "dark ritual", "path to exile", "thoughtseize", "fatal push",
-            // YGO
-            "ash blossom & joyous spring", "maxx \"c\"", "nibiru, the primal being", "infinite immanence", "effect veiler", "called by the grave", "ghost belle & haunted mansion", "harpie's feather duster", "pot of prosperity", "pot of extravagance", "triple tactics talent"
-        ];
-        return staples.includes(name);
+        const mtgStaples = ["sol ring", "counterspell", "swords to plowshares", "lightning bolt", "brainstorm", "dark ritual", "path to exile", "thoughtseize", "fatal push", "orcish bowmasters", "the one ring", "sheoldred", "ragavan", "esper sentinel"];
+        const ygoStaples = ["ash blossom", "maxx \"c\"", "nibiru", "infinite immanence", "effect veiler", "called by the grave", "ghost belle", "harpie's feather duster", "pot of prosperity", "triple tactics", "s:p little knight", "divine arsenal"];
+        const pkmStaples = ["iono", "boss's orders", "professor's research", "nest ball", "ultra ball", "arven", "rare candy", "super rod", "buddy-buddy poffin", "earthen vessel", "superior energy retrieval", "prime catcher", "fezandipiti ex", "squawkabilly ex", "lumineon v", "radiant greninja"];
+
+        if (game === "mtg") return mtgStaples.some(s => name.includes(s));
+        if (game === "yugioh") return ygoStaples.some(s => name.includes(s));
+        if (game === "pokemon") return pkmStaples.some(s => name.includes(s)) || name.includes("radiant") || name.includes("ace spec");
+        return false;
     };
 
     const isHighSignal = (c: Card) => {
         if (isKeyStaple(c)) return true;
-        const text = `${c.card_name} ${c.oracle_text || c.description || ""} ${c.full_type_line || c.card_type || ""} ${c.archetype || ""}`.toLowerCase();
+        const text = `${c.card_name} ${c.oracle_text || c.description || ""} ${c.full_type_line || c.card_type || ""}`.toLowerCase();
         const matchesSignal = signalTerms.some(term => text.includes(term));
-        const isRare = ["rare", "mythic", "ultra rare", "secret rare"].includes((String(c.rarity) || "").toLowerCase());
-        
-        let strongKeywords = ["combo", "draw", "search", "tutor", "win", "infinite", "commander", "reanimate", "storm"];
-        if (isBeginner) {
-            // RETENTION ENGINE: Boost signal for comebacks and visible growth
-            strongKeywords = [...strongKeywords, "haste", "trample", "destroy", "exile", "ward", "special summon", "unaffected", "cannot be destroyed", "lifelink", "vigilance", "counter", "token"];
-        }
-        
-        const hasStrongKeyword = strongKeywords.some(kw => text.includes(kw));
-
-        // Phase 4: Archetype Masking - if a massive collection and specific archetype requested, dampen keywords that don't match
-        const isMassive = collection.length > 2500;
-        if (isMassive && archetype && !matchesSignal && !isKeyStaple(c)) {
-            return false; // Mask out non-staple/non-match cards in massive pools
-        }
-
-        return matchesSignal || isRare || hasStrongKeyword || c.quantity > 3;
+        const isRare = ["rare", "mythic", "ultra rare", "secret rare", "illustration rare", "special illustration rare", "hyper rare", "shiny rare"].includes((String(c.rarity) || "").toLowerCase());
+        const isHubGlue = c.quantity >= 4 && Object.entries(heatmap).some(([k, v]) => v > 15 && text.includes(k));
+        return matchesSignal || isRare || isHubGlue;
     };
 
-    const getCurveDensity = (cards: Card[]) => {
-        const counts: Record<number, number> = {};
-        cards.forEach(c => {
-            const val = Math.floor(Number(c.cmc || c.level || 0));
-            counts[val] = (counts[val] || 0) + 1;
-        });
-        return Object.entries(counts).map(([val, count]) => `${val}: ${"█".repeat(Math.min(count, 10))}${count > 10 ? "+" : ""}`).join(" | ");
-    };
-
-    // Phase 4: Adaptive Distillation Logic
+    const tier1Limit = isBeginner ? 150 : 100; 
     const fullTier1 = collection.filter(isHighSignal);
-    const tier1Limit = isBeginner ? 120 : 50; 
     const tier1 = fullTier1.slice(0, tier1Limit);
-    const overflow = fullTier1.slice(tier1Limit);
+    const remaining = collection.filter(c => !tier1.includes(c));
+    const powerCenters = getPowerCenters(collection, heatmap);
+    const techPockets = getTechPockets(collection, game);
+    const fusionViability = getFusionPotential(heatmap, game);
 
-    // For extreme collections (>5000), we skip the "remaining" samples to save tokens
-    const isExtreme = collection.length > 5000;
+    // 5. SYSTEM DIAGNOSTICS
+    const getDiagnostics = (cards: Card[], game: string) => {
+        const d: Record<string, number> = { engine: 0, payoff: 0, interaction: 0, mobility: 0 };
+        cards.forEach(c => {
+            const text = (c.oracle_text || c.description || "").toString().toLowerCase();
+            if (text.includes("draw") || text.includes("search") || text.includes("add from deck")) d.engine += c.quantity;
+            if (text.includes("destroy") || text.includes("exile") || text.includes("negate") || text.includes("counter target")) d.interaction += c.quantity;
+            if (text.includes("switch") || text.includes("retreat") || text.includes("move") || text.includes("haste") || text.includes("special summon")) d.mobility += c.quantity;
+            
+            if (game === "mtg" && Number(c.cmc) >= 5) d.payoff += c.quantity;
+            else if (game === "yugioh" && Number(c.atk) >= 2500) d.payoff += c.quantity;
+            else if (game === "pokemon" && Number(c.hp) >= 250) d.payoff += c.quantity;
+        });
+        return d;
+    };
+
+    const diag = getDiagnostics(collection, game);
+    const heatmapStr = Object.entries(heatmap).sort((a, b) => b[1] - a[1]).filter(([_, v]) => v >= 5).map(([k, v]) => `${k}:${v}`).join(" | ");
+    
+    let summary = `### POWER CENTERS\n${powerCenters.map(p => `${p.name} (Qty:${p.quantity}, Synergy:${p.score})`).join(" | ")}\n`;
+    summary += `\n### MECHANICAL HEATMAP\n${heatmapStr}\n`;
+    summary += `\n### FUSION VIABILITY\n${fusionViability}\n`;
+    summary += `\n### TECH POCKETS (High-Impact Techs)\n${techPockets.join(" | ") || "None detected"}\n`;
+    summary += `\n### SYSTEM DIAGNOSTICS\nEngine Strength: ${diag.engine} | Payoff density: ${diag.payoff} | Interaction: ${diag.interaction} | Mobility: ${diag.mobility}\n`;
 
     if (game === "yugioh") {
-        // ... keep existing yugioh logic
-        const remaining = collection.filter(c => !tier1.includes(c));
-
-        const getArchetypeSynthesis = (cards: Card[]) => {
-            const archs: Record<string, number> = {};
-            cards.forEach(c => { if (c.archetype) archs[String(c.archetype)] = (archs[String(c.archetype)] || 0) + 1; });
-            return Object.entries(archs).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} (${v})`).join(", ");
-        };
-
-        const getFunctionalClusteringYgo = (cards: Card[]) => {
-            const roles: Record<string, number> = { "Hand Traps": 0, "Starters/Searchers": 0, "Interaction/Removal": 0, "Board Breakers": 0 };
-            cards.forEach(c => {
-                const desc = (String(c.description) || "").toLowerCase();
-                if (desc.includes("during either player's turn") && desc.includes("from your hand")) roles["Hand Traps"]++;
-                else if (desc.includes("add 1") && desc.includes("from your deck")) roles["Starters/Searchers"]++;
-                else if (desc.includes("destroy") || desc.includes("banish") || desc.includes("negate")) roles["Interaction/Removal"]++;
-                else if (desc.includes("tribute all") || desc.includes("uneffected by other")) roles["Board Breakers"]++;
-            });
-            return Object.entries(roles).filter(([_, v]) => v > 0).map(([k, v]) => `${k}: ${v}`).join(" | ");
-        };
-
-        const getExtraDeckPotential = (cards: Card[]) => {
-            const xTypes: Record<string, number> = { Fusion: 0, Synchro: 0, Xyz: 0, Link: 0 };
-            cards.forEach(c => {
-                const type = (c.card_type || "").toLowerCase();
-                if (type.includes("fusion")) xTypes.Fusion++;
-                else if (type.includes("synchro")) xTypes.Synchro++;
-                else if (type.includes("xyz")) xTypes.Xyz++;
-                else if (type.includes("link")) xTypes.Link++;
-            });
-            return Object.entries(xTypes).filter(([_, v]) => v > 0).map(([k, v]) => `${k}: ${v}`).join(" | ");
-        };
-
-        const formatYgo = (c: Card) => `- ${c.card_name} [${c.raw_type || c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl/Rank:${c.level ?? "?"} Archetype:${c.archetype || "None"} x${c.quantity} id:${c.card_id}`;
-
-        let outputStr = `### TIER 1: CRITICAL ENGINE PIECES (Capped at ${tier1Limit})\n${tier1.map(formatYgo).join("\n") || "None"}\n`;
-        if (overflow.length > 0) outputStr += `\n*Overflow Tier 1 (${overflow.length} cards) demoted to summary synthesis to prevent context saturation.*\n`;
-
-        outputStr += `\n### ARCHETYPE DENSITY SUMMARY\n${getArchetypeSynthesis(collection) || "None detected"}\n`;
-        outputStr += `\n### FUNCTIONAL SUPPORT BUCKETS\n${getFunctionalClusteringYgo(remaining)}\n`;
-        outputStr += `\n### EXTRA DECK POTENTIAL\n${getExtraDeckPotential(collection)}\n`;
-        outputStr += `\n### COLLECTION CURVE HISTOGRAM (Lvl/Rank)\n${getCurveDensity(collection)}\n`;
-
-        const bulkSamples = isExtreme ? "" : ` | Samples: ${remaining.slice(0, 5).map(c => c.card_name).join(", ")}`;
-        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${remaining.length}${bulkSamples}...)`;
-
-        return outputStr;
+        const formatYgo = (c: Card) => `- ${c.card_name} [${c.raw_type || c.card_type}] ATK:${c.atk ?? "?"} DEF:${c.def ?? "?"} Lvl:${c.level ?? "?"} x${c.quantity} id:${c.card_id}`;
+        return summary + `\n### TIER 1: HIGH-VALUE PIECES\n${tier1.map(formatYgo).join("\n") || "None"}\n\n### BULK REINFORCEMENTS\n${remaining.slice(0, 20).map(c => c.card_name).join(", ")}... (+${remaining.length} more)`;
     } else if (game === "pokemon") {
-        const pokemon = collection.filter(c => (c.card_type || "").toLowerCase().includes("pokémon") || (c.card_type || "").toLowerCase().includes("pokemon"));
-        const trainers = collection.filter(c => {
-            const t = (c.card_type || "").toLowerCase();
-            return t.includes("trainer") || t.includes("supporter") || t.includes("item") || t.includes("stadium") || t.includes("tool");
-        });
-        const energy = collection.filter(c => (c.card_type || "").toLowerCase().includes("energy"));
-        const remaining = collection.filter(c => !tier1.includes(c));
-
+        const formatPkm = (c: Card) => `- ${c.card_name} [${c.card_type}] HP:${c.hp ?? "?"} Ret:${c.retreat_cost ?? "?"} x${c.quantity} id:${c.card_id}`;
         const getEvolutionLines = (cards: Card[]) => {
             const lines: Record<string, string[]> = {};
-            cards.forEach(c => {
-                if (c.evolves_from) {
-                    const key = String(c.evolves_from);
-                    if (!lines[key]) lines[key] = [];
-                    lines[key].push(c.card_name);
-                }
-            });
-            return Object.entries(lines).map(([base, evos]) => `${base} → ${evos.join(", ")}`).join(" | ") || "None";
+            cards.forEach(c => { if (c.evolves_from) { const key = String(c.evolves_from); if (!lines[key]) lines[key] = []; lines[key].push(c.card_name); } });
+            return Object.entries(lines).slice(0, 15).map(([base, evos]) => `${base}→${evos.join(",")}`).join(" | ");
         };
-
-        const getEnergyBreakdown = (cards: Card[]) => {
-            const types: Record<string, number> = {};
-            cards.forEach(c => {
-                const etype = String(c.energy_type || c.card_name || "Unknown");
-                types[etype] = (types[etype] || 0) + c.quantity;
-            });
-            return Object.entries(types).map(([k, v]) => `${k}: ${v}`).join(", ") || "None";
-        };
-
-        const formatPkm = (c: Card) => `- ${c.card_name} [${c.card_type}] HP:${c.hp ?? "?"} Energy:${c.energy_type || "?"} x${c.quantity} id:${c.card_id}`;
-
-        let outputStr = `### TIER 1: CRITICAL ENGINE PIECES (Capped at ${tier1Limit})\n${tier1.map(formatPkm).join("\n") || "None"}\n`;
-        if (overflow.length > 0) outputStr += `\n*Overflow Tier 1 (${overflow.length} cards) demoted to summary.*\n`;
-
-        outputStr += `\n### POKÉMON BREAKDOWN\nTotal: ${pokemon.length} | Evolution Lines: ${getEvolutionLines(pokemon)}\n`;
-        outputStr += `\n### TRAINER BREAKDOWN\nTotal: ${trainers.length}\n`;
-        outputStr += `\n### ENERGY BREAKDOWN\n${getEnergyBreakdown(energy)}\n`;
-
-        const bulkSamples = isExtreme ? "" : ` | Samples: ${remaining.slice(0, 5).map(c => c.card_name).join(", ")}`;
-        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${remaining.length}${bulkSamples}...)`;
-
-        return outputStr;
+        return summary + `\n### TIER 1: HIGH-VALUE PIECES\n${tier1.map(formatPkm).join("\n") || "None"}\n\n### EVOLUTION NETWORKS\n${getEvolutionLines(collection)}\n\n### BULK REINFORCEMENTS\n${remaining.slice(0, 20).map(c => c.card_name).join(", ")}... (+${remaining.length} more)`;
     } else {
-        // MTG Tiered Logic (Phase 4 Adaptive)
-        const lands = collection.filter(c => (String(c.full_type_line) || c.card_type || "").includes("Land"));
-        const spells = collection.filter(c => !tier1.includes(c) && !lands.includes(c));
-
-        const getManaSynthesis = (landsCount: Card[]) => {
-            const types = { fetch: 0, shock: 0, dual: 0, utility: 0, basic: 0 };
-            const prod: Record<string, number> = {};
-            landsCount.forEach(l => {
-                const text = (String(l.oracle_text) || "").toLowerCase();
-                if (text.includes("pay 1 life") && text.includes("search your library")) types.fetch++;
-                else if (text.includes("pay 2 life") && text.includes("enters the battlefield tapped")) types.shock++;
-                else if (l.rarity === "rare" && String(l.full_type_line)?.includes(" — ")) types.dual++;
-                else if (String(l.full_type_line)?.includes("Basic")) types.basic++;
-                else types.utility++;
-
-                ((l.produced_mana as string[]) || []).forEach((m: string) => prod[m] = (prod[m] || 0) + 1);
-            });
-            return `Lands: ${landsCount.length} [Basic:${types.basic}, Fetch:${types.fetch}, Shock:${types.shock}, Tech:${types.utility}] | Prod: [${Object.entries(prod).map(([k, v]) => `${k}:${v}`).join(",")}]`;
-        };
-
-        const getFunctionalClustering = (cards: Card[]) => {
-            const roles: Record<string, number> = { "Removal/Interaction": 0, "Mana Ramp": 0, "Card Draw": 0, "Other": 0 };
-            cards.forEach(c => {
-                const text = (String(c.oracle_text) || "").toLowerCase();
-                if (text.includes("destroy") || text.includes("exile") || text.includes("counter target")) roles["Removal/Interaction"]++;
-                else if (text.includes("add ") || text.includes("search your library for a land")) roles["Mana Ramp"]++;
-                else if (text.includes("draw ") || text.includes("scry")) roles["Card Draw"]++;
-                else roles["Other"]++;
-            });
-            return Object.entries(roles).filter(([_, v]) => v > 0).map(([k, v]) => `${k}: ${v} cards`).join(" | ");
-        };
-
-        const formatMtg = (c: Card) => `• ${c.card_name} [${c.full_type_line || c.card_type}] CMC:${c.cmc} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${String(c.oracle_text).slice(0, 80)}"` : ""}`;
-
-        let outputStr = `### TIER 1: STRATEGIC SIGNAL (Capped at ${tier1Limit})\n${tier1.map(formatMtg).join("\n") || "None"}\n`;
-        if (overflow.length > 0) outputStr += `\n*Note: ${overflow.length} high-signal cards were truncated to prevent API overwhelm.*\n`;
-
-        outputStr += `\n### MANA BASE SYNTHESIS\n${getManaSynthesis(lands)}\n`;
-        outputStr += `\n### FUNCTIONAL SUPPORT BUCKETS\n${getFunctionalClustering(spells)}\n`;
-        outputStr += `\n### COLLECTION CURVE HISTOGRAM (Lvl/Rank)\n${getCurveDensity(collection)}\n`;
-
-        const bulkCount = spells.filter(c => !isHighSignal(c)).length;
-        const bulkSamples = isExtreme ? "" : ` | Samples: ${spells.slice(0, 5).map(c => c.card_name).join(", ")}`;
-        outputStr += `\n### TIER 3: BULK TRUNCATION\n(Total other cards: ${bulkCount}${bulkSamples}...)`;
-
-        return outputStr;
+        const formatMtg = (c: Card) => `• ${c.card_name} [${c.full_type_line || c.card_type}] CMC:${c.cmc} ×${c.quantity} id:${c.card_id}${c.oracle_text ? ` — "${String(c.oracle_text).slice(0, 60)}..."` : ""}`;
+        return summary + `\n### TIER 1: STRATEGIC SIGNAL\n${tier1.map(formatMtg).join("\n") || "None"}\n\n### BULK REINFORCEMENTS\n${remaining.slice(0, 20).map(c => c.card_name).join(", ")}... (+${remaining.length} more)`;
     }
 }
 
@@ -226,16 +159,13 @@ export function buildAnalyzePrompt(game: string, format: string | undefined, col
         const knowledge = isBeginner ? POKEMON_BEGINNER_FRIENDLY_PROFILE : POKEMON_META_KNOWLEDGE;
         gameSpecific = `GAME: Pokémon TCG\n${knowledge}`;
     } else {
-        // Default to MTG
         let knowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
         if (isBeginner) knowledge = MTG_BEGINNER_FRIENDLY_PROFILE;
-        
         summary = formatCollectionTiered("mtg", collection, undefined, undefined, isBeginner);
         gameSpecific = `GAME: Magic: The Gathering (Modern Format)\n${knowledge}`;
     }
 
     const prompt = `${CREATIVE_ANALYSIS_PREAMBLE}\n\n${gameSpecific}${competitiveDirective}${beginnerDirective}\n\n${LARGE_COLLECTION_RESILIENCE}`;
-
     return { prompt, summary };
 }
 
@@ -299,7 +229,6 @@ CRITICAL RULES:
         gameRules = `${knowledge}\nCONSTRUCTION: Exactly 60 cards. Max 4 copies of any card (except Basic Energy).`;
         archetypeDesc = customPrompt ? `CUSTOM BUILD REQUEST: "${customPrompt}"` : `Build a "${archetype}" deck.`;
     } else {
-        // Default to MTG
         let knowledge = competitiveMode === "max" ? MTG_MAX_WIN_PROFILES : MTG_CREATIVE_WIN_PROFILES;
         if (isBeginner) knowledge = MTG_BEGINNER_FRIENDLY_PROFILE;
         _deckSize = 60;
@@ -310,7 +239,6 @@ CRITICAL RULES:
     }
 
     const prompt = `${CREATIVE_BUILD_PREAMBLE}\n\nGAME RULES: ${gameRules}\n\n${LARGE_COLLECTION_RESILIENCE}\n\n${archetypeDesc}${competitiveBuildDirective}${beginnerBuildDirective}\n\n${jsonSchema}`;
-
     return { prompt, summary, copyLimit };
 }
 
@@ -354,7 +282,6 @@ export function buildRefinePrompt(game: string, format: string | undefined, curr
 }`;
 
     const prompt = `Refine this deck list based on: "${userFeedback}".\n\n${gameRules}\n\n${LARGE_COLLECTION_RESILIENCE}\n\n${beginnerRefineDirective}\n\n${jsonSchema}`;
-
     return { prompt, summary };
 }
 

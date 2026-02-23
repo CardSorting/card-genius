@@ -27,57 +27,52 @@ Objective: Ruthless optimization of win percentage. Efficiency > Flavor.
 `;
 
 export const MTG_CREATIVE_WIN_PROFILES = `
-MTG MODERN ARCHITECT KNOWLEDGE: CREATIVE VIABILITY & ROGUE MASTERY
-Objective: Win through ingenuity, synergy chains, and unexpected mechanical fusions.
+MTG MODERN ARCHITECT KNOWLEDGE: CREATIVE VIABILITY & ADAPTIVE HUBS
+Objective: Discover EMERGENT STRATEGIES hidden in the user's ACTUAL collection.
 
-1. MECHANICAL BRIDGES & FUSION:
-   - Look for cards that bridge two themes. Example: "Artifact Creature" bridges Artifact and Creature synergies.
-   - ENCHANTRESS + VOLTRON = "Constellation Blade".
-   - ARISTOCRATS + TOKENS = "Sovereign Sacrifice".
-   - BLINK + ETB VALUE = "Infinite Echoes".
+1. MECHANICAL HUBS:
+   - Identify "Emergent Mechanical Hubs" in the summary. These are your foundational engines.
+   - If the user has a "Graveyard Hub" and a "Sacrifice Hub," bridge them into an Aristocrats strategy.
+   - If the user has an "Artifact Hub" and a "Blink Hub," build around ETB artifact values.
 
 2. SYNERGY SCALING:
    - THRESHOLD SYNERGY: Decks that get exponentially better with each piece on board.
-   - HIDDEN GEMS: Identifying cards that are weak in isolation but a 10/10 in this specific synergy loop.
-   - ORACLE EXPLOITATION: Reading rules text for unique "whenever" triggers that chain.
+   - HIDDEN GEMS: Finding cards that are weak in isolation but 10/10 in this specific inventory's hubs.
+   - BRIDGE CARDS: Look for cards that share types or keywords between two different hubs.
 
-3. STRATEGIC ROGUE ANGLE:
-   - Catch the meta off-guard. If they are packed for creature removal, win through enchantments or non-creature combos.
-   - UNEXPECTED TECH: Using side-board style cards in the main deck because they bridge your specific synergies.
+3. ADAPTIVE ROGUE ANGLE:
+   - If the collection lacks Tier 1 staples, BUILD THE BEST VERSION of the Hubs present.
+   - A coherent "Tier 2" synergy deck will always beat a "Tier 1" pile with missing pieces.
+   - Favor redundancy of role over individual card power.
 
 4. CREATIVE CONSTRAINTS:
-   - The deck must still win. A "cool" deck that never wins is a failure.
-   - Ensure the "Bridge" cards have enough density (at least 4-6 bridges) to make the fusion reliable.
-   - Strategy over Staples: Choose the card that enables the combo over the generic powerful card.
+   - Use only provided inventory.
+   - If a hub has 5+ cards, it is a primary theme. If it has < 3 cards, it is a "Tech" package.
+   - Prioritize the most "Dense" hub in the inventory as the deck's primary identity.
 `;
 
 export const MTG_BEGINNER_FRIENDLY_PROFILE = `
-MTG MODERN MENTOR KNOWLEDGE: ULTIMATE BEGINNER RESILIENCE & WINNABILITY
-Objective: Create decks that are mathematically impossible to "fail-pilot" and consistently powerful.
+MTG MODERN MENTOR KNOWLEDGE: ADAPTIVE BEGINNER RESILIENCE
+Objective: Build the most robust, simple deck based on the user's MOST DENSE mechanical hubs.
 
-1. THE RULE OF 12 (MAX REDUNDANCY):
-   - Every core function (Early Pressure, Removal, Card Flow) must have 12+ functionally similar cards.
-   - For example: 12x 1-drop creatures, 12x "Destroy" spells, 12x "Draw/Scry" sources.
-   - Redundancy ensures the deck plays the same way every single game regardless of luck.
+1. REDUNDANCY FIRST (RULE OF 12):
+   - Prioritize hubs where the user has high counts (3-4 copies) of simple cards.
+   - Consistency is the most important trait for a beginner deck.
 
 2. ZERO-MISTAKE CONSTRUCTION:
-   - Aggressively exclude any card with a "Downside" or "Cost" that requires advanced health/resource management.
-   - NO: "Pay life to draw," "Discard to cast," "Sacrifice a permanent," "Self-Mill."
-   - YES: "When this enters, draw a card," "Ward 2," "Vigilance," "Lifelink."
+   - Aggressively exclude cards with "Downsides" or "Complex Costs."
+   - Favor "Vigilance," "Ward," and "Lifelink" to make the board state easy to manage.
 
-3. BOARD PRESENCE & PASSIVE PROTECTION:
-   - High creature density (28-32 creatures).
-   - Favor "Vigilance" (allows attacking without losing defense) and "Lifelink" (forgiving life total management).
-   - Prioritize "Ward" or "Hexproof" so the beginner doesn't have to worry about protecting their cards manually.
+3. HUBS-BASED IDENTITY:
+   - If the inventory has an "Artifact Hub," build a simple Artifact Stompy deck.
+   - If it has a "+1/+1 Counter Hub," build a simple Scaling Aggro deck.
+   - Keep the strategy linear: T1 Creature → T2 Creature/Interaction → T3 Big Threat.
 
-4. 3-TURN SCRIPTING & LINEARITY:
-   - The deck must have a clear T1 → T2 → T3 sequence that happens 90%+ of the time.
-   - Win condition: Reduce life to 0 via combat damage. No alternate win conditions (Mill, Poison, etc.) unless they are extremely straightforward.
-   - Strategy notes MUST include a "Cheat Sheet" for the first 3 turns.
+4. 3-TURN SCRIPTING:
+   - Turn 1: Play a resource or a 1-mana threat.
+   - Turn 2: Advance the hub's main mechanic.
+   - Turn 3: Deploy a high-impact piece that scales with the mechanic.
 
-5. SUSTAINABLE PRESSURE (V2.1):
-   - GAS OVER SPEED: High 1-drop density is useless if you have an empty hand by T4. Include 8-10 sources of "Raw Card Advantage" (e.g., "When ETB: Draw a card") or "Recursion" (e.g., "Return creature from graveyard").
-   - RESILIENT THREATS: If a creature is removed, it should ideally leave a 1/1 Token or have "Ward" to tax the opponent's mana.
-   - CURVE DISCIPLINE: Ensure 1-2 drop density remains > 20 cards, but ensure at least 6-8 of them "Replace themselves" in hand.
-   - ANTI-WIPE TECH: Include "Indestructible" or "Protection" effects that are PASSIVE or ETB-based to ensure the board isn't fragile to a single removal spell.
+5. FEEDBACK LOOP:
+   - Explain to the beginner WHICH mechanical hub was chosen and why it's consistent.
 `;
