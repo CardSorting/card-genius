@@ -30,6 +30,15 @@ export const GAME_CONFIG: Record<Game, { label: string; emoji: string; bg: strin
     glow: "shadow-[0_0_20px_hsl(45_90%_50%/0.08)]",
     accent: "hsl(45 90% 50%)",
   },
+  onepiece: {
+    label: "One Piece",
+    emoji: "🏴‍☠️",
+    bg: "bg-[hsl(0_75%_50%/0.1)]",
+    border: "border-[hsl(0_75%_50%/0.3)]",
+    text: "text-[hsl(0_75%_50%)]",
+    glow: "shadow-[0_0_20px_hsl(0_75%_50%/0.08)]",
+    accent: "hsl(0 75% 50%)",
+  },
 };
 
 type Props = {

@@ -1,6 +1,7 @@
 import { YGO_META_KNOWLEDGE, YGO_BEGINNER_FRIENDLY_PROFILE } from "../prompts/yugioh.ts";
 import { MTG_MAX_WIN_PROFILES, MTG_CREATIVE_WIN_PROFILES, MTG_BEGINNER_FRIENDLY_PROFILE } from "../prompts/mtg.ts";
 import { POKEMON_META_KNOWLEDGE, POKEMON_BEGINNER_FRIENDLY_PROFILE } from "../prompts/pokemon.ts";
+import { ONEPIECE_META_KNOWLEDGE, ONEPIECE_BEGINNER_FRIENDLY_PROFILE } from "../prompts/onepiece.ts";
 import { CREATIVE_ANALYSIS_PREAMBLE, CREATIVE_BUILD_PREAMBLE, LARGE_COLLECTION_RESILIENCE, BEGINNER_WINNABILITY_DOCTRINE, ULTIMATE_BEGINNER_RESILIENCE, RETENTION_ENGINE_V2, DOCTRINAL_FLEXIBILITY_V3 } from "../prompts/doctrines.ts";
 import { Card, Collection, Deck } from "../types.ts";
 
@@ -22,7 +23,8 @@ function formatCollectionTiered(game: string, collection: Collection, archetype?
         const keys: Record<string, string[]> = {
             mtg: ["artifact", "enchantment", "graveyard", "sacrifice", "counter", "token", "discard", "draw", "ramp", "blink", "reanimate", "landfall", "convoke", "delirium", "prowess", "spellslinger", "cascade", "evoke", "poison", "life-drain", "modified", "proliferate", "stifle", "initiative", "venture", "daybound"],
             yugioh: ["special summon", "banish", "gy", "add from deck", "negate", "tribute", "fusion", "link", "xyz", "ritual", "pendulum", "destroy", "pierce", "direct attack", "non-target", "quick effect", "hand trap", "floodgate", "bounce", "mill", "continuous", "burn", "equip", "token"],
-            pokemon: ["lost zone", "discard", "energy acceleration", "ability", "draw", "search", "bench", "tera", "ancient", "future", "stellar", "retreat", "tool", "stadium", "status", "spread", "math-fixer", "comeback", "mill", "lock", "prize-manipulation", "energy-move", "v-union", "ace spec"]
+            pokemon: ["lost zone", "discard", "energy acceleration", "ability", "draw", "search", "bench", "tera", "ancient", "future", "stellar", "retreat", "tool", "stadium", "status", "spread", "math-fixer", "comeback", "mill", "lock", "prize-manipulation", "energy-move", "v-union", "ace spec"],
+            onepiece: ["blocker", "rush", "don!!", "counter", "trigger", "bounce", "ko", "draw", "search", "trash", "rest", "active", "banish", "leader", "power boost", "cost reduction", "life", "ramp"]
         };
         const activeKeys = keys[game as keyof typeof keys] || [];
         cards.forEach(c => {
@@ -82,6 +84,7 @@ function formatCollectionTiered(game: string, collection: Collection, archetype?
             if (game === "pokemon" && (text.includes("retreat") || text.includes("switch") || text.includes("move"))) d.mobility_index += c.quantity;
             if (game === "yugioh" && (text.includes("special summon") || text.includes("quick effect"))) d.mobility_index += c.quantity;
             if (game === "mtg" && (text.includes("haste") || text.includes("flash") || text.includes("free"))) d.mobility_index += c.quantity;
+            if (game === "onepiece" && (text.includes("rush") || text.includes("don!!") || text.includes("active"))) d.mobility_index += c.quantity;
 
             const chainTerms = (text.match(/whenever|if|then|additional/g) || []).length;
             if (chainTerms >= 3) d.combo_integrity += c.quantity;
@@ -137,7 +140,7 @@ REQUIRED CANDIDATES (DYNAMICALLY EXPAND):
 For each, provide HUMAN-READABLE reasoning summaries explaining emergent tactics without internal technical jargon.`;
 
     const summary = formatCollectionTiered(game, collection, undefined, undefined, isBeginner);
-    const gameSpecific = `GAME: ${game}\n${game === "mtg" ? MTG_CREATIVE_WIN_PROFILES : game === "yugioh" ? YGO_META_KNOWLEDGE : POKEMON_META_KNOWLEDGE}`;
+    const gameSpecific = `GAME: ${game}\n${game === "mtg" ? MTG_CREATIVE_WIN_PROFILES : game === "yugioh" ? YGO_META_KNOWLEDGE : game === "onepiece" ? ONEPIECE_META_KNOWLEDGE : POKEMON_META_KNOWLEDGE}`;
 
     const prompt = `${preamble}\n\n${gameSpecific}\n\n${CREATIVE_ANALYSIS_PREAMBLE}\n\n${LARGE_COLLECTION_RESILIENCE}`;
     return { prompt, summary };

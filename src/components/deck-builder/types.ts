@@ -43,6 +43,17 @@ export const pokemonArchetypes: Archetype[] = [
     { id: "lost-box", name: "Lost Zone Box", desc: "Use Comfey and Colress to hit Lost Zone thresholds for powerful effects", icon: Target, color: "text-purple-400" },
 ];
 
+export const onepieceArchetypes: Archetype[] = [
+    { id: "luffy-aggro", name: "Luffy Aggro", desc: "Rush down with low-cost Characters and DON!! acceleration", icon: Sword, color: "text-red-500" },
+    { id: "law-control", name: "Law Control", desc: "Bounce and remove threats while building a board advantage", icon: Shield, color: "text-blue-500" },
+    { id: "katakuri-midrange", name: "Katakuri Midrange", desc: "Predict and manipulate the top of your deck for consistent plays", icon: Brain, color: "text-purple-500" },
+    { id: "whitebeard-rush", name: "Whitebeard Rush", desc: "Sacrifice life to power up devastating high-cost attackers", icon: Flame, color: "text-red-400" },
+    { id: "doflamingo-control", name: "Doflamingo Control", desc: "Lock down the board with removal Events and powerful blockers", icon: Shield, color: "text-green-500" },
+    { id: "enel-trigger", name: "Enel Trigger", desc: "Abuse trigger effects and life manipulation for card advantage", icon: Zap, color: "text-yellow-500" },
+    { id: "kaido-ramp", name: "Kaido Ramp", desc: "Ramp DON!! aggressively to slam high-cost Characters early", icon: Mountain, color: "text-zinc-400" },
+    { id: "nami-draw", name: "Nami Draw Engine", desc: "Out-resource opponents with massive card draw and low-cost plays", icon: BookOpen, color: "text-amber-500" },
+];
+
 
 export type DeckCard = {
     card_id: string;
@@ -143,6 +154,15 @@ export function getTypeGroup(cardType: string, game?: string): string {
         return "Other";
     }
 
+    if (game === "onepiece") {
+        if (t.includes("leader")) return "Leader";
+        if (t.includes("character")) return "Characters";
+        if (t.includes("event")) return "Events";
+        if (t.includes("stage")) return "Stages";
+        if (t.includes("don")) return "DON!!";
+        return "Other";
+    }
+
     return "Other";
 }
 
@@ -153,6 +173,8 @@ export const groupOrder = [
     "Extra Deck", "Monsters", "Spells", "Traps",
     // Pokémon
     "Pokémon", "Trainers", "Energy",
+    // One Piece
+    "Leader", "Characters", "Events", "Stages", "DON!!",
     // Fallback
     "Other"
 ];

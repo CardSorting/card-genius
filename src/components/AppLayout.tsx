@@ -26,7 +26,7 @@ const AppLayout = () => {
     navigate("/auth");
   };
 
-  const appName = game === "mtg" ? "🔮 SpellBook" : game === "yugioh" ? "🌀 DuelVault" : "⚡ PokéVault";
+  const appName = game === "mtg" ? "🔮 SpellBook" : game === "yugioh" ? "🌀 DuelVault" : game === "onepiece" ? "🏴‍☠️ GrandLine" : "⚡ PokéVault";
   const showDeckBuilder = true;
 
   return (

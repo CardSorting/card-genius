@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     Star, Lightbulb, Trophy, Sparkles,
-    Rocket, Compass, Sword, Shield, Flame, Zap, Ghost, Skull, Target, Brain, BookOpen
+    Rocket, Compass, Sword, Shield, Flame, Zap, Ghost, Skull, Target, Brain, BookOpen, Mountain
 } from "lucide-react";
 
 interface BuildSelectionProps {
@@ -46,6 +46,13 @@ const POKEMON_BEGINNER_STRATEGIES = [
     { title: "Iron Thorns Lock", desc: "Control. Shut down the opponent's abilities by just keeping Iron Thorns ex in the active spot.", prompt: "Competitive Quad Iron Thorns ex control deck focusing on ability lock and energy denial", icon: Shield, color: "text-blue-400" },
 ];
 
+const ONEPIECE_BEGINNER_STRATEGIES = [
+    { title: "Red Luffy Rush", desc: "Pure aggro. Slam low-cost Characters and rush your opponent down before they can set up.", prompt: "Competitive Red Luffy aggro rush deck with low-cost Characters and Leader power boost", icon: Sword, color: "text-red-500" },
+    { title: "Blue Doflamingo", desc: "Control. Bounce opponent's Characters back to hand while building an unbreakable board.", prompt: "Competitive Blue Doflamingo control deck focusing on bounce effects and high-cost finishers", icon: Shield, color: "text-blue-500" },
+    { title: "Green Kaido Ramp", desc: "Big plays. Accelerate DON!! to play massive Characters ahead of curve.", prompt: "Competitive Green Kaido ramp deck focusing on DON!! acceleration and high-cost boss Characters", icon: Mountain, color: "text-green-500" },
+    { title: "Purple Kaido Trash", desc: "Resource loop. Use trash manipulation to recur powerful Characters and grind opponents out.", prompt: "Competitive Purple Kaido deck focusing on trash manipulation and cost reduction", icon: Skull, color: "text-purple-500" },
+];
+
 export function BuildSelection({
     game,
     targetSize,
@@ -63,7 +70,7 @@ export function BuildSelection({
     ygoExtraDeckFocus,
     setYgoExtraDeckFocus,
 }: BuildSelectionProps) {
-    const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : game === "yugioh" ? YGO_BEGINNER_STRATEGIES : POKEMON_BEGINNER_STRATEGIES;
+    const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : game === "yugioh" ? YGO_BEGINNER_STRATEGIES : game === "onepiece" ? ONEPIECE_BEGINNER_STRATEGIES : POKEMON_BEGINNER_STRATEGIES;
 
     return (
         <div className="mx-auto max-w-3xl space-y-6">
@@ -74,6 +81,7 @@ export function BuildSelection({
                     {game === "yugioh" && " (40–60 Main Deck + 15 Extra Deck)"}
                     {game === "mtg" && " (Modern Format - 60 Cards)"}
                     {game === "pokemon" && " (Standard - 60 Cards)"}
+                    {game === "onepiece" && " (1 Leader + 50 Main Deck)"}
                 </p>
             </div>
 

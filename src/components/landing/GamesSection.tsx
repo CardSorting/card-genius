@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Flame, Droplets, Skull, ArrowRight, Check } from "lucide-react";
+import { Flame, Droplets, Skull, Anchor, ArrowRight, Check } from "lucide-react";
 
 const games = [
   {
@@ -28,6 +28,14 @@ const games = [
     borderHover: "hover:border-energy-psychic/30",
     bullets: ["AI card scanning & pricing", "Smart deck builder with AI", "Combo flowchart mapping", "40-card optimization"],
   },
+  {
+    name: "One Piece TCG",
+    icon: Anchor,
+    color: "text-red-500",
+    bg: "bg-red-500/10",
+    borderHover: "hover:border-red-500/30",
+    bullets: ["AI card scanning & identification", "Smart deck builder with AI", "Leader + 50-card optimization", "Color strategy analysis"],
+  },
 ];
 
 const GamesSection = () => (
@@ -41,7 +49,7 @@ const GamesSection = () => (
         </p>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
         {games.map((g) => (
           <Card key={g.name} className={`border-border/30 transition-all duration-200 ${g.borderHover} hover:shadow-lg`}>
             <CardContent className="p-6">

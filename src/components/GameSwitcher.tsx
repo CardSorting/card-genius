@@ -5,6 +5,7 @@ const games: { id: Game; label: string; icon: string }[] = [
   { id: "mtg", label: "MTG", icon: "🔮" },
   { id: "yugioh", label: "Yu-Gi-Oh!", icon: "🌀" },
   { id: "pokemon", label: "Pokémon", icon: "⚡" },
+  { id: "onepiece", label: "One Piece", icon: "🏴‍☠️" },
 ];
 
 const GameSwitcher = () => {
