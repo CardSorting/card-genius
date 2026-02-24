@@ -210,7 +210,7 @@ const Collection = () => {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {(game === "mtg" || game === "yugioh") && (
+          {(game === "mtg" || game === "yugioh" || game === "onepiece") && (
             <Button size="sm" variant="outline" className="h-9 px-3 text-[12px] font-bold shadow-sm" onClick={() => setShowCardSearch(true)}>
               <Search className="mr-2 h-3.5 w-3.5" /> Search
             </Button>

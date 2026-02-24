@@ -28,7 +28,18 @@ interface MtgCardIdentification {
   confidence: number;
 }
 
-type Identification = YgoCardIdentification | MtgCardIdentification;
+interface OnepieceCardIdentification {
+  name: string;
+  card_id: string;
+  type: string;
+  color: string;
+  cost?: number;
+  power?: number;
+  counter?: number;
+  confidence: number;
+}
+
+type Identification = YgoCardIdentification | MtgCardIdentification | OnepieceCardIdentification;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -75,10 +86,28 @@ VISUAL CUES & OCR TIPS:
 
 Respond with ONLY valid JSON: {"name": "...", "type": "...", "attribute": "...", "level": N, "atk": N, "def": N, "race": "...", "passcode": "...", "set_code": "...", "confidence": 0.0-1.0}
 If you can identify multiple possible cards, return an array of objects.`,
+
+      onepiece: `You are a One Piece TCG card identifier. Given an image of a One Piece card, extract:
+- Card name (exactly as printed)
+- Card ID (e.g., OP01-001, ST01-001, printed on the card)
+- Card type (Leader, Character, Event, Stage, DON!!)
+- Color (Red, Blue, Green, Purple, Black, Yellow — can be multi-color)
+- Cost (DON!! cost number)
+- Power (number, for Characters and Leaders)
+- Counter value (number, if present: +1000 or +2000)
+
+VISUAL CUES:
+- Red border = Red, Blue border = Blue, Green border = Green, Purple border = Purple, Black border = Black, Yellow border = Yellow
+- Leaders have a unique wider card frame
+- Card ID is in the bottom-left corner (e.g., OP01-001)
+- Counter value is shown with a shield icon
+
+Respond with ONLY valid JSON: {"name": "...", "card_id": "...", "type": "...", "color": "...", "cost": N, "power": N, "counter": N, "confidence": 0.0-1.0}
+If you can identify multiple possible cards, return an array of objects.`,
     };
 
     const gameLabels: Record<string, string> = {
-      mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!",
+      mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!", onepiece: "One Piece TCG",
     };
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -146,80 +175,105 @@ If you can identify multiple possible cards, return an array of objects.`,
         const id = rawId as YgoCardIdentification;
         try {
           let ygoData: { data?: any[] } | null = null;
-
-          // Strategy 1: Passcode Search (Most Accurate)
           if (id.passcode && id.passcode.length === 8 && !id.passcode.startsWith("0000")) {
             const passRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${id.passcode}`);
-            if (passRes.ok) {
-              ygoData = await passRes.json();
-            }
+            if (passRes.ok) ygoData = await passRes.json();
           }
-
-          // Strategy 2: Name Search + Multi-Factor Disambiguation
           if (!ygoData || !ygoData.data?.[0]) {
             const searchName = encodeURIComponent(id.name);
             const nameRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${searchName}`);
             if (nameRes.ok) {
               const results = await nameRes.json();
-              // deno-lint-ignore no-explicit-any
               const fullData = (results.data || []) as any[];
-
               if (fullData.length === 1) {
                 ygoData = { data: [fullData[0]] };
               } else if (fullData.length > 1) {
-                // Multi-factor scoring logic
                 const scoredResults = fullData.map((a) => {
                   let score = 0;
-                  // Stats (High Weight)
                   if (a.atk === id.atk) score += 10;
                   if (a.def === id.def) score += 10;
-                  // Set Code (Tie-breaker Weight)
-                  // deno-lint-ignore no-explicit-any
                   if (id.set_code && a.card_sets?.some((s: any) => s.set_code?.toLowerCase().includes(id.set_code!.toLowerCase()))) score += 15;
-                  // Attribute & Race (Medium Weight)
                   if (a.attribute === id.attribute) score += 5;
                   if (a.race === id.race) score += 5;
-                  // Level/Scale (Low Weight)
                   if (a.level === id.level) score += 3;
-                  if (a.scale === id.level) score += 3; // AI might extract scale as level
-
+                  if (a.scale === id.level) score += 3;
                   return { card: a, score };
                 });
-
                 const bestMatch = scoredResults.sort((a, b) => b.score - a.score)[0].card;
                 ygoData = { data: [bestMatch] };
               }
             }
           }
-
           const card = ygoData?.data?.[0];
           if (card) {
             candidates.push({
-              card_id: String(card.id),
-              card_name: card.name,
+              card_id: String(card.id), card_name: card.name,
               card_image_url: card.card_images?.[0]?.image_url_small || "",
-              card_set: id.set_code || "",
-              card_number: "",
-              card_type: getSpecificYgoType(card.type),
-              energy_type: "",
-              atk: card.atk,
-              def: card.def,
-              level: card.level,
+              card_set: id.set_code || "", card_number: "",
+              card_type: getSpecificYgoType(card.type), energy_type: "",
+              atk: card.atk, def: card.def, level: card.level,
               attribute: card.attribute || id.attribute || "",
               card_race: card.race || id.race || "",
-              archetype: card.archetype || "",
-              description: card.desc || "",
-              pendulum_scale: card.scale || null,
-              pendulum_text: card.pend_desc || "",
-              link_value: card.linkval || null,
-              link_markers: card.linkmarkers || [],
-              legalities: card.banlist_info || {},
-              raw_type: card.type || "",
-              frame_type: card.frameType || "",
-              artist: card.misc_info?.[0]?.artist || "",
+              archetype: card.archetype || "", description: card.desc || "",
+              pendulum_scale: card.scale || null, pendulum_text: card.pend_desc || "",
+              link_value: card.linkval || null, link_markers: card.linkmarkers || [],
+              legalities: card.banlist_info || {}, raw_type: card.type || "",
+              frame_type: card.frameType || "", artist: card.misc_info?.[0]?.artist || "",
               confidence: id.confidence || 0.5,
             });
           }
+        } catch { /* skip */ }
+      }
+    } else if (game === "onepiece") {
+      for (const rawId of identifications.slice(0, 3)) {
+        const id = rawId as OnepieceCardIdentification;
+        try {
+          if (id.card_id) {
+            const optcgRes = await fetch(`https://optcgapi.com/api/sets/card/${encodeURIComponent(id.card_id)}/`);
+            if (optcgRes.ok) {
+              const card = await optcgRes.json();
+              if (card) {
+                candidates.push({
+                  card_id: card.card_id || id.card_id,
+                  card_name: card.card_name || id.name,
+                  card_image_url: card.card_image || "",
+                  card_set: card.card_set || "", card_number: card.card_id || "",
+                  card_type: card.card_type || id.type || "Character",
+                  energy_type: card.card_color || id.color || "",
+                  attribute: card.card_color || id.color || "",
+                  description: card.card_effect || "",
+                  hp: card.card_power ? String(card.card_power) : null,
+                  card_race: card.card_trait || "", rarity: card.card_rarity || "",
+                  confidence: id.confidence || 0.5,
+                });
+              }
+            }
+          }
+          if (candidates.length === 0 && id.name) {
+            const searchRes = await fetch(`https://optcgapi.com/api/allSetCards/`);
+            if (searchRes.ok) {
+              const allCards = await searchRes.json();
+              const matches = (Array.isArray(allCards) ? allCards : []).filter(
+                (c: any) => c.card_name?.toLowerCase().includes(id.name.toLowerCase())
+              ).slice(0, 3);
+              for (const card of matches) {
+                candidates.push({
+                  card_id: card.card_id || `op-${crypto.randomUUID()}`,
+                  card_name: card.card_name || id.name,
+                  card_image_url: card.card_image || "",
+                  card_set: card.card_set || "", card_number: card.card_id || "",
+                  card_type: card.card_type || id.type || "Character",
+                  energy_type: card.card_color || id.color || "",
+                  attribute: card.card_color || id.color || "",
+                  description: card.card_effect || "",
+                  hp: card.card_power ? String(card.card_power) : null,
+                  card_race: card.card_trait || "", rarity: card.card_rarity || "",
+                  confidence: (id.confidence || 0.5) * 0.8,
+                });
+              }
+            }
+          }
+          await new Promise(r => setTimeout(r, 100));
         } catch { /* skip */ }
       }
     } else if (game === "mtg") {
@@ -240,10 +294,8 @@ If you can identify multiple possible cards, return an array of objects.`,
               flavor_text: card.flavor_text || "", keywords: card.keywords || [],
               produced_mana: card.produced_mana || [], full_type_line: card.type_line || "",
               legalities: card.legalities || {},
-              loyalty: card.loyalty || null,
-              defense_stats: card.defense || null,
-              watermark: card.watermark || "",
-              artist: card.artist || "",
+              loyalty: card.loyalty || null, defense_stats: card.defense || null,
+              watermark: card.watermark || "", artist: card.artist || "",
               confidence: id.confidence || 0.5,
             });
           }
@@ -258,7 +310,7 @@ If you can identify multiple possible cards, return an array of objects.`,
       const fallback: Record<string, unknown> = {
         card_id: `manual-${crypto.randomUUID()}`, card_name: id.name || "Unknown",
         card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
-        card_type: (id as any).type || (game === "mtg" ? "Creature" : "Monster"),
+        card_type: (id as any).type || (game === "mtg" ? "Creature" : game === "onepiece" ? "Character" : "Monster"),
         energy_type: "",
         confidence: (id.confidence || 0.5) * 0.7,
       };
@@ -269,6 +321,10 @@ If you can identify multiple possible cards, return an array of objects.`,
       if (game === "mtg") {
         const mid = id as MtgCardIdentification;
         fallback.mana_cost = mid.mana_cost || ""; fallback.color_identity = mid.color_identity || []; fallback.cmc = 0; fallback.rarity = ""; fallback.oracle_text = "";
+      }
+      if (game === "onepiece") {
+        const oid = id as OnepieceCardIdentification;
+        fallback.attribute = oid.color || ""; fallback.description = "";
       }
       candidates.push(fallback);
     }

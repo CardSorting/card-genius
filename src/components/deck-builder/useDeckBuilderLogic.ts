@@ -6,7 +6,7 @@ import { useGameContext } from "@/hooks/useGameContext";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { DeckCard, DeckResult, AISuggestion, mtgArchetypes, ygoArchetypes, pokemonArchetypes } from "./types";
+import { DeckCard, DeckResult, AISuggestion, mtgArchetypes, ygoArchetypes, pokemonArchetypes, onepieceArchetypes } from "./types";
 import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket, type ExportCard } from "@/utils/exportUtils";
 import { CollectionCard } from "@/hooks/useCollection";
 
@@ -45,8 +45,8 @@ export function useDeckBuilderLogic() {
         enabled: !!user,
     });
 
-    const archetypes = game === "mtg" ? mtgArchetypes : game === "yugioh" ? ygoArchetypes : pokemonArchetypes;
-    const targetSize = game === "yugioh" ? 40 : 60;
+    const archetypes = game === "mtg" ? mtgArchetypes : game === "yugioh" ? ygoArchetypes : game === "onepiece" ? onepieceArchetypes : pokemonArchetypes;
+    const targetSize = game === "yugioh" ? 40 : game === "onepiece" ? 50 : 60;
 
     const collectionPayload = useMemo(() => {
         if (!collection) return [];
@@ -66,6 +66,10 @@ export function useDeckBuilderLogic() {
                 hp: c.hp, energy_type: c.energy_type, attacks: c.attacks, abilities: c.abilities,
                 weaknesses: c.weaknesses, resistances: c.resistances, retreat_cost: c.retreat_cost,
                 evolves_from: c.evolves_from, subtypes: c.subtypes
+            } : {}),
+            ...(game === "onepiece" ? {
+                attribute: c.attribute, description: c.description, hp: c.hp,
+                energy_type: c.energy_type, card_race: c.card_race
             } : {}),
         }));
     }, [collection, game]);
