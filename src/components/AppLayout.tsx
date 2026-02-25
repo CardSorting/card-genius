@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useGameContext } from "@/hooks/useGameContext";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -20,7 +20,10 @@ const AppLayout = () => {
   const { signOut } = useAuth();
   const { game } = useGameContext();
   const navigate = useNavigate();
+  const location = useLocation();
   useNotifications();
+
+  const isJudgePage = location.pathname === "/dashboard/judge";
 
   const handleSignOut = async () => {
     await signOut();
@@ -32,17 +35,19 @@ const AppLayout = () => {
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b bg-card/80 backdrop-blur-sm pt-safe">
-        <div className="flex h-12 items-center justify-between px-3 sm:px-6">
-          <span className="text-base font-bold tracking-tight sm:text-lg">{appName}</span>
-          <div className="flex items-center gap-1.5">
-            <GameSwitcher />
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleSignOut} title="Sign out">
-              <LogOut className="h-4 w-4" />
-            </Button>
+      {!isJudgePage && (
+        <header className="sticky top-0 z-40 border-b bg-card/80 backdrop-blur-sm pt-safe">
+          <div className="flex h-12 items-center justify-between px-3 sm:px-6">
+            <span className="text-base font-bold tracking-tight sm:text-lg">{appName}</span>
+            <div className="flex items-center gap-1.5">
+              <GameSwitcher />
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleSignOut} title="Sign out">
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main className="flex-1 px-3 py-4 sm:px-6 sm:py-6 flex flex-col min-h-0">
         <Outlet />
