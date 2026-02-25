@@ -1,29 +1,30 @@
 import { useState, useRef, useEffect } from "react";
-import { useGameContext, type Game } from "@/hooks/useGameContext";
+import { type Game } from "@/hooks/useGameContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Send, Loader2, Gavel, RotateCcw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
+import { cn } from "@/lib/utils";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
 const JUDGE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/judge-ruling`;
 
-const JUDGE_PERSONA: Record<Game, { title: string; emoji: string }> = {
-  mtg: { title: "MTG Head Judge", emoji: "⚖️" },
-  yugioh: { title: "YGO Head Judge", emoji: "🌀" },
-  pokemon: { title: "Pokémon Judge", emoji: "⚡" },
-  onepiece: { title: "OPTCG Judge", emoji: "🏴‍☠️" },
-};
+const GAME_OPTIONS: { id: Game; label: string; emoji: string }[] = [
+  { id: "mtg", label: "MTG", emoji: "⚖️" },
+  { id: "yugioh", label: "YGO", emoji: "🌀" },
+  { id: "pokemon", label: "PKM", emoji: "⚡" },
+  { id: "onepiece", label: "OP", emoji: "🏴‍☠️" },
+];
 
-const STARTER_HINTS: Record<Game, string[]> = {
-  mtg: ["Can I respond to a morph with removal?", "How do layers interact with Humility?"],
-  yugioh: ["Can Mirror Force activate during the Damage Step?", "Explain SEGOC with 3 simultaneous triggers"],
-  pokemon: ["Does weakness apply before or after resistance?", "Can I use two VSTAR Powers in one game?"],
-  onepiece: ["When can I attach DON!! cards?", "How does the Counter Step work with multiple blockers?"],
-};
+const STARTER_HINTS: { question: string; game: string }[] = [
+  { question: "Can I respond to a morph with removal?", game: "MTG" },
+  { question: "Can Mirror Force activate during the Damage Step?", game: "YGO" },
+  { question: "Does weakness apply before or after resistance?", game: "PKM" },
+  { question: "When can I attach DON!! cards?", game: "OP" },
+];
 
 async function streamChat(
   game: Game,
@@ -80,23 +81,17 @@ async function streamChat(
 }
 
 const Judge = () => {
-  const { game } = useGameContext();
   const { toast } = useToast();
+  const [judgeGame, setJudgeGame] = useState<Game>("mtg");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const persona = JUDGE_PERSONA[game];
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
-
-  // Reset chat when game changes
-  useEffect(() => {
-    setMessages([]);
-  }, [game]);
 
   const send = async (text: string) => {
     if (!text.trim() || isLoading) return;
@@ -121,7 +116,7 @@ const Judge = () => {
     };
 
     try {
-      await streamChat(game, [...messages, userMsg], upsert, () => setIsLoading(false), controller.signal);
+      await streamChat(judgeGame, [...messages, userMsg], upsert, () => setIsLoading(false), controller.signal);
     } catch (e: any) {
       if (e.name === "AbortError") return;
       console.error(e);
@@ -135,17 +130,37 @@ const Judge = () => {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b bg-card/60">
         <div className="flex items-center gap-2">
-          <span className="text-xl">{persona.emoji}</span>
+          <Gavel className="h-5 w-5 text-primary" />
           <div>
-            <h1 className="text-sm font-bold leading-tight">{persona.title}</h1>
-            <p className="text-[10px] text-muted-foreground">Rulings Assistant</p>
+            <h1 className="text-sm font-bold leading-tight">Omniscient Judge</h1>
+            <p className="text-[10px] text-muted-foreground">All TCG Rulings</p>
           </div>
         </div>
-        {messages.length > 0 && (
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMessages([])}>
-            <RotateCcw className="h-4 w-4" />
-          </Button>
-        )}
+        <div className="flex items-center gap-1">
+          {messages.length > 0 && (
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMessages([])}>
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+      {/* Game quick-switch */}
+      <div className="flex gap-1 px-3 py-2 border-b bg-muted/30">
+        {GAME_OPTIONS.map((g) => (
+          <button
+            key={g.id}
+            onClick={() => { setJudgeGame(g.id); if (messages.length === 0) return; }}
+            className={cn(
+              "flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+              judgeGame === g.id
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "bg-card text-muted-foreground hover:text-foreground border"
+            )}
+          >
+            <span className="text-sm">{g.emoji}</span>
+            {g.label}
+          </button>
+        ))}
       </div>
 
       {/* Messages */}
@@ -157,19 +172,19 @@ const Judge = () => {
                 <Gavel className="h-7 w-7 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-medium">Ask a ruling question</p>
+                <p className="text-sm font-medium">Ask any ruling question</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Get instant, sourced rulings for {game === "mtg" ? "Magic: The Gathering" : game === "yugioh" ? "Yu-Gi-Oh!" : game === "onepiece" ? "One Piece TCG" : "Pokémon TCG"}
+                  Omniscient across MTG, Yu-Gi-Oh!, Pokémon &amp; One Piece TCG
                 </p>
               </div>
               <div className="flex flex-col gap-2 w-full max-w-xs">
-                {STARTER_HINTS[game].map((hint) => (
+                {STARTER_HINTS.map((hint) => (
                   <button
-                    key={hint}
+                    key={hint.question}
                     className="text-xs text-left px-3 py-2 rounded-lg border bg-card hover:bg-accent transition-colors text-muted-foreground"
-                    onClick={() => send(hint)}
+                    onClick={() => send(hint.question)}
                   >
-                    "{hint}"
+                    <span className="font-medium text-foreground/60">[{hint.game}]</span> "{hint.question}"
                   </button>
                 ))}
               </div>
