@@ -1,80 +1,65 @@
 
-
-# Pokémon TCG Collection Manager & AI Deck Builder
+# AI Judge -- Rulings Assistant for Tournament Play
 
 ## Overview
-A camera-first app for scanning physical Pokémon cards, building a digital collection, and generating legal 60-card decks using only owned cards. Utility-first design — scan to deck in under 5 minutes.
+Add a chat-based "AI Judge" feature where users can ask game-specific ruling questions and get accurate, sourced answers. This acts as a portable rules reference for all four supported TCGs (Pokemon, MTG, Yu-Gi-Oh!, One Piece).
 
----
+## How It Works
+- Users open a dedicated **Judge** tab from the bottom navigation bar (replacing or alongside existing tabs)
+- A chat interface lets them type ruling questions (e.g., "Can I activate Mirror Force during the Damage Step?")
+- The AI responds with the ruling, citing the relevant game rules section
+- Conversation history persists per session so users can ask follow-ups
+- The AI automatically adapts its knowledge base to the currently selected game
 
-## Pages & Navigation
+## Architecture
 
-### 1. **Auth (Login / Sign Up)**
-- Email + password authentication
-- Clean, minimal login screen with the app logo
-- Redirects to Collection after login
+### 1. New Edge Function: `supabase/functions/judge-ruling/index.ts`
+- Accepts `{ game, messages }` from the client
+- Prepends a game-specific system prompt with comprehensive ruling knowledge:
+  - **MTG**: Comprehensive Rules reference, stack/priority, layers, state-based actions, tournament shortcuts
+  - **Yu-Gi-Oh!**: Chains, SEGOC, damage step timing, PSCT conjunctions, missing timing, fast effect chart
+  - **Pokemon**: attack resolution, ability timing, Supporter rules, Prize mechanics, VSTAR/ex rules
+  - **One Piece**: DON!! attachment timing, Counter steps, trigger resolution, blocker rules, Leader effects
+- Streams response via SSE using the Lovable AI gateway (`google/gemini-3-flash-preview`)
+- Handles 429/402 rate limit errors gracefully
 
-### 2. **Collection (Home)**
-- Grid view of all owned cards with quantities
-- Search and filter by type, set, energy type, evolution stage
-- Card detail view showing full card info from the Pokémon TCG API
-- "Scan Card" floating action button always visible
-- Badge showing total unique cards and total card count
+### 2. New Page: `src/pages/Judge.tsx`
+- Clean chat UI with message bubbles (user on right, AI judge on left)
+- Game-aware header showing the current game's judge persona (e.g., "MTG Head Judge", "OPTCG Judge")
+- Text input with send button at the bottom
+- Streaming token-by-token rendering using `react-markdown` for formatted rulings
+- Session-scoped message history (no database persistence needed -- keeps it lightweight)
+- Loading indicator while AI responds
 
-### 3. **Card Scanner**
-- Full-screen camera view with card-frame overlay
-- Captures photo → sends to AI vision (Lovable AI) for identification
-- AI extracts card name, set, and number from the image
-- Cross-references against Pokémon TCG API for canonical match
-- If confidence is low: shows top 3 candidates for user confirmation
-- If match is confident: shows card preview with "Add to Collection" button
-- Supports adding multiple copies (quantity selector)
+### 3. Navigation Update
+- Add a new nav item in `AppLayout.tsx`: `{ to: "/dashboard/judge", icon: Gavel, label: "Judge" }`
+- Add route in `App.tsx`: `<Route path="/dashboard/judge" element={<Judge />} />`
 
-### 4. **Deck Builder**
-- Choose from 5+ predefined deck archetypes:
-  - **Fire Aggro** — fast damage with Fire-type attackers
-  - **Water Control** — defensive Water-type strategy
-  - **Electric Rush** — speed-based Electric-type deck
-  - **Grass Stall** — healing and tanking with Grass types
-  - **Psychic Combo** — ability-based Psychic-type synergy
-  - **Colorless Balanced** — flexible multi-type build
-- AI generates a legal 60-card deck using only owned cards
-- Enforces Pokémon TCG rules: max 4 copies of any card (except basic Energy), must include Pokémon + Trainer + Energy balance
-- Shows the complete decklist grouped by Pokémon / Trainers / Energy
-- Empty slots clearly shown if collection lacks cards — never invents or suggests purchases
-- 1–3 bullet explanation of the deck strategy
+### 4. Game-Specific System Prompts
+Each game gets a tailored system prompt stored in the edge function that instructs the AI to:
+- Always cite the specific rule number or document section
+- Distinguish between official rulings and interpretive guidance
+- Flag when a ruling may vary by tournament policy (REL levels for MTG, etc.)
+- Respond concisely in a "judge call" format suitable for mid-tournament use
 
-### 5. **Saved Decks**
-- List of all previously generated decks
-- Each deck shows name, archetype, card count, and date created
-- Tap to view full decklist
-- Export as copyable text format
-- Re-generate option to rebuild with updated collection
+## Technical Details
 
----
+### Edge Function Structure
+```
+supabase/functions/judge-ruling/index.ts
+```
+- CORS headers for browser access
+- `verify_jwt = false` in config.toml with manual auth check
+- Uses `LOVABLE_API_KEY` (already configured) with streaming enabled
+- Model: `google/gemini-3-flash-preview` for fast, accurate responses
 
-## Backend (Lovable Cloud + Supabase)
+### Files to Create
+- `src/pages/Judge.tsx` -- Chat UI page
+- `supabase/functions/judge-ruling/index.ts` -- Backend AI function
 
-### Database Tables
-- **profiles** — user info linked to auth
-- **collections** — user_id, card_id (from API), quantity
-- **decks** — user_id, name, archetype, strategy_notes, created_at
-- **deck_cards** — deck_id, card_id, quantity
+### Files to Modify
+- `src/App.tsx` -- Add Judge route
+- `src/components/AppLayout.tsx` -- Add Judge nav item (6 tabs total)
 
-### Edge Functions
-- **scan-card** — receives card image, sends to Lovable AI (Gemini) for OCR/identification, queries Pokémon TCG API for canonical match, returns candidates
-- **build-deck** — receives archetype + user's collection, uses Lovable AI to compose a legal 60-card deck from owned cards only, returns decklist + explanation
-
-### Auth
-- Supabase Auth with email/password
-- Row Level Security on all tables so users only access their own data
-
----
-
-## Design Direction
-- Dark theme with subtle Pokémon energy-type color accents
-- Card-centric UI — cards displayed as visual thumbnails wherever possible
-- Minimal chrome, generous whitespace, utility-first typography
-- Camera scanner feels native and responsive
-- Calm, trustworthy tone throughout — no gamification, no flashy animations
-
+### No Database Changes Required
+Conversations are session-only (in React state). No new tables needed.
