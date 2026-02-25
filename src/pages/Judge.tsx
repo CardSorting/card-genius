@@ -12,7 +12,8 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 const JUDGE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/judge-ruling`;
 
-const GAME_OPTIONS: { id: Game; label: string; emoji: string }[] = [
+const GAME_OPTIONS: { id: Game | "all"; label: string; emoji: string }[] = [
+  { id: "all", label: "Universal", emoji: "⚖️" },
   { id: "mtg", label: "MTG", emoji: "⚖️" },
   { id: "yugioh", label: "YGO", emoji: "🌀" },
   { id: "pokemon", label: "PKM", emoji: "⚡" },
@@ -27,7 +28,7 @@ const STARTER_HINTS: { question: string; game: string }[] = [
 ];
 
 async function streamChat(
-  game: Game,
+  game: Game | "all",
   messages: Msg[],
   onDelta: (text: string) => void,
   onDone: () => void,
@@ -82,7 +83,7 @@ async function streamChat(
 
 const Judge = () => {
   const { toast } = useToast();
-  const [judgeGame, setJudgeGame] = useState<Game>("mtg");
+  const [judgeGame, setJudgeGame] = useState<Game | "all">("all");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -127,8 +128,8 @@ const Judge = () => {
 
   return (
     <div className="flex flex-col flex-1 min-h-0 -mx-3 -my-4 sm:-mx-6 sm:-my-6">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b bg-card/60">
+      {/* Header hidden per requirements */}
+      {/* <div className="flex items-center justify-between px-4 py-3 border-b bg-card/60">
         <div className="flex items-center gap-2">
           <Gavel className="h-5 w-5 text-primary" />
           <div>
@@ -143,9 +144,9 @@ const Judge = () => {
             </Button>
           )}
         </div>
-      </div>
-      {/* Game quick-switch */}
-      <div className="flex gap-1 px-3 py-2 border-b bg-muted/30">
+      </div> */}
+      {/* Game quick-switch hidden per requirements */}
+      {/* <div className="flex gap-1 px-3 py-2 border-b bg-muted/30">
         {GAME_OPTIONS.map((g) => (
           <button
             key={g.id}
@@ -161,7 +162,7 @@ const Judge = () => {
             {g.label}
           </button>
         ))}
-      </div>
+      </div> */}
 
       {/* Messages */}
       <ScrollArea className="flex-1">
@@ -194,11 +195,10 @@ const Judge = () => {
           {messages.map((msg, i) => (
             <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
               <div
-                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${
-                  msg.role === "user"
+                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${msg.role === "user"
                     ? "bg-primary text-primary-foreground rounded-br-md"
                     : "bg-muted text-foreground rounded-bl-md"
-                }`}
+                  }`}
               >
                 {msg.role === "assistant" ? (
                   <div className="prose prose-sm dark:prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
