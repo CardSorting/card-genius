@@ -6,19 +6,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Send, Loader2, Gavel, RotateCcw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
-import { cn } from "@/lib/utils";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
 const JUDGE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/judge-ruling`;
 
-const GAME_OPTIONS: { id: Game | "all"; label: string; emoji: string }[] = [
-  { id: "all", label: "Universal", emoji: "⚖️" },
-  { id: "mtg", label: "MTG", emoji: "⚖️" },
-  { id: "yugioh", label: "YGO", emoji: "🌀" },
-  { id: "pokemon", label: "PKM", emoji: "⚡" },
-  { id: "onepiece", label: "OP", emoji: "🏴‍☠️" },
-];
 
 const STARTER_HINTS: { question: string; game: string }[] = [
   { question: "Can I respond to a morph with removal?", game: "MTG" },
@@ -127,54 +119,18 @@ const Judge = () => {
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 -mx-3 -my-4 sm:-mx-6 sm:-my-6">
-      {/* Header hidden per requirements */}
-      {/* <div className="flex items-center justify-between px-4 py-3 border-b bg-card/60">
-        <div className="flex items-center gap-2">
-          <Gavel className="h-5 w-5 text-primary" />
-          <div>
-            <h1 className="text-sm font-bold leading-tight">Omniscient Judge</h1>
-            <p className="text-[10px] text-muted-foreground">All TCG Rulings</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1">
-          {messages.length > 0 && (
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMessages([])}>
-              <RotateCcw className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      </div> */}
-      {/* Game quick-switch hidden per requirements */}
-      {/* <div className="flex gap-1 px-3 py-2 border-b bg-muted/30">
-        {GAME_OPTIONS.map((g) => (
-          <button
-            key={g.id}
-            onClick={() => { setJudgeGame(g.id); if (messages.length === 0) return; }}
-            className={cn(
-              "flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-              judgeGame === g.id
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-card text-muted-foreground hover:text-foreground border"
-            )}
-          >
-            <span className="text-sm">{g.emoji}</span>
-            {g.label}
-          </button>
-        ))}
-      </div> */}
-
+    <div className="flex flex-col flex-1 min-h-0">
       {/* Messages */}
       <ScrollArea className="flex-1">
-        <div className="flex flex-col gap-3 p-4 pb-2">
+        <div className="flex flex-col gap-3 p-4 pb-2 max-w-2xl mx-auto w-full">
           {messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 gap-4 text-center">
+            <div className="flex flex-col items-center justify-center py-16 gap-5 text-center">
               <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center">
                 <Gavel className="h-7 w-7 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-medium">Ask any ruling question</p>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-base font-semibold">Ask any ruling question</p>
+                <p className="text-xs text-muted-foreground mt-1.5">
                   Omniscient across MTG, Yu-Gi-Oh!, Pokémon &amp; One Piece TCG
                 </p>
               </div>
@@ -182,13 +138,18 @@ const Judge = () => {
                 {STARTER_HINTS.map((hint) => (
                   <button
                     key={hint.question}
-                    className="text-xs text-left px-3 py-2 rounded-lg border bg-card hover:bg-accent transition-colors text-muted-foreground"
+                    className="text-xs text-left px-3 py-2.5 rounded-xl border bg-card hover:bg-accent transition-colors text-muted-foreground"
                     onClick={() => send(hint.question)}
                   >
                     <span className="font-medium text-foreground/60">[{hint.game}]</span> "{hint.question}"
                   </button>
                 ))}
               </div>
+              {messages.length > 0 && (
+                <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => setMessages([])}>
+                  <RotateCcw className="h-3 w-3 mr-1" /> Clear chat
+                </Button>
+              )}
             </div>
           )}
 
@@ -196,8 +157,8 @@ const Judge = () => {
             <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
               <div
                 className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${msg.role === "user"
-                    ? "bg-primary text-primary-foreground rounded-br-md"
-                    : "bg-muted text-foreground rounded-bl-md"
+                  ? "bg-primary text-primary-foreground rounded-br-md"
+                  : "bg-muted text-foreground rounded-bl-md"
                   }`}
               >
                 {msg.role === "assistant" ? (
@@ -222,10 +183,10 @@ const Judge = () => {
         </div>
       </ScrollArea>
 
-      {/* Input */}
-      <div className="border-t bg-card/60 p-3 pb-safe">
+      {/* Input — pinned above the nav */}
+      <div className="shrink-0 border-t bg-card/60 px-3 py-2">
         <form
-          className="flex gap-2"
+          className="flex gap-2 max-w-2xl mx-auto w-full"
           onSubmit={(e) => {
             e.preventDefault();
             send(input);
@@ -236,8 +197,13 @@ const Judge = () => {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask a ruling question…"
             disabled={isLoading}
-            className="flex-1 h-10 text-sm"
+            className="flex-1 h-10 text-sm rounded-xl"
           />
+          {messages.length > 0 && (
+            <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0 text-muted-foreground" onClick={() => setMessages([])} type="button">
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          )}
           <Button type="submit" size="icon" disabled={isLoading || !input.trim()} className="h-10 w-10 shrink-0">
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>

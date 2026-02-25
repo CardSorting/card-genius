@@ -34,9 +34,9 @@ const AppLayout = () => {
   const showDeckBuilder = true;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-background">
+    <div className="flex h-[100dvh] flex-col bg-background">
       {!isJudgePage && (
-        <header className="sticky top-0 z-40 border-b bg-card/80 backdrop-blur-sm pt-safe">
+        <header className="shrink-0 border-b bg-card/80 backdrop-blur-sm pt-safe">
           <div className="flex h-12 items-center justify-between px-3 sm:px-6">
             <span className="text-base font-bold tracking-tight sm:text-lg">{appName}</span>
             <div className="flex items-center gap-1.5">
@@ -49,12 +49,15 @@ const AppLayout = () => {
         </header>
       )}
 
-      <main className="flex-1 px-3 py-4 sm:px-6 sm:py-6 flex flex-col min-h-0">
+      <main className={cn(
+        "flex-1 flex flex-col min-h-0 overflow-hidden",
+        !isJudgePage && "px-3 py-4 sm:px-6 sm:py-6"
+      )}>
         <Outlet />
       </main>
 
-      <nav className="sticky bottom-0 z-40 border-t bg-card/90 backdrop-blur-md pb-safe">
-        <div className="flex h-16 items-center justify-around px-2">
+      <nav className="shrink-0 border-t bg-card/90 backdrop-blur-md pb-safe">
+        <div className="flex h-14 items-center justify-around px-2">
           {navItems.filter(({ to }) => showDeckBuilder || (to !== "/dashboard/deck-builder" && to !== "/dashboard/decks" && to !== "/dashboard/compare")).map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
@@ -62,7 +65,7 @@ const AppLayout = () => {
               end={to === "/dashboard"}
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center gap-0.5 rounded-xl px-3 py-2 min-w-[52px] text-[11px] font-medium transition-all",
+                  "flex flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 min-w-[48px] text-[11px] font-medium transition-all",
                   isActive ? "text-primary bg-primary/10" : "text-muted-foreground active:text-foreground active:bg-muted/50"
                 )
               }
