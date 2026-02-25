@@ -1,1 +1,4 @@
 project_id = "ekctzsppxvxwlpudexng"
+
+[functions.judge-ruling]
+verify_jwt = false
