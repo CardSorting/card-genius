@@ -44,6 +44,7 @@ const Scanner = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [scanning, setScanning] = useState(false);
+  const [lastAutoAddedMarketPrice, setLastAutoAddedMarketPrice] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<ScanCandidate[]>([]);
   const [selectedCard, setSelectedCard] = useState<ScanCandidate | null>(null);
   const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>([]);
@@ -197,6 +198,9 @@ const Scanner = () => {
     if (data.candidates?.length > 0) {
       const top = data.candidates[0];
       if (top.confidence >= 0.85) {
+        const marketPrice = top.prices?.usd || top.prices?.tcgplayer || top.prices?.eur || null;
+        setLastAutoAddedMarketPrice(marketPrice);
+        if (marketPrice) setLastAddedPrice(marketPrice);
         addCardToCollection(top, true, capturedPhotoDataUrl || undefined);
         setFrozenFrame(null);
         setCapturedPhotoDataUrl(null);
@@ -494,6 +498,7 @@ const Scanner = () => {
           lastAdded={lastAdded}
           lastAddedPrice={lastAddedPrice}
           setLastAddedPrice={setLastAddedPrice}
+          marketPrice={lastAutoAddedMarketPrice}
         />
       )}
 

@@ -206,6 +206,7 @@ If you can identify multiple possible cards, return an array of objects.`,
           }
           const card = ygoData?.data?.[0];
           if (card) {
+            const ygoPrice = card.card_prices?.[0];
             candidates.push({
               card_id: String(card.id), card_name: card.name,
               card_image_url: card.card_images?.[0]?.image_url_small || "",
@@ -220,6 +221,13 @@ If you can identify multiple possible cards, return an array of objects.`,
               legalities: card.banlist_info || {}, raw_type: card.type || "",
               frame_type: card.frameType || "", artist: card.misc_info?.[0]?.artist || "",
               confidence: id.confidence || 0.5,
+              prices: ygoPrice ? {
+                tcgplayer: ygoPrice.tcgplayer_price || undefined,
+                cardmarket: ygoPrice.cardmarket_price || undefined,
+                ebay: ygoPrice.ebay_price || undefined,
+                amazon: ygoPrice.amazon_price || undefined,
+                coolstuffinc: ygoPrice.coolstuffinc_price || undefined,
+              } : undefined,
             });
           }
         } catch { /* skip */ }
@@ -233,7 +241,7 @@ If you can identify multiple possible cards, return an array of objects.`,
             if (optcgRes.ok) {
               const card = await optcgRes.json();
               if (card) {
-                candidates.push({
+              candidates.push({
                   card_id: card.card_id || id.card_id,
                   card_name: card.card_name || id.name,
                   card_image_url: card.card_image || "",
@@ -245,6 +253,9 @@ If you can identify multiple possible cards, return an array of objects.`,
                   hp: card.card_power ? String(card.card_power) : null,
                   card_race: card.card_trait || "", rarity: card.card_rarity || "",
                   confidence: id.confidence || 0.5,
+                  prices: {
+                    tcgplayer: card.inventory_price || card.market_price || undefined,
+                  },
                 });
               }
             }
@@ -269,6 +280,9 @@ If you can identify multiple possible cards, return an array of objects.`,
                   hp: card.card_power ? String(card.card_power) : null,
                   card_race: card.card_trait || "", rarity: card.card_rarity || "",
                   confidence: (id.confidence || 0.5) * 0.8,
+                  prices: {
+                    tcgplayer: card.inventory_price || card.market_price || undefined,
+                  },
                 });
               }
             }
@@ -297,6 +311,13 @@ If you can identify multiple possible cards, return an array of objects.`,
               loyalty: card.loyalty || null, defense_stats: card.defense || null,
               watermark: card.watermark || "", artist: card.artist || "",
               confidence: id.confidence || 0.5,
+              prices: card.prices ? {
+                usd: card.prices.usd || undefined,
+                usd_foil: card.prices.usd_foil || undefined,
+                eur: card.prices.eur || undefined,
+                eur_foil: card.prices.eur_foil || undefined,
+                tix: card.prices.tix || undefined,
+              } : undefined,
             });
           }
           await new Promise(r => setTimeout(r, 100));
