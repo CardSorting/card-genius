@@ -1,5 +1,18 @@
 import { type Json } from "@/integrations/supabase/types";
 
+export type CardPrices = {
+  usd?: string;
+  usd_foil?: string;
+  eur?: string;
+  eur_foil?: string;
+  tix?: string;
+  tcgplayer?: string;
+  cardmarket?: string;
+  ebay?: string;
+  amazon?: string;
+  coolstuffinc?: string;
+};
+
 export type ScanCandidate = {
   card_id: string;
   card_name: string;
@@ -9,6 +22,7 @@ export type ScanCandidate = {
   card_type: string;
   energy_type: string;
   confidence: number;
+  prices?: CardPrices;
   mana_cost?: string;
   color_identity?: string[];
   cmc?: number;
@@ -21,26 +35,21 @@ export type ScanCandidate = {
   card_race?: string;
   archetype?: string;
   description?: string;
-  // MTG fields
   power?: string;
   toughness?: string;
   flavor_text?: string;
   keywords?: string[];
   produced_mana?: string[];
   full_type_line?: string;
-  // YGO fields
   pendulum_scale?: number;
   pendulum_text?: string;
   link_value?: number;
   link_markers?: string[];
-  // Global
   legalities?: Json;
   artist?: string;
-  // MTG fields (Tier 4)
   loyalty?: string;
   defense_stats?: string;
   watermark?: string;
-  // YGO fields (Tier 4)
   raw_type?: string;
   frame_type?: string;
 };
