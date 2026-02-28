@@ -21,6 +21,9 @@ import SavedDecks from "@/pages/SavedDecks";
 import DeckCompare from "@/pages/DeckCompare";
 import CommunityDecks from "@/pages/CommunityDecks";
 import Judge from "@/pages/Judge";
+import MyShop from "@/pages/MyShop";
+import Marketplace from "@/pages/Marketplace";
+import PublicShop from "@/pages/PublicShop";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -73,7 +76,12 @@ const App = () => (
                 <Route path="/dashboard/compare" element={<DeckCompare />} />
                 <Route path="/dashboard/community" element={<CommunityDecks />} />
                 <Route path="/dashboard/judge" element={<Judge />} />
+                <Route path="/dashboard/shop" element={<MyShop />} />
+                <Route path="/dashboard/marketplace" element={<Marketplace />} />
               </Route>
+
+              {/* Public shop pages */}
+              <Route path="/shop/:slug" element={<PublicShop />} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>
