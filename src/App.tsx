@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { GameProvider } from "@/hooks/useGameContext";
 import AppLayout from "@/components/AppLayout";
 import Landing from "@/pages/Landing";
+import Index from "@/pages/Index";
 import Features from "@/pages/Features";
 import Pricing from "@/pages/Pricing";
 import About from "@/pages/About";
@@ -53,7 +54,8 @@ const App = () => (
           <BrowserRouter>
             <Routes>
               {/* Public marketing pages */}
-              <Route path="/" element={<Landing />} />
+              <Route path="/" element={<Marketplace />} />
+              <Route path="/landing" element={<Landing />} />
               <Route path="/features" element={<Features />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/about" element={<About />} />
@@ -63,7 +65,7 @@ const App = () => (
               <Route path="/auth" element={<Auth />} />
 
               {/* Public marketplace */}
-              <Route path="/marketplace" element={<Marketplace />} />
+              <Route path="/marketplace" element={<Navigate to="/" replace />} />
               <Route path="/marketplace/:game" element={<Marketplace />} />
               <Route path="/marketplace/card/:id" element={<ListingDetail />} />
 
