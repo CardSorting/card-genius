@@ -24,6 +24,7 @@ import Judge from "@/pages/Judge";
 import MyShop from "@/pages/MyShop";
 import Marketplace from "@/pages/Marketplace";
 import PublicShop from "@/pages/PublicShop";
+import ListingDetail from "@/pages/ListingDetail";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -61,6 +62,15 @@ const App = () => (
               <Route path="/contact" element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
 
+              {/* Public marketplace */}
+              <Route path="/marketplace" element={<Marketplace />} />
+              <Route path="/marketplace/:game" element={<Marketplace />} />
+              <Route path="/marketplace/card/:id" element={<ListingDetail />} />
+
+              {/* Public shop pages */}
+              <Route path="/shop/:slug" element={<PublicShop />} />
+              <Route path="/shop/:slug/card/:id" element={<ListingDetail />} />
+
               {/* Protected dashboard */}
               <Route
                 element={
@@ -77,11 +87,7 @@ const App = () => (
                 <Route path="/dashboard/community" element={<CommunityDecks />} />
                 <Route path="/dashboard/judge" element={<Judge />} />
                 <Route path="/dashboard/shop" element={<MyShop />} />
-                <Route path="/dashboard/marketplace" element={<Marketplace />} />
               </Route>
-
-              {/* Public shop pages */}
-              <Route path="/shop/:slug" element={<PublicShop />} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>
