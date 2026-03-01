@@ -9,6 +9,7 @@ import { ArrowLeft, ShoppingCart, Store, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
+import SeoHead from "@/components/SeoHead";
 
 const GAME_LABELS: Record<string, string> = {
   mtg: "Magic: The Gathering",
@@ -74,7 +75,7 @@ const ListingDetail = () => {
           <ShoppingCart className="h-12 w-12 text-muted-foreground/30 mb-4" />
           <h1 className="text-2xl font-black mb-2">Listing not found</h1>
           <p className="text-muted-foreground">This card listing doesn't exist or has been sold.</p>
-          <Link to="/marketplace">
+          <Link to="/">
             <Button variant="outline" className="mt-6">Back to Marketplace</Button>
           </Link>
         </div>
@@ -85,11 +86,17 @@ const ListingDetail = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SeoHead
+        title={`${listing.card_name} — $${listing.price.toFixed(2)} | PlayMoreTCG`}
+        description={`Buy ${listing.card_name}${listing.card_set ? ` (${listing.card_set})` : ""} in ${listing.condition.replace("_", " ")} condition for $${listing.price.toFixed(2)} on PlayMoreTCG.`}
+        ogImage={listing.card_image_url || undefined}
+        ogUrl={`https://scan-craft-deck.lovable.app/marketplace/card/${listing.id}`}
+      />
       <PublicNavbar />
       <main className="flex-1 px-4 py-8 sm:px-6 max-w-5xl mx-auto w-full">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-xs text-muted-foreground mb-6">
-          <Link to="/marketplace" className="hover:text-foreground transition-colors">Marketplace</Link>
+          <Link to="/" className="hover:text-foreground transition-colors">Marketplace</Link>
           <span>/</span>
           <Link to={`/marketplace/${listing.game}`} className="hover:text-foreground transition-colors">
             {GAME_LABELS[listing.game] || listing.game}

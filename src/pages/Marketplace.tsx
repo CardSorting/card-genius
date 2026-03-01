@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
+import SeoHead from "@/components/SeoHead";
 
 type MarketListing = {
   id: string;
@@ -118,11 +119,16 @@ const Marketplace = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SeoHead
+        title={gameFilter !== "all" ? `${GAME_LABELS[gameFilter]} Cards for Sale | PlayMoreTCG` : "Marketplace — Buy & Sell TCG Cards | PlayMoreTCG"}
+        description={gameFilter !== "all" ? `Browse ${GAME_LABELS[gameFilter]} cards for sale on PlayMoreTCG. Find great deals from verified sellers.` : "Browse thousands of TCG cards for sale. Magic, Yu-Gi-Oh!, Pokémon & One Piece — all in one marketplace."}
+        ogUrl={`https://scan-craft-deck.lovable.app${gameFilter !== "all" ? `/marketplace/${gameFilter}` : "/marketplace"}`}
+      />
       <PublicNavbar />
       <main className="flex-1 px-4 py-8 sm:px-6 max-w-7xl mx-auto w-full space-y-6">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Link to="/marketplace" className="hover:text-foreground transition-colors">Marketplace</Link>
+          <Link to="/" className="hover:text-foreground transition-colors">Marketplace</Link>
           {gameFilter !== "all" && (
             <>
               <span>/</span>
@@ -152,7 +158,7 @@ const Marketplace = () => {
           {[{ id: "all", label: "All Games" }, ...VALID_GAMES.map(g => ({ id: g, label: GAME_LABELS[g] || g }))].map((g) => (
             <Link
               key={g.id}
-              to={g.id === "all" ? "/marketplace" : `/marketplace/${g.id}`}
+              to={g.id === "all" ? "/" : `/marketplace/${g.id}`}
               onClick={() => setGameFilter(g.id)}
               className={cn(
                 "shrink-0 rounded-full px-4 py-1.5 text-xs font-bold border transition-colors",
