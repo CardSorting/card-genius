@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -160,19 +160,23 @@ const PublicShop = () => {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {filtered.map((listing) => (
               <Card key={listing.id} className="group overflow-hidden hover:shadow-lg transition-shadow">
-                <div className="relative">
-                  <img
-                    src={listing.card_image_url || "/placeholder.svg"}
-                    alt={listing.card_name}
-                    className="w-full aspect-[2.5/3.5] object-cover"
-                    loading="lazy"
-                  />
-                  <Badge className="absolute top-2 left-2 text-[8px] font-black uppercase bg-background/80 text-foreground backdrop-blur-sm">
-                    {listing.game}
-                  </Badge>
-                </div>
+                <Link to={`/shop/${slug}/card/${listing.id}`}>
+                  <div className="relative">
+                    <img
+                      src={listing.card_image_url || "/placeholder.svg"}
+                      alt={listing.card_name}
+                      className="w-full aspect-[2.5/3.5] object-cover"
+                      loading="lazy"
+                    />
+                    <Badge className="absolute top-2 left-2 text-[8px] font-black uppercase bg-background/80 text-foreground backdrop-blur-sm">
+                      {listing.game}
+                    </Badge>
+                  </div>
+                </Link>
                 <CardContent className="p-3 space-y-2">
-                  <h4 className="text-xs font-bold truncate">{listing.card_name}</h4>
+                  <Link to={`/shop/${slug}/card/${listing.id}`}>
+                    <h4 className="text-xs font-bold truncate hover:text-primary transition-colors">{listing.card_name}</h4>
+                  </Link>
                   <div className="flex items-center justify-between">
                     <span className="text-lg font-black text-primary">${listing.price.toFixed(2)}</span>
                     <span className="text-[9px] text-muted-foreground capitalize">{listing.condition.replace("_", " ")}</span>

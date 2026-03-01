@@ -12,7 +12,7 @@ const navItems = [
   { to: "/dashboard/scanner", icon: ScanLine, label: "Scan" },
   { to: "/dashboard/deck-builder", icon: Layers, label: "Build" },
   { to: "/dashboard/decks", icon: Archive, label: "Decks" },
-  { to: "/dashboard/marketplace", icon: ShoppingBag, label: "Market" },
+  { to: "/marketplace", icon: ShoppingBag, label: "Market" },
   { to: "/dashboard/judge", icon: Gavel, label: "Judge" },
 ];
 
