@@ -3,8 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, ShoppingCart, TrendingUp, Clock, Sparkles } from "lucide-react";
+import { Loader2, ShoppingCart, TrendingUp, Clock, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
 import SeoHead from "@/components/SeoHead";
@@ -22,6 +23,8 @@ const GAME_LABELS: Record<string, string> = {
 
 const VALID_GAMES = ["mtg", "yugioh", "pokemon", "onepiece"];
 
+const PAGE_SIZE = 24;
+
 const Marketplace = () => {
   const { game: gameParam } = useParams<{ game?: string }>();
   const { user } = useAuth();
@@ -30,6 +33,7 @@ const Marketplace = () => {
   const initialGameFilter = gameParam && VALID_GAMES.includes(gameParam) ? gameParam : "all";
   const [gameFilter, setGameFilter] = useState(initialGameFilter);
   const [sortBy, setSortBy] = useState("newest");
+  const [page, setPage] = useState(1);
 
   const { data: listings, isLoading } = useQuery({
     queryKey: ["marketplace-listings"],
@@ -74,6 +78,16 @@ const Marketplace = () => {
 
     return result;
   }, [listings, search, gameFilter, sortBy]);
+
+  // Reset page when filters change
+  const prevFilterKey = `${search}-${gameFilter}-${sortBy}`;
+  useMemo(() => { setPage(1); }, [prevFilterKey]);
+
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  const paginatedResults = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, page]);
 
   // Featured = top 4 most expensive
   const featured = useMemo(() => {
@@ -224,16 +238,41 @@ const Marketplace = () => {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                {filtered.map((listing) => (
-                  <ListingCard
-                    key={listing.id}
-                    listing={listing}
-                    isOwn={listing.user_id === user?.id}
-                    onBuy={handleBuy}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {paginatedResults.map((listing) => (
+                    <ListingCard
+                      key={listing.id}
+                      listing={listing}
+                      isOwn={listing.user_id === user?.id}
+                      onBuy={handleBuy}
+                    />
+                  ))}
+                </div>
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-2 pt-6 pb-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={page <= 1}
+                      onClick={() => { setPage(p => p - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    >
+                      <ChevronLeft className="h-4 w-4 mr-1" /> Previous
+                    </Button>
+                    <span className="text-xs text-muted-foreground px-3">
+                      Page {page} of {totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={page >= totalPages}
+                      onClick={() => { setPage(p => p + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    >
+                      Next <ChevronRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
