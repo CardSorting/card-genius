@@ -26,6 +26,7 @@ import MyShop from "@/pages/MyShop";
 import Marketplace from "@/pages/Marketplace";
 import PublicShop from "@/pages/PublicShop";
 import ListingDetail from "@/pages/ListingDetail";
+import Checkout from "@/pages/Checkout";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -68,6 +69,7 @@ const App = () => (
               <Route path="/marketplace" element={<Navigate to="/" replace />} />
               <Route path="/marketplace/:game" element={<Marketplace />} />
               <Route path="/marketplace/card/:id" element={<ListingDetail />} />
+              <Route path="/checkout/:id" element={<Checkout />} />
 
               {/* Public shop pages */}
               <Route path="/shop/:slug" element={<PublicShop />} />
