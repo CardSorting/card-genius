@@ -1,4 +1,4 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -43,6 +43,7 @@ const ListingDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const { data: listing, isLoading } = useQuery({
     queryKey: ["listing-detail", id],
@@ -87,7 +88,7 @@ const ListingDetail = () => {
     (l) => !sameSetListings.find((s) => s.id === l.id)
   ).slice(0, 4) || [];
 
-  const handleBuy = async (target?: MarketListing) => {
+  const handleBuy = (target?: MarketListing) => {
     const item = target || listing;
     if (!item) return;
     if (!user) {
@@ -98,15 +99,7 @@ const ListingDetail = () => {
       toast({ title: "You can't buy your own listing", variant: "destructive" });
       return;
     }
-    try {
-      const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { listing_id: item.id },
-      });
-      if (error) throw error;
-      if (data?.url) window.location.href = data.url;
-    } catch (e: any) {
-      toast({ title: "Checkout failed", description: e.message, variant: "destructive" });
-    }
+    navigate(`/checkout/${item.id}`);
   };
 
   if (isLoading) {

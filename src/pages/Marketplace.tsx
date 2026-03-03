@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Loader2, ShoppingCart, TrendingUp, Clock, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
@@ -29,6 +29,7 @@ const Marketplace = () => {
   const { game: gameParam } = useParams<{ game?: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const initialGameFilter = gameParam && VALID_GAMES.includes(gameParam) ? gameParam : "all";
   const [gameFilter, setGameFilter] = useState(initialGameFilter);
@@ -101,7 +102,7 @@ const Marketplace = () => {
     return listings.slice(0, 8);
   }, [listings]);
 
-  const handleBuy = async (listing: MarketListing) => {
+  const handleBuy = (listing: MarketListing) => {
     if (!user) {
       toast({ title: "Please sign in to purchase cards", variant: "destructive" });
       return;
@@ -110,15 +111,7 @@ const Marketplace = () => {
       toast({ title: "You can't buy your own listing", variant: "destructive" });
       return;
     }
-    try {
-      const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { listing_id: listing.id },
-      });
-      if (error) throw error;
-      if (data?.url) window.location.href = data.url;
-    } catch (e: any) {
-      toast({ title: "Checkout failed", description: e.message, variant: "destructive" });
-    }
+    navigate(`/checkout/${listing.id}`);
   };
 
   const showHomepage = gameFilter === "all" && !search;
