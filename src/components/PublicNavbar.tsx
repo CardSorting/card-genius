@@ -1,6 +1,17 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Layers, Menu, X, ChevronDown, Sparkles, ScanLine, Archive, BookOpen, HelpCircle, Mail, DollarSign, Users, ArrowRight } from "lucide-react";
+import {
+  Layers,
+  Menu,
+  X,
+  ArrowRight,
+  Zap,
+  Flame,
+  Eye,
+  Anchor,
+  ChevronDown,
+  ShoppingBag
+} from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -12,41 +23,63 @@ import {
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
 
-const productLinks = [
-  { to: "/features", label: "Features", icon: Sparkles, desc: "Everything PlayMoreTCG offers" },
-  { to: "/features#scanner", label: "Card Scanner", icon: ScanLine, desc: "AI-powered card recognition" },
-  { to: "/features#deck-builder", label: "Deck Builder", icon: Archive, desc: "Smart deck suggestions" },
+const gameLinks = [
+  {
+    to: "/marketplace/pokemon",
+    label: "Pokémon",
+    icon: Zap,
+    color: "text-yellow-500",
+    bgColor: "bg-yellow-500/10",
+    desc: "Browse PokéVault listings"
+  },
+  {
+    to: "/marketplace/mtg",
+    label: "Magic: The Gathering",
+    icon: Flame,
+    color: "text-orange-500",
+    bgColor: "bg-orange-500/10",
+    desc: "Discover rare MTG cards"
+  },
+  {
+    to: "/marketplace/yugioh",
+    label: "Yu-Gi-Oh!",
+    icon: Eye,
+    color: "text-purple-500",
+    bgColor: "bg-purple-500/10",
+    desc: "Master the Duel Vault"
+  },
+  {
+    to: "/marketplace/onepiece",
+    label: "One Piece",
+    icon: Anchor,
+    color: "text-blue-500",
+    bgColor: "bg-blue-500/10",
+    desc: "Find GrandLine treasures"
+  },
 ];
 
-const resourceLinks = [
-  { to: "/blog", label: "Blog", icon: BookOpen, desc: "Tips, news & strategy guides" },
-  { to: "/faq", label: "FAQ", icon: HelpCircle, desc: "Common questions answered" },
-  { to: "/contact", label: "Contact", icon: Mail, desc: "Get in touch with our team" },
-];
-
-const mobileLinks = [
-  { to: "/features", label: "Features" },
-  { to: "/pricing", label: "Pricing" },
-  { to: "/about", label: "About" },
-  { to: "/blog", label: "Blog" },
-  { to: "/faq", label: "FAQ" },
-  { to: "/contact", label: "Contact" },
-];
-
-const MegaMenuItem = ({ to, label, icon: Icon, desc, onClick }: { to: string; label: string; icon: React.ElementType; desc: string; onClick?: () => void }) => (
+const GameLinkItem = ({ to, label, icon: Icon, desc, color, bgColor, onClick }: {
+  to: string;
+  label: string;
+  icon: React.ElementType;
+  desc: string;
+  color: string;
+  bgColor: string;
+  onClick?: () => void
+}) => (
   <li>
     <NavigationMenuLink asChild>
       <Link
         to={to}
         onClick={onClick}
-        className="flex items-start gap-3 rounded-lg p-3 transition-colors hover:bg-accent"
+        className="flex items-start gap-3 rounded-xl p-3 transition-all hover:bg-accent group active:scale-[0.98]"
       >
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-          <Icon className="h-4 w-4" />
+        <div className={cn("mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors shadow-sm", bgColor, color)}>
+          <Icon className="h-5 w-5" />
         </div>
         <div>
-          <div className="text-sm font-medium leading-none text-foreground">{label}</div>
-          <p className="mt-1 text-xs leading-snug text-muted-foreground">{desc}</p>
+          <div className="text-sm font-bold leading-none text-foreground group-hover:text-primary transition-colors">{label}</div>
+          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{desc}</p>
         </div>
       </Link>
     </NavigationMenuLink>
@@ -58,137 +91,111 @@ const PublicNavbar = () => {
   const location = useLocation();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/40 bg-background/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-white/5 bg-background/60 backdrop-blur-2xl transition-all duration-300">
       <div className="container flex h-16 items-center justify-between">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground transition-opacity hover:opacity-80">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shadow-primary/20">
-            <Layers className="h-4 w-4" />
+        <Link to="/" className="flex items-center gap-2.5 group">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-300">
+            <Layers className="h-5 w-5" />
           </div>
-          <span>PlayMoreTCG</span>
+          <span className="text-lg font-black tracking-tighter text-foreground">
+            PLAYMORE<span className="text-primary">TCG</span>
+          </span>
         </Link>
 
-        {/* Desktop nav */}
-        <NavigationMenu className="hidden md:flex">
-          <NavigationMenuList className="gap-0.5">
-            {/* Product dropdown */}
-            <NavigationMenuItem>
-              <NavigationMenuTrigger className="bg-transparent text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:text-foreground">
-                Product
-              </NavigationMenuTrigger>
-              <NavigationMenuContent>
-                <ul className="grid w-[340px] gap-1 p-3">
-                  {productLinks.map((link) => (
-                    <MegaMenuItem key={link.to} {...link} />
-                  ))}
-                </ul>
-              </NavigationMenuContent>
-            </NavigationMenuItem>
+        {/* Desktop Nav - Focused only on Games Marketplace */}
+        <div className="hidden md:flex items-center gap-6">
+          <NavigationMenu>
+            <NavigationMenuList>
+              <NavigationMenuItem>
+                <NavigationMenuTrigger className="bg-transparent text-sm font-bold text-muted-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground h-9 px-4 rounded-full hover:bg-white/5">
+                  <ShoppingBag className="h-4 w-4 mr-2 text-primary/70" />
+                  Browse Games
+                </NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <ul className="grid w-[400px] gap-2 p-4 md:grid-cols-2 lg:w-[500px] bg-background/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl">
+                    <div className="col-span-2 mb-2 px-2">
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Select a Marketplace</h4>
+                    </div>
+                    {gameLinks.map((link) => (
+                      <GameLinkItem key={link.to} {...link} />
+                    ))}
+                  </ul>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+            </NavigationMenuList>
+          </NavigationMenu>
 
-            {/* Pricing (direct link) */}
-            <NavigationMenuItem>
-              <NavigationMenuLink asChild>
-                <Link
-                  to="/pricing"
-                  className={cn(
-                    "group inline-flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-foreground focus:outline-none",
-                    location.pathname === "/pricing" ? "text-foreground" : "text-muted-foreground"
-                  )}
-                >
-                  Pricing
-                </Link>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
+          {/* Top-level direct links for quick access (Optional, but clean) */}
+          <div className="h-4 w-[1px] bg-white/10 mx-2" />
 
-            {/* Resources dropdown */}
-            <NavigationMenuItem>
-              <NavigationMenuTrigger className="bg-transparent text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:text-foreground">
-                Resources
-              </NavigationMenuTrigger>
-              <NavigationMenuContent>
-                <ul className="grid w-[340px] gap-1 p-3">
-                  {resourceLinks.map((link) => (
-                    <MegaMenuItem key={link.to} {...link} />
-                  ))}
-                </ul>
-              </NavigationMenuContent>
-            </NavigationMenuItem>
-
-            {/* About (direct link) */}
-            <NavigationMenuItem>
-              <NavigationMenuLink asChild>
-                <Link
-                  to="/about"
-                  className={cn(
-                    "group inline-flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-foreground focus:outline-none",
-                    location.pathname === "/about" ? "text-foreground" : "text-muted-foreground"
-                  )}
-                >
-                  About
-                </Link>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-          </NavigationMenuList>
-        </NavigationMenu>
-
-        {/* Desktop CTA */}
-        <div className="hidden items-center gap-2.5 md:flex">
-          <Link to="/auth">
-            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-              Log In
-            </Button>
-          </Link>
-          <div className="hidden md:flex items-center gap-3 rounded-full border border-green-500/20 bg-green-500/5 px-3 py-1 mr-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-            </span>
-            <span className="text-[10px] font-black text-green-500 uppercase tracking-widest">Live Meta-Sync Active</span>
+          <div className="flex items-center gap-1">
+            <Link to="/auth">
+              <Button variant="ghost" size="sm" className="text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-white/5 rounded-full px-5">
+                Log In
+              </Button>
+            </Link>
+            <Link to="/auth">
+              <Button size="sm" className="gap-2 rounded-full px-6 shadow-xl shadow-primary/20 bg-primary hover:bg-primary/90 transition-all hover:scale-105 active:scale-95 font-black text-xs uppercase tracking-tight">
+                Get Started <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
           </div>
-          <Link to="/auth">
-            <Button size="sm" className="gap-1.5 rounded-full px-5 shadow-lg shadow-red-500/20 bg-red-600 hover:bg-red-700 transition-all hover:scale-[1.05] font-black text-xs uppercase tracking-tighter">
-              Secure Position <ArrowRight className="h-3 w-3" />
-            </Button>
-          </Link>
         </div>
 
         {/* Mobile toggle */}
         <button
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background md:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 md:hidden active:scale-95 transition-transform"
           onClick={() => setMobileOpen(!mobileOpen)}
         >
-          {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          {mobileOpen ? <X className="h-5 w-5 text-foreground" /> : <Menu className="h-5 w-5 text-foreground" />}
         </button>
       </div>
 
-      {/* Mobile dropdown */}
+      {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="border-t border-border bg-background p-4 md:hidden">
-          <nav className="flex flex-col gap-0.5">
-            {mobileLinks.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                  location.pathname === link.to
-                    ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                )}
-              >
-                {link.label}
+        <div className="fixed inset-x-0 top-16 z-50 border-t border-white/5 bg-background/95 backdrop-blur-2xl p-6 md:hidden animate-in fade-in slide-in-from-top-4 duration-300 h-[calc(100vh-64px)] overflow-y-auto">
+          <div className="space-y-6">
+            <div>
+              <h4 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-4 ml-1">Marketplaces</h4>
+              <div className="grid grid-cols-1 gap-2">
+                {gameLinks.map((link) => (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    onClick={() => setMobileOpen(false)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-2xl p-4 transition-all active:scale-[0.98]",
+                      location.pathname === link.to
+                        ? "bg-primary/10 border border-primary/20"
+                        : "bg-white/5 border border-transparent hover:bg-white/10"
+                    )}
+                  >
+                    <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl shadow-sm", link.bgColor, link.color)}>
+                      <link.icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-foreground">{link.label}</div>
+                      <div className="text-[10px] text-muted-foreground">{link.desc}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-6 border-t border-white/10 space-y-3">
+              <Link to="/auth" className="block" onClick={() => setMobileOpen(false)}>
+                <Button variant="outline" className="w-full h-12 rounded-2xl border-white/10 bg-white/5 font-bold" size="lg">
+                  Log In
+                </Button>
               </Link>
-            ))}
-            <div className="mt-3 flex gap-2 border-t border-border pt-3">
-              <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
-                <Button variant="outline" className="w-full" size="sm">Log In</Button>
-              </Link>
-              <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
-                <Button className="w-full gap-1 rounded-full shadow-md shadow-primary/20" size="sm">Start Free <ArrowRight className="h-3 w-3" /></Button>
+              <Link to="/auth" className="block" onClick={() => setMobileOpen(false)}>
+                <Button className="w-full h-12 rounded-2xl shadow-xl shadow-primary/20 bg-primary font-black text-sm uppercase tracking-tight" size="lg">
+                  Start Trading <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
               </Link>
             </div>
-          </nav>
+          </div>
         </div>
       )}
     </header>
