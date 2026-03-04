@@ -9,10 +9,14 @@ import { Button } from "@/components/ui/button";
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
 import SeoHead from "@/components/SeoHead";
-import MarketplaceHero from "@/components/marketplace/MarketplaceHero";
 import GameCategoryCards from "@/components/marketplace/GameCategoryCards";
 import MarketplaceToolbar from "@/components/marketplace/MarketplaceToolbar";
 import ListingCard, { type MarketListing } from "@/components/marketplace/ListingCard";
+import FusedHeroSection from "@/components/marketplace/FusedHeroSection";
+import FeaturesSection from "@/components/landing/FeaturesSection";
+import HowItWorksSection from "@/components/landing/HowItWorksSection";
+import TestimonialsSection from "@/components/landing/TestimonialsSection";
+import FinalCtaSection from "@/components/landing/FinalCtaSection";
 
 const GAME_LABELS: Record<string, string> = {
   mtg: "Magic: The Gathering",
@@ -126,12 +130,14 @@ const Marketplace = () => {
       <PublicNavbar />
 
       <main className="flex-1 px-4 py-6 sm:px-6 max-w-7xl mx-auto w-full space-y-8">
-        {/* Hero */}
-        <MarketplaceHero
-          search={search}
-          onSearchChange={setSearch}
-          totalListings={listings?.length || 0}
-        />
+        {/* We only show the Fused Hero on the main homepage. If there is a search or a game query, we hide the main hero. */}
+        {showHomepage && (
+          <FusedHeroSection
+            search={search}
+            onSearchChange={setSearch}
+            totalListings={listings?.length || 0}
+          />
+        )}
 
         {/* Category Cards */}
         <GameCategoryCards activeGame={gameFilter} listingCounts={listingCounts} />
@@ -140,7 +146,7 @@ const Marketplace = () => {
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
-        ) : showHomepage && listings && listings.length > 0 ? (
+        ) : showHomepage ? (
           <>
             {/* Featured Listings */}
             {featured.length > 0 && (
@@ -191,23 +197,7 @@ const Marketplace = () => {
               </section>
             )}
 
-            {/* Deals Banner */}
-            <section className="rounded-xl border border-primary/20 bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 p-6 flex items-center justify-between flex-wrap gap-4">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-primary/15 flex items-center justify-center">
-                  <Sparkles className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-foreground">Start Selling Today</h3>
-                  <p className="text-xs text-muted-foreground">List cards from your collection and reach thousands of buyers.</p>
-                </div>
-              </div>
-              <Link to={user ? "/dashboard/shop" : "/auth"}>
-                <button className="h-9 px-5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors">
-                  {user ? "Open My Shop" : "Sign Up Free"}
-                </button>
-              </Link>
-            </section>
+            {/* The marketing funnel sections are now moved below the <main> block */}
           </>
         ) : (
           <>
@@ -270,6 +260,17 @@ const Marketplace = () => {
           </>
         )}
       </main>
+
+      {/* Full-Width Marketing Funnel — Only shown on homepage without active search */}
+      {showHomepage && (
+        <div className="w-full">
+          <FeaturesSection />
+          <HowItWorksSection />
+          <TestimonialsSection />
+          <FinalCtaSection />
+        </div>
+      )}
+
       <PublicFooter />
     </div>
   );
