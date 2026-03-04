@@ -26,7 +26,8 @@ import MyShop from "@/pages/MyShop";
 import Marketplace from "@/pages/Marketplace";
 import PublicShop from "@/pages/PublicShop";
 import ListingDetail from "@/pages/ListingDetail";
-import Checkout from "@/pages/Checkout";
+import Inquiry from "@/pages/Inquiry";
+import Messages from "@/pages/Messages";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -69,7 +70,7 @@ const App = () => (
               <Route path="/marketplace" element={<Navigate to="/" replace />} />
               <Route path="/marketplace/:game" element={<Marketplace />} />
               <Route path="/marketplace/card/:id" element={<ListingDetail />} />
-              <Route path="/checkout/:id" element={<Checkout />} />
+              <Route path="/inquiry/:id" element={<Inquiry />} />
 
               {/* Public shop pages */}
               <Route path="/shop/:slug" element={<PublicShop />} />
@@ -91,6 +92,8 @@ const App = () => (
                 <Route path="/dashboard/community" element={<CommunityDecks />} />
                 <Route path="/dashboard/judge" element={<Judge />} />
                 <Route path="/dashboard/shop" element={<MyShop />} />
+                <Route path="/dashboard/messages" element={<Messages />} />
+                <Route path="/dashboard/messages/:conversationId" element={<Messages />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />

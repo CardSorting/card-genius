@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, ShoppingCart, TrendingUp, Clock, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { Loader2, MessageSquare, TrendingUp, Clock, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import PublicNavbar from "@/components/PublicNavbar";
@@ -102,16 +102,16 @@ const Marketplace = () => {
     return listings.slice(0, 8);
   }, [listings]);
 
-  const handleBuy = (listing: MarketListing) => {
+  const handleContact = (listing: MarketListing) => {
     if (!user) {
-      toast({ title: "Please sign in to purchase cards", variant: "destructive" });
+      toast({ title: "Please sign in to message sellers", variant: "destructive" });
       return;
     }
     if (listing.user_id === user.id) {
-      toast({ title: "You can't buy your own listing", variant: "destructive" });
+      toast({ title: "This is your own listing", variant: "destructive" });
       return;
     }
-    navigate(`/checkout/${listing.id}`);
+    navigate(`/inquiry/${listing.id}`);
   };
 
   const showHomepage = gameFilter === "all" && !search;
@@ -155,7 +155,7 @@ const Marketplace = () => {
                       key={listing.id}
                       listing={listing}
                       isOwn={listing.user_id === user?.id}
-                      onBuy={handleBuy}
+                      onContact={handleContact}
                     />
                   ))}
                 </div>
@@ -184,7 +184,7 @@ const Marketplace = () => {
                       key={listing.id}
                       listing={listing}
                       isOwn={listing.user_id === user?.id}
-                      onBuy={handleBuy}
+                      onContact={handleContact}
                     />
                   ))}
                 </div>
@@ -223,7 +223,7 @@ const Marketplace = () => {
             {filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-center">
                 <div className="mb-5 rounded-2xl bg-muted/30 p-7 ring-1 ring-border shadow-inner">
-                  <ShoppingCart className="h-10 w-10 text-muted-foreground/40" />
+                  <MessageSquare className="h-10 w-10 text-muted-foreground/40" />
                 </div>
                 <h3 className="text-lg font-black tracking-tight mb-1.5">No listings found</h3>
                 <p className="text-xs text-muted-foreground max-w-[240px]">
@@ -238,7 +238,7 @@ const Marketplace = () => {
                       key={listing.id}
                       listing={listing}
                       isOwn={listing.user_id === user?.id}
-                      onBuy={handleBuy}
+                      onContact={handleContact}
                     />
                   ))}
                 </div>
