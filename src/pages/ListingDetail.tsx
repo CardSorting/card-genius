@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
   ArrowLeft,
-  ShoppingCart,
+  MessageSquare,
   Store,
   Loader2,
   Shield,
@@ -88,18 +88,18 @@ const ListingDetail = () => {
     (l) => !sameSetListings.find((s) => s.id === l.id)
   ).slice(0, 4) || [];
 
-  const handleBuy = (target?: MarketListing) => {
+  const handleContact = (target?: MarketListing) => {
     const item = target || listing;
     if (!item) return;
     if (!user) {
-      toast({ title: "Please sign in to purchase cards", variant: "destructive" });
+      toast({ title: "Please sign in to message sellers", variant: "destructive" });
       return;
     }
     if (item.user_id === user.id) {
-      toast({ title: "You can't buy your own listing", variant: "destructive" });
+      toast({ title: "This is your own listing", variant: "destructive" });
       return;
     }
-    navigate(`/checkout/${item.id}`);
+    navigate(`/inquiry/${item.id}`);
   };
 
   if (isLoading) {
@@ -115,7 +115,7 @@ const ListingDetail = () => {
       <div className="min-h-screen bg-background">
         <PublicNavbar />
         <div className="flex flex-col items-center justify-center py-32 text-center">
-          <ShoppingCart className="h-12 w-12 text-muted-foreground/30 mb-4" />
+          <MessageSquare className="h-12 w-12 text-muted-foreground/30 mb-4" />
           <h1 className="text-2xl font-black mb-2">Listing not found</h1>
           <p className="text-muted-foreground">This card listing doesn't exist or has been sold.</p>
           <Link to="/">
@@ -232,19 +232,19 @@ const ListingDetail = () => {
                 <Button
                   className="w-full h-12 text-sm font-black"
                   size="lg"
-                  onClick={() => handleBuy()}
+                  onClick={() => handleContact()}
                   disabled={listing.user_id === user?.id}
                 >
                   {listing.user_id === user?.id ? "Your listing" : (
                     <>
-                      <ShoppingCart className="mr-2 h-4 w-4" /> Buy Now — ${listing.price.toFixed(2)}
+                      <MessageSquare className="mr-2 h-4 w-4" /> I'm Interested — Message Seller
                     </>
                   )}
                 </Button>
 
                 {!user && (
                   <p className="text-[10px] text-center text-muted-foreground">
-                    <Link to="/auth" className="text-primary font-bold hover:underline">Sign in</Link> to purchase this card
+                    <Link to="/auth" className="text-primary font-bold hover:underline">Sign in</Link> to message this seller
                   </p>
                 )}
               </CardContent>
@@ -297,7 +297,7 @@ const ListingDetail = () => {
                   key={l.id}
                   listing={l}
                   isOwn={l.user_id === user?.id}
-                  onBuy={(item) => handleBuy(item)}
+                  onContact={(item) => handleContact(item)}
                 />
               ))}
             </div>
@@ -323,7 +323,7 @@ const ListingDetail = () => {
                   key={l.id}
                   listing={l}
                   isOwn={l.user_id === user?.id}
-                  onBuy={(item) => handleBuy(item)}
+                  onContact={(item) => handleContact(item)}
                 />
               ))}
             </div>

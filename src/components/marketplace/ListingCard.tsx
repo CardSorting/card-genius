@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, Store } from "lucide-react";
+import { MessageSquare, Store } from "lucide-react";
 
 const GAME_LABELS: Record<string, string> = {
   mtg: "MTG",
@@ -31,10 +31,10 @@ type MarketListing = {
 interface ListingCardProps {
   listing: MarketListing;
   isOwn: boolean;
-  onBuy: (listing: MarketListing) => void;
+  onContact: (listing: MarketListing) => void;
 }
 
-const ListingCard = ({ listing, isOwn, onBuy }: ListingCardProps) => {
+const ListingCard = ({ listing, isOwn, onContact }: ListingCardProps) => {
   return (
     <Card className="group overflow-hidden hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 border-border/60">
       <Link to={`/marketplace/card/${listing.id}`}>
@@ -85,15 +85,16 @@ const ListingCard = ({ listing, isOwn, onBuy }: ListingCardProps) => {
         <Button
           className="w-full h-8 text-[10px] font-bold mt-1"
           size="sm"
+          variant={isOwn ? "secondary" : "default"}
           onClick={(e) => {
             e.preventDefault();
-            onBuy(listing);
+            onContact(listing);
           }}
           disabled={isOwn}
         >
           {isOwn ? "Your listing" : (
             <>
-              <ShoppingCart className="mr-1 h-3 w-3" /> Buy Now
+              <MessageSquare className="mr-1 h-3 w-3" /> I'm Interested
             </>
           )}
         </Button>
