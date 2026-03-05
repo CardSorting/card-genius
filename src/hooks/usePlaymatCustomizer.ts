@@ -7,6 +7,12 @@ export interface PlaymatOptions {
     premiumRubber: boolean;
     resolution: { width: number; height: number } | null;
     quality: "low" | "good" | "excellent" | null;
+    dpi: number | null;
+    brightness: number;
+    contrast: number;
+    showSafeZone: boolean;
+    thermalMap: boolean;
+    scene: "desk" | "tournament" | "minimal";
 }
 
 const BASE_PRICE = 24.99;
@@ -16,6 +22,8 @@ const PREMIUM_RUBBER_PRICE = 4.00;
 
 const RECOMMENDED_WIDTH = 3675;
 const RECOMMENDED_HEIGHT = 2175;
+const PHYSICAL_WIDTH = 24.5;
+const PHYSICAL_HEIGHT = 14.5;
 
 export const usePlaymatCustomizer = () => {
     const [options, setOptions] = useState<PlaymatOptions>({
@@ -25,27 +33,37 @@ export const usePlaymatCustomizer = () => {
         premiumRubber: false,
         resolution: null,
         quality: null,
+        dpi: null,
+        brightness: 100,
+        contrast: 100,
+        showSafeZone: false,
+        thermalMap: false,
+        scene: "minimal",
     });
 
     const updateOptions = (updates: Partial<PlaymatOptions>) => {
         setOptions((prev) => ({ ...prev, ...updates }));
     };
 
-    const calculateQuality = (width: number, height: number): PlaymatOptions["quality"] => {
-        const totalPixels = width * height;
-        const recommendedPixels = RECOMMENDED_WIDTH * RECOMMENDED_HEIGHT;
+    const calculateQuality = (width: number, height: number) => {
+        const dpiX = Math.round(width / PHYSICAL_WIDTH);
+        const dpiY = Math.round(height / PHYSICAL_HEIGHT);
+        const avgDpi = Math.min(dpiX, dpiY);
 
-        if (totalPixels >= recommendedPixels) return "excellent";
-        if (totalPixels >= recommendedPixels * 0.5) return "good";
-        return "low";
+        let quality: PlaymatOptions["quality"] = "low";
+        if (avgDpi >= 300) quality = "excellent";
+        else if (avgDpi >= 150) quality = "good";
+
+        return { quality, dpi: avgDpi };
     };
 
     const handleImageUpload = (imageUrl: string, width: number, height: number) => {
-        const quality = calculateQuality(width, height);
+        const { quality, dpi } = calculateQuality(width, height);
         updateOptions({
             image: imageUrl,
             resolution: { width, height },
             quality,
+            dpi,
         });
     };
 

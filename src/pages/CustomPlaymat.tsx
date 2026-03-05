@@ -9,8 +9,11 @@ import {
     Sparkles,
     ChevronRight,
     MousePointerClick,
+    PackageCheck,
+    Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 // Modular Components
 import PlaymatPreview from "@/components/playmat/PlaymatPreview";
@@ -22,23 +25,31 @@ const CustomPlaymat = () => {
     const { toast } = useToast();
     const [dragActive, setDragActive] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [isSealing, setIsSealing] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [viewMode, setViewMode] = useState<"flat" | "perspective">("perspective");
 
     const handleAddToCart = () => {
-        addItem({
-            type: "playmat",
-            name: `Custom Playmat - Premium Edition`,
-            price: totalPrice,
-            image: options.image,
-            options,
-            quantity: 1,
-        });
+        setIsSealing(true);
 
-        toast({
-            title: "Added to Collection",
-            description: "Your custom playmat design has been saved to your cart.",
-        });
+        // Success Ritual Animation Sequence
+        setTimeout(() => {
+            addItem({
+                type: "playmat",
+                name: `Custom Playmat - Premium Edition`,
+                price: totalPrice,
+                image: options.image,
+                options,
+                quantity: 1,
+            });
+
+            toast({
+                title: "Build Committed & Sealed",
+                description: "Your custom playmat has been added to your collection.",
+            });
+
+            setIsSealing(false);
+        }, 1500);
     };
 
     const processFile = (file: File) => {
@@ -114,6 +125,27 @@ const CustomPlaymat = () => {
             <PublicNavbar />
 
             <main className="flex-1">
+                {/* Sealing Overlay Ritual */}
+                {isSealing && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-xl animate-in fade-in duration-500">
+                        <div className="text-center space-y-8 max-w-sm px-6">
+                            <div className="relative mx-auto w-24 h-24">
+                                <div className="absolute inset-0 bg-primary/20 rounded-full blur-2xl animate-pulse" />
+                                <div className="relative h-24 w-24 bg-primary rounded-[2.5rem] flex items-center justify-center shadow-2xl border border-white/20 animate-bounce-subtle">
+                                    <PackageCheck className="h-12 w-12 text-white" />
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <h2 className="text-3xl font-black uppercase tracking-tighter italic">Sealing Build</h2>
+                                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.3em]">Compressing assets & locking specs...</p>
+                            </div>
+                            <div className="flex flex-col items-center gap-2">
+                                <Loader2 className="h-6 w-6 text-primary animate-spin" />
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* Premium Hero Section */}
                 <section className="relative py-20 overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent" />
@@ -144,7 +176,10 @@ const CustomPlaymat = () => {
                     <div className="grid lg:grid-cols-12 gap-12 items-start">
 
                         {/* Left: Live Preview */}
-                        <div className="lg:col-span-7 space-y-6 sticky top-24">
+                        <div className={cn(
+                            "lg:col-span-7 space-y-6 sticky top-24 transition-all duration-700",
+                            isSealing && "scale-95 opacity-50 blur-sm brightness-50"
+                        )}>
                             <PlaymatPreview
                                 options={options}
                                 viewMode={viewMode}
@@ -153,7 +188,10 @@ const CustomPlaymat = () => {
                         </div>
 
                         {/* Right: Controls */}
-                        <div className="lg:col-span-5 space-y-8">
+                        <div className={cn(
+                            "lg:col-span-5 space-y-8 transition-all duration-700",
+                            isSealing && "opacity-20 translate-x-12 blur-sm"
+                        )}>
                             <PlaymatControls
                                 options={options}
                                 updateOptions={updateOptions}
