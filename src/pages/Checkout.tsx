@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,7 +53,7 @@ const Checkout = () => {
   const [isSuccess, setIsSuccess] = useState(false);
 
   // Form state
-  const [email, setEmail] = useState(user?.email || "");
+  const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [address, setAddress] = useState("");
@@ -63,11 +63,120 @@ const Checkout = () => {
   const [zip, setZip] = useState("");
   const [country, setCountry] = useState("United States");
   const [shippingMethod, setShippingMethod] = useState("standard");
+  const [orderId, setOrderId] = useState("");
 
   // Payment Form state
   const [cardNumber, setCardNumber] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvc, setCvc] = useState("");
+
+  // Persistence Layer: Hydrate from DB/localStorage
+  useEffect(() => {
+    const fetchProfile = async () => {
+      if (user) {
+        try {
+          const { data, error } = await supabase
+            .from("shipping_profiles" as any)
+            .select("*")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+          if (data && !error) {
+            const profile = data as any;
+            setFirstName(profile.first_name || "");
+            setLastName(profile.last_name || "");
+            setEmail(profile.email || user.email || "");
+            setAddress(profile.address || "");
+            setApartment(profile.apartment || "");
+            setCity(profile.city || "");
+            setState(profile.state || "");
+            setZip(profile.zip || "");
+            setCountry(profile.country || "United States");
+            return;
+          }
+        } catch (e) {
+          console.error("Failed to fetch shipping profile from DB", e);
+        }
+      }
+
+      // Guest or Error Fallback: Hydrate from localStorage
+      const savedProfile = localStorage.getItem("nexus_shipping_profile");
+      if (savedProfile) {
+        try {
+          const profile = JSON.parse(savedProfile);
+          setEmail(profile.email || user?.email || "");
+          setFirstName(profile.firstName || "");
+          setLastName(profile.lastName || "");
+          setAddress(profile.address || "");
+          setApartment(profile.apartment || "");
+          setCity(profile.city || "");
+          setState(profile.state || "");
+          setZip(profile.zip || "");
+          setCountry(profile.country || "United States");
+        } catch (e) {
+          console.error("Failed to re-integrate local shipping profile", e);
+        }
+      } else if (user?.email) {
+        setEmail(user.email);
+      }
+    };
+
+    fetchProfile();
+  }, [user]);
+
+  // Persistence Layer: Save to DB & localStorage on change
+  useEffect(() => {
+    const profile = { email, firstName, lastName, address, apartment, city, state, zip, country };
+    localStorage.setItem("nexus_shipping_profile", JSON.stringify(profile));
+
+    const syncToDb = async () => {
+      if (user && (firstName || lastName || address)) {
+        await supabase
+          .from("shipping_profiles" as any)
+          .upsert({
+            user_id: user.id,
+            first_name: firstName,
+            last_name: lastName,
+            email,
+            address,
+            apartment,
+            city,
+            state,
+            zip,
+            country,
+            updated_at: new Date().toISOString()
+          });
+      }
+    };
+
+    const timer = setTimeout(syncToDb, 2000); // Debounce DB sync
+    return () => clearTimeout(timer);
+  }, [email, firstName, lastName, address, apartment, city, state, zip, country, user]);
+
+  // Input Masking Helpers
+  const formatCardNumber = (value: string) => {
+    const digits = value.replace(/\D/g, "");
+    return digits.match(/.{1,4}/g)?.join(" ").slice(0, 19) || "";
+  };
+
+  const formatExpiry = (value: string) => {
+    const digits = value.replace(/\D/g, "");
+    if (digits.length <= 2) return digits;
+    return `${digits.slice(0, 2)} / ${digits.slice(2, 4)}`;
+  };
+
+  // Advanced Validation Protocol
+  const isEmailValid = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  const isZipValid = (z: string) => z.length >= 5 && /^\d+$/.test(z);
+
+  const isExpiryValid = (exp: string) => {
+    const [month, year] = exp.split(" / ").map(Number);
+    if (!month || !year || month < 1 || month > 12) return false;
+    const now = new Date();
+    const currentYear = now.getFullYear() % 100;
+    const currentMonth = now.getMonth() + 1;
+    return year > currentYear || (year === currentYear && month >= currentMonth);
+  };
 
   const validateCard = (number: string) => {
     const digits = number.replace(/\D/g, "");
@@ -112,15 +221,28 @@ const Checkout = () => {
 
   const validateInformation = () => {
     if (!email || !firstName || !lastName || !address || !city || !state || !zip) {
-      toast({ title: "Please fill in all required fields", variant: "destructive" });
+      toast({ title: "Incomplete Logistical Data", description: "All required vector coordinates must be specified.", variant: "destructive" });
+      return false;
+    }
+    if (!isEmailValid(email)) {
+      toast({ title: "Invalid Transmission Address", description: "Email protocol format is unrecognized.", variant: "destructive" });
+      return false;
+    }
+    if (!isZipValid(zip)) {
+      toast({ title: "Invalid ZIP Manifest", description: "Logistics code must be at least 5 digits.", variant: "destructive" });
       return false;
     }
     return true;
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
     if (step === "information") {
       if (!validateInformation()) return;
+      // Ritual delay for establishing a logistics course
+      setSubmitting(true);
+      await new Promise(r => setTimeout(r, 600));
+      setSubmitting(false);
       setStep("shipping");
     } else if (step === "shipping") {
       setStep("payment");
@@ -128,6 +250,7 @@ const Checkout = () => {
   };
 
   const handleBack = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
     if (step === "shipping") setStep("information");
     else if (step === "payment") setStep("shipping");
     else navigate(isCartCheckout ? "/cart" : `/marketplace/card/${id}`);
@@ -140,12 +263,17 @@ const Checkout = () => {
     }
 
     if (!validateCard(cardNumber)) {
-      toast({ title: "Invalid credit card number", variant: "destructive" });
+      toast({ title: "Card Authorization Failed", description: "Designation sequence is mathematically invalid.", variant: "destructive" });
       return;
     }
 
-    if (!expiry || !cvc) {
-      toast({ title: "Please complete payment information", variant: "destructive" });
+    if (!isExpiryValid(expiry)) {
+      toast({ title: "Expired Cycle Detected", description: "Payment artifact has bypassed its valid temporal range.", variant: "destructive" });
+      return;
+    }
+
+    if (!cvc || cvc.length < 3) {
+      toast({ title: "Incomplete Security Core", description: "Authorization key is missing or truncated.", variant: "destructive" });
       return;
     }
 
@@ -173,8 +301,10 @@ const Checkout = () => {
         if (data?.url) window.location.href = data.url;
       } else {
         // Success scenario for custom builds
+        setOrderId(`Forge-${Math.random().toString(36).substring(2, 7).toUpperCase()}`);
         setIsSuccess(true);
         clearCart();
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } catch (e: any) {
       toast({ title: "Checkout failed", description: e.message, variant: "destructive" });
@@ -218,39 +348,64 @@ const Checkout = () => {
   }
 
   if (isSuccess) {
+    const deliveryDate = new Date();
+    deliveryDate.setDate(deliveryDate.getDate() + 5);
+    const dateString = deliveryDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center text-center p-6 animate-in fade-in duration-700">
-        <div className="relative mb-8">
-          <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse" />
-          <div className="relative h-24 w-24 bg-primary text-primary-foreground rounded-[2.5rem] flex items-center justify-center shadow-2xl border border-white/20 animate-bounce-subtle">
-            <CheckCircle2 className="h-12 w-12" />
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 animate-in fade-in duration-700">
+        <div className="w-full max-w-2xl bg-white/[0.02] border border-white/10 rounded-[3rem] p-12 relative overflow-hidden flex flex-col items-center">
+          <div className="absolute top-0 right-0 p-8 opacity-10">
+            <CheckCircle2 className="h-48 w-48 text-primary" />
           </div>
-        </div>
-        <h1 className="text-5xl font-black tracking-tighter uppercase italic mb-4">Transmission Received</h1>
-        <p className="text-muted-foreground max-w-sm mb-12 font-medium">
-          Your order has been logged in our secure manifest. Our manufacturing droids have been alerted and your custom builds are entering the forge.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md mb-12">
-          <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-left space-y-2">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Status</p>
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-              <p className="text-xs font-black uppercase tracking-tight italic">Queued for Forge</p>
+
+          <div className="relative mb-8">
+            <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+            <div className="relative h-24 w-24 bg-primary text-primary-foreground rounded-[2.5rem] flex items-center justify-center shadow-2xl border border-white/20 animate-bounce-subtle">
+              <CheckCircle2 className="h-12 w-12" />
             </div>
           </div>
-          <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-left space-y-2">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">ETA</p>
-            <div className="flex items-center gap-2">
-              <Clock className="h-3.5 w-3.5 text-primary" />
-              <p className="text-xs font-black uppercase tracking-tight italic">3-5 Cycles</p>
+
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-2">Protocol Successful</p>
+          <h1 className="text-5xl font-black tracking-tighter uppercase italic mb-8">Transmission Received</h1>
+
+          <div className="bg-black/40 border border-white/5 rounded-2xl px-6 py-3 mb-12 flex items-center gap-4">
+            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Manifest ID:</span>
+            <span className="text-sm font-mono font-bold text-white tracking-widest">{orderId || "Forge-PROT-X"}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md mb-12">
+            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-left space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Status</p>
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                <p className="text-xs font-black uppercase tracking-tight italic">In the Forge</p>
+              </div>
+            </div>
+            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-left space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Estimated Arrival</p>
+              <div className="flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5 text-primary" />
+                <p className="text-xs font-black uppercase tracking-tight italic">{dateString}</p>
+              </div>
             </div>
           </div>
+
+          <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md">
+            <Link to="/" className="flex-1">
+              <Button className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-xs bg-primary hover:bg-primary/90 transition-all">
+                Return to Hub
+              </Button>
+            </Link>
+            <Button
+              variant="outline"
+              onClick={() => window.print()}
+              className="flex-1 h-14 rounded-2xl border-white/10 hover:bg-white/5 font-black uppercase tracking-widest text-xs"
+            >
+              Print Manifest
+            </Button>
+          </div>
         </div>
-        <Link to="/">
-          <Button className="h-14 px-10 rounded-2xl font-black uppercase tracking-widest text-xs bg-primary hover:bg-primary/90 transition-all hover:scale-105 active:scale-95">
-            Return to Hub
-          </Button>
-        </Link>
       </div>
     );
   }
@@ -434,10 +589,10 @@ const Checkout = () => {
                           id="zip"
                           placeholder="00000"
                           value={zip}
-                          onChange={(e) => setZip(e.target.value)}
+                          onChange={(e) => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))}
                           className={cn(
                             "h-14 bg-black/40 border-white/10 rounded-xl font-medium",
-                            !zip && "border-red-500/30"
+                            zip && !isZipValid(zip) && "border-red-500/30"
                           )}
                         />
                       </div>
@@ -455,9 +610,19 @@ const Checkout = () => {
                   </button>
                   <Button
                     onClick={handleContinue}
+                    disabled={submitting}
                     className="h-14 px-10 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20 bg-primary hover:bg-primary/90 transition-all hover:scale-105 active:scale-95 italic"
                   >
-                    Set Logistics Course <ChevronRight className="h-4 w-4 ml-2" />
+                    {submitting ? (
+                      <div className="flex items-center gap-2">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Setting Course...
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        Set Logistics Course <ChevronRight className="h-4 w-4" />
+                      </div>
+                    )}
                   </Button>
                 </div>
               </div>
@@ -585,7 +750,7 @@ const Checkout = () => {
                       <Input
                         placeholder="0000 0000 0000 0000"
                         value={cardNumber}
-                        onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, "").slice(0, 16))}
+                        onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
                         className={cn(
                           "h-14 bg-black border-white/10 rounded-xl font-mono text-lg tracking-widest",
                           cardNumber && !validateCard(cardNumber) && "border-red-500/50"
@@ -596,10 +761,13 @@ const Checkout = () => {
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Expiry Cycle</Label>
                         <Input
-                          placeholder="MM/YY"
+                          placeholder="MM / YY"
                           value={expiry}
-                          onChange={(e) => setExpiry(e.target.value.slice(0, 5))}
-                          className="h-14 bg-black border-white/10 rounded-xl text-center"
+                          onChange={(e) => setExpiry(formatExpiry(e.target.value))}
+                          className={cn(
+                            "h-14 bg-black border-white/10 rounded-xl text-center",
+                            expiry && !isExpiryValid(expiry) && "border-red-500/50"
+                          )}
                         />
                       </div>
                       <div className="space-y-2">

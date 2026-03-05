@@ -1,5 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PlaymatOptions } from "./usePlaymatCustomizer";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "./useAuth";
 
 export interface CartItem {
     id: string;
@@ -13,23 +15,80 @@ export interface CartItem {
 }
 
 export const useCart = () => {
+    const { user } = useAuth();
     const [items, setItems] = useState<CartItem[]>([]);
+    const [loading, setLoading] = useState(true);
 
+    // Load cart from DB if user exists, else localStorage
     useEffect(() => {
-        const savedCart = localStorage.getItem("playmore_cart");
-        if (savedCart) {
-            try {
-                setItems(JSON.parse(savedCart));
-            } catch (e) {
-                console.error("Failed to parse cart", e);
-            }
-        }
-    }, []);
+        const fetchCart = async () => {
+            if (user) {
+                try {
+                    const { data, error } = await supabase
+                        .from("user_carts" as any)
+                        .select("items")
+                        .eq("user_id", user.id)
+                        .maybeSingle();
 
-    const saveCart = (newItems: CartItem[]) => {
+                    if (data && !error) {
+                        setItems((data as any).items as CartItem[]);
+                    } else if (!data && !error) {
+                        // No cart found, check localStorage for migration
+                        const savedCart = localStorage.getItem("playmore_cart");
+                        if (savedCart) {
+                            try {
+                                const localItems = JSON.parse(savedCart);
+                                if (Array.isArray(localItems) && localItems.length > 0) {
+                                    setItems(localItems);
+                                    // Upsert to DB
+                                    await supabase
+                                        .from("user_carts" as any)
+                                        .upsert({ user_id: user.id, items: localItems });
+                                }
+                            } catch (e) {
+                                console.error("Failed to parse local cart for migration", e);
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error("Critical error fetching cart:", err);
+                }
+            } else {
+                const savedCart = localStorage.getItem("playmore_cart");
+                if (savedCart) {
+                    try {
+                        setItems(JSON.parse(savedCart));
+                    } catch (e) {
+                        console.error("Failed to parse local cart", e);
+                    }
+                } else {
+                    setItems([]);
+                }
+            }
+            setLoading(false);
+        };
+
+        fetchCart();
+    }, [user]);
+
+    const saveCart = useCallback(async (newItems: CartItem[]) => {
         setItems(newItems);
         localStorage.setItem("playmore_cart", JSON.stringify(newItems));
-    };
+
+        if (user) {
+            try {
+                await supabase
+                    .from("user_carts" as any)
+                    .upsert({
+                        user_id: user.id,
+                        items: newItems,
+                        updated_at: new Date().toISOString()
+                    });
+            } catch (err) {
+                console.error("Failed to sync cart to database:", err);
+            }
+        }
+    }, [user]);
 
     const addItem = (item: Omit<CartItem, "id">) => {
         if (!item.name || item.price < 0) {
@@ -73,6 +132,7 @@ export const useCart = () => {
         removeItem,
         updateQuantity,
         clearCart,
+        loading,
         total: items.reduce((acc, item) => acc + item.price * item.quantity, 0),
         count: items.reduce((acc, item) => acc + item.quantity, 0),
     };
