@@ -18,8 +18,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
 const Cart = () => {
-    const { items, removeItem, total, count } = useCart();
+    const { items, removeItem, updateQuantity, total, count } = useCart();
     const navigate = useNavigate();
+
+    const taxRate = 0.0825;
+    const tax = total * taxRate;
+    const grandTotal = total + tax;
 
     return (
         <div className="min-h-screen bg-background flex flex-col">
@@ -47,8 +51,11 @@ const Cart = () => {
                     </div>
 
                     {items.length === 0 ? (
-                        <div className="py-24 text-center border-2 border-dashed border-white/5 rounded-[3rem] bg-muted/5">
-                            <ShoppingBag className="h-16 w-16 text-muted-foreground/20 mx-auto mb-6" />
+                        <div className="py-24 text-center border-2 border-dashed border-white/5 rounded-[3rem] bg-muted/5 animate-in fade-in slide-in-from-bottom-8 duration-700">
+                            <div className="relative inline-block mb-6 group">
+                                <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+                                <ShoppingBag className="h-16 w-16 text-muted-foreground/20 relative z-10 group-hover:text-primary/50 group-hover:scale-110 group-hover:-rotate-12 transition-all duration-500" />
+                            </div>
                             <h2 className="text-2xl font-black uppercase tracking-tight mb-2">Manifest is Empty</h2>
                             <p className="text-muted-foreground mb-8">You haven't added any custom designs or cards yet.</p>
                             <Link to="/custom-playmat">
@@ -61,8 +68,12 @@ const Cart = () => {
                         <div className="grid lg:grid-cols-12 gap-12 items-start">
                             {/* Items List */}
                             <div className="lg:col-span-8 space-y-4">
-                                {items.map((item) => (
-                                    <Card key={item.id} className="bg-white/5 border-white/10 rounded-[2rem] overflow-hidden group hover:bg-white/[0.08] transition-all duration-500">
+                                {items.map((item, index) => (
+                                    <Card
+                                        key={item.id}
+                                        className="bg-white/5 border-white/10 rounded-[2rem] overflow-hidden group hover:bg-white/[0.08] transition-all duration-500 animate-in fade-in slide-in-from-left-8"
+                                        style={{ animationFillMode: 'both', animationDelay: `${index * 150}ms` }}
+                                    >
                                         <CardContent className="p-6">
                                             <div className="flex flex-col sm:flex-row gap-6">
                                                 {/* Mini Preview */}
@@ -99,9 +110,25 @@ const Cart = () => {
                                                             </div>
                                                             <h3 className="text-xl font-black uppercase tracking-tight italic">{item.name}</h3>
                                                         </div>
-                                                        <div className="text-right">
-                                                            <p className="text-xl font-black tracking-tighter italic leading-none">${item.price.toFixed(2)}</p>
-                                                            <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mt-1 opacity-50">QTY: {item.quantity}</p>
+                                                        <div className="text-right flex flex-col items-end gap-2">
+                                                            <p className="text-xl font-black tracking-tighter italic leading-none">${(item.price * item.quantity).toFixed(2)}</p>
+
+                                                            <div className="flex items-center gap-2 bg-black/40 rounded-lg p-1 border border-white/5">
+                                                                <button
+                                                                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                                    className="w-6 h-6 flex items-center justify-center rounded-md bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                    disabled={item.quantity <= 1}
+                                                                >
+                                                                    -
+                                                                </button>
+                                                                <span className="text-[10px] font-black w-4 text-center">{item.quantity}</span>
+                                                                <button
+                                                                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                                    className="w-6 h-6 flex items-center justify-center rounded-md bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors"
+                                                                >
+                                                                    +
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                     </div>
 
@@ -121,9 +148,15 @@ const Cart = () => {
 
                                                     <div className="flex items-center justify-between pt-2 border-t border-white/5">
                                                         <div className="flex gap-4">
-                                                            <button className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40 hover:text-foreground transition-colors">Edit Build</button>
+                                                            <div className="flex items-center gap-1.5 opacity-40 cursor-not-allowed">
+                                                                <button disabled className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">Edit Build</button>
+                                                                <Badge className="h-3 px-1 text-[6px] font-black bg-white/10 text-white/40 border-0">ALPHA</Badge>
+                                                            </div>
                                                             <div className="w-[1px] h-3 bg-white/10 self-center" />
-                                                            <button className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40 hover:text-foreground transition-colors">Save for later</button>
+                                                            <div className="flex items-center gap-1.5 opacity-40 cursor-not-allowed">
+                                                                <button disabled className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">Save for later</button>
+                                                                <Badge className="h-3 px-1 text-[6px] font-black bg-white/10 text-white/40 border-0">UPCOMING</Badge>
+                                                            </div>
                                                         </div>
                                                         <button
                                                             onClick={() => removeItem(item.id)}
@@ -154,20 +187,20 @@ const Cart = () => {
                                                 <span className="text-foreground italic">${total.toFixed(2)}</span>
                                             </div>
                                             <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest">
-                                                <span className="text-muted-foreground">Logistics</span>
+                                                <span className="text-muted-foreground">Logistics Protocol</span>
                                                 <span className="text-green-500 italic">FREE</span>
                                             </div>
                                             <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest">
-                                                <span className="text-muted-foreground">Estimated Tax</span>
-                                                <span className="text-foreground italic">$0.00</span>
+                                                <span className="text-muted-foreground">Quantum VAT (8.25%)</span>
+                                                <span className="text-foreground italic">${tax.toFixed(2)}</span>
                                             </div>
                                         </div>
 
                                         <Separator className="bg-white/10" />
 
                                         <div className="flex items-end justify-between">
-                                            <span className="text-sm font-black uppercase tracking-[0.2em] italic text-primary">Total Commitment</span>
-                                            <span className="text-5xl font-black tracking-tighter italic scale-y-95 leading-none">${total.toFixed(2)}</span>
+                                            <span className="text-sm font-black uppercase tracking-[0.2em] italic text-primary">Manifest Total</span>
+                                            <span className="text-5xl font-black tracking-tighter italic scale-y-95 leading-none">${grandTotal.toFixed(2)}</span>
                                         </div>
 
                                         <div className="space-y-4">

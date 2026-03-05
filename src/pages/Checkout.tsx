@@ -64,6 +64,28 @@ const Checkout = () => {
   const [country, setCountry] = useState("United States");
   const [shippingMethod, setShippingMethod] = useState("standard");
 
+  // Payment Form state
+  const [cardNumber, setCardNumber] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const [cvc, setCvc] = useState("");
+
+  const validateCard = (number: string) => {
+    const digits = number.replace(/\D/g, "");
+    if (digits.length < 13 || digits.length > 19) return false;
+    let sum = 0;
+    let shouldDouble = false;
+    for (let i = digits.length - 1; i >= 0; i--) {
+      let digit = parseInt(digits.charAt(i));
+      if (shouldDouble) {
+        digit *= 2;
+        if (digit > 9) digit -= 9;
+      }
+      sum += digit;
+      shouldDouble = !shouldDouble;
+    }
+    return sum % 10 === 0;
+  };
+
   const { data: listing, isLoading: isListingLoading } = useQuery({
     queryKey: ["checkout-listing", id],
     queryFn: async () => {
@@ -81,7 +103,9 @@ const Checkout = () => {
 
   const shippingCost = shippingMethod === "express" ? 9.99 : 3.99;
   const subtotal = id ? (listing?.price || 0) : cartTotal;
-  const total = subtotal + shippingCost;
+  const taxRate = 0.0825; // 8.25% dynamic tax simulation
+  const tax = subtotal * taxRate;
+  const total = subtotal + shippingCost + tax;
   const isCartCheckout = !id;
 
   const stepIndex = STEPS.findIndex((s) => s.key === step);
@@ -114,33 +138,49 @@ const Checkout = () => {
       toast({ title: "Please sign in to complete your purchase", variant: "destructive" });
       return;
     }
+
+    if (!validateCard(cardNumber)) {
+      toast({ title: "Invalid credit card number", variant: "destructive" });
+      return;
+    }
+
+    if (!expiry || !cvc) {
+      toast({ title: "Please complete payment information", variant: "destructive" });
+      return;
+    }
+
     setSubmitting(true);
 
-    // Artificial delay for high-tech ritual
-    setTimeout(async () => {
-      try {
-        if (id) {
-          // Direct listing checkout
-          const { data, error } = await supabase.functions.invoke("create-checkout", {
-            body: {
-              listing_id: id,
-              shipping_address: { firstName, lastName, address, apartment, city, state, zip, country },
-              shipping_method: shippingMethod,
-            },
-          });
-          if (error) throw error;
-          if (data?.url) window.location.href = data.url;
-        } else {
-          // Cart checkout implementation (Simulation)
-          setIsSuccess(true);
-          clearCart();
-        }
-      } catch (e: any) {
-        toast({ title: "Checkout failed", description: e.message, variant: "destructive" });
-      } finally {
-        setSubmitting(false);
+    try {
+      const payload = {
+        items: isCartCheckout ? cartItems : [{ id, price: listing?.price }],
+        shipping: { firstName, lastName, address, apartment, city, state, zip, country, method: shippingMethod },
+        payment: { last4: cardNumber.slice(-4) }, // Never send full card to backend in this mock
+        pricing: { subtotal, shippingCost, tax, total }
+      };
+
+      console.log("Submitting Forge Payload:", payload);
+
+      if (id) {
+        const { data, error } = await supabase.functions.invoke("create-checkout", {
+          body: {
+            listing_id: id,
+            shipping_address: payload.shipping,
+            shipping_method: shippingMethod,
+          },
+        });
+        if (error) throw error;
+        if (data?.url) window.location.href = data.url;
+      } else {
+        // Success scenario for custom builds
+        setIsSuccess(true);
+        clearCart();
       }
-    }, 2000);
+    } catch (e: any) {
+      toast({ title: "Checkout failed", description: e.message, variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (isListingLoading) {
@@ -266,19 +306,24 @@ const Checkout = () => {
                   <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest opacity-60">Verification Required</p>
                 </div>
 
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Email Address
-                    </Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="e.g. pilot@forge.nexus"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="h-14 bg-white/5 border-white/10 rounded-xl focus:ring-primary/20 transition-all font-medium"
-                    />
+                <div className="rounded-[2rem] border border-white/10 bg-white/5 overflow-hidden group hover:bg-white/[0.08] transition-all duration-500">
+                  <div className="p-8 space-y-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">
+                        Email Address
+                      </Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="e.g. pilot@forge.nexus"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className={cn(
+                          "h-14 bg-black/40 border-white/10 rounded-xl focus:ring-primary/20 transition-all font-medium",
+                          !email && "border-red-500/30"
+                        )}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -287,83 +332,115 @@ const Checkout = () => {
                   <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest opacity-60">Fulfillment destination</p>
                 </div>
 
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="country" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Sector / Region
-                    </Label>
-                    <Input
-                      id="country"
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      className="h-14 bg-white/5 border-white/10 rounded-xl font-medium"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
+                <div className="rounded-[2rem] border border-white/10 bg-white/5 overflow-hidden group hover:bg-white/[0.08] transition-all duration-500">
+                  <div className="p-8 space-y-6">
                     <div className="space-y-2">
-                      <Label htmlFor="firstName" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                        Designation
+                      <Label htmlFor="country" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">
+                        Sector / Region
                       </Label>
                       <Input
-                        id="firstName"
-                        placeholder="First Name"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        className="h-14 bg-white/5 border-white/10 rounded-xl font-medium"
+                        id="country"
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        className="h-14 bg-black/40 border-white/10 rounded-xl font-medium"
                       />
                     </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="firstName" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">
+                          Designation
+                        </Label>
+                        <Input
+                          id="firstName"
+                          placeholder="First Name"
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          className={cn(
+                            "h-14 bg-black/40 border-white/10 rounded-xl font-medium",
+                            !firstName && "border-red-500/30"
+                          )}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="lastName" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground invisible">
+                          Family Name
+                        </Label>
+                        <Input
+                          id="lastName"
+                          placeholder="Last Name"
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          className={cn(
+                            "h-14 bg-black/40 border-white/10 rounded-xl font-medium",
+                            !lastName && "border-red-500/30"
+                          )}
+                        />
+                      </div>
+                    </div>
+
                     <div className="space-y-2">
-                      <Label htmlFor="lastName" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground invisible">
-                        Family Name
+                      <Label htmlFor="address" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">
+                        Street Vector
                       </Label>
                       <Input
-                        id="lastName"
-                        placeholder="Last Name"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        className="h-14 bg-white/5 border-white/10 rounded-xl font-medium"
+                        id="address"
+                        placeholder="Physical Delivery Address"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        className={cn(
+                          "h-14 bg-black/40 border-white/10 rounded-xl font-medium",
+                          !address && "border-red-500/30"
+                        )}
                       />
                     </div>
-                  </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="address" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Street Vector
-                    </Label>
-                    <Input
-                      id="address"
-                      placeholder="Physical Delivery Address"
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      className="h-14 bg-white/5 border-white/10 rounded-xl font-medium"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="col-span-2 space-y-2">
-                      <Label htmlFor="city" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                        City / Station
-                      </Label>
-                      <Input
-                        id="city"
-                        placeholder="Primary Hub"
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        className="h-14 bg-white/5 border-white/10 rounded-xl font-medium"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="zip" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                        Post Code
-                      </Label>
-                      <Input
-                        id="zip"
-                        placeholder="00000"
-                        value={zip}
-                        onChange={(e) => setZip(e.target.value)}
-                        className="h-14 bg-white/5 border-white/10 rounded-xl font-medium"
-                      />
+                    <div className="grid grid-cols-6 gap-4">
+                      <div className="col-span-3 space-y-2">
+                        <Label htmlFor="city" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">
+                          City / Station
+                        </Label>
+                        <Input
+                          id="city"
+                          placeholder="Primary Hub"
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          className={cn(
+                            "h-14 bg-black/40 border-white/10 rounded-xl font-medium",
+                            !city && "border-red-500/30"
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-2 space-y-2">
+                        <Label htmlFor="state" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">
+                          State / Province
+                        </Label>
+                        <Input
+                          id="state"
+                          placeholder="State"
+                          value={state}
+                          onChange={(e) => setState(e.target.value)}
+                          className={cn(
+                            "h-14 bg-black/40 border-white/10 rounded-xl font-medium",
+                            !state && "border-red-500/30"
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-1 space-y-2">
+                        <Label htmlFor="zip" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">
+                          ZIP
+                        </Label>
+                        <Input
+                          id="zip"
+                          placeholder="00000"
+                          value={zip}
+                          onChange={(e) => setZip(e.target.value)}
+                          className={cn(
+                            "h-14 bg-black/40 border-white/10 rounded-xl font-medium",
+                            !zip && "border-red-500/30"
+                          )}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -489,16 +566,51 @@ const Checkout = () => {
                   <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest opacity-60">Secure authorization link</p>
                 </div>
 
-                <div className="p-8 rounded-[2.5rem] bg-primary/5 border border-primary/20 space-y-6">
+                <div className="p-8 rounded-[2.5rem] bg-black/40 border border-white/10 space-y-8 animate-in fade-in duration-700">
                   <div className="flex gap-4">
                     <div className="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 ring-1 ring-white/20">
                       <Lock className="h-6 w-6 text-white" />
                     </div>
                     <div className="space-y-1">
-                      <h3 className="text-lg font-black uppercase tracking-tight italic leading-tight">Forge-Level Security</h3>
+                      <h3 className="text-lg font-black uppercase tracking-tight italic leading-tight">Quantum Forge-Lock</h3>
                       <p className="text-[10px] font-medium text-muted-foreground leading-relaxed italic uppercase tracking-[0.1em]">
-                        All transactions are encrypted via quantum-grade SSL. We do not store raw credit data within our servers.
+                        Your payment artifacts are protected by end-to-end neural encryption and never touch local storage.
                       </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Card Designation</Label>
+                      <Input
+                        placeholder="0000 0000 0000 0000"
+                        value={cardNumber}
+                        onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, "").slice(0, 16))}
+                        className={cn(
+                          "h-14 bg-black border-white/10 rounded-xl font-mono text-lg tracking-widest",
+                          cardNumber && !validateCard(cardNumber) && "border-red-500/50"
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Expiry Cycle</Label>
+                        <Input
+                          placeholder="MM/YY"
+                          value={expiry}
+                          onChange={(e) => setExpiry(e.target.value.slice(0, 5))}
+                          className="h-14 bg-black border-white/10 rounded-xl text-center"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Security Core</Label>
+                        <Input
+                          placeholder="CVC"
+                          value={cvc}
+                          onChange={(e) => setCvc(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                          className="h-14 bg-black border-white/10 rounded-xl text-center"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -534,85 +646,87 @@ const Checkout = () => {
           </div>
 
           {/* Right: Order Summary */}
-          <div className="lg:col-span-5 py-12 lg:pl-12 bg-white/[0.02] border-t lg:border-t-0 border-white/5">
-            <h2 className="text-sm font-black uppercase tracking-[0.3em] text-muted-foreground/30 mb-10 italic">Package Specification</h2>
+          <div className="lg:col-span-5 py-12 lg:pl-12 bg-white/[0.02] border-t lg:border-t-0 border-white/5 relative">
+            <div className="lg:sticky lg:top-24 space-y-10">
+              <h2 className="text-sm font-black uppercase tracking-[0.3em] text-muted-foreground/30 italic">Package Specification</h2>
 
-            <div className="space-y-8">
-              {(isCartCheckout ? cartItems : [listing]).map((item: any) => (
-                <div key={item.id} className="flex gap-6 group">
-                  <div className="relative shrink-0 h-24 w-16 rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-xl group-hover:scale-105 transition-transform duration-500">
-                    <img
-                      src={(isCartCheckout ? item.image : item.card_image_url) || "/placeholder.svg"}
-                      alt={isCartCheckout ? item.name : item.card_name}
-                      className="h-full w-full object-cover opacity-80"
-                    />
-                    <div className="absolute -top-1.5 -right-1.5 h-6 w-6 rounded-lg bg-primary text-primary-foreground text-[10px] font-black flex items-center justify-center ring-2 ring-background">
-                      {isCartCheckout ? item.quantity : 1}
+              <div className="space-y-8">
+                {(isCartCheckout ? cartItems : [listing]).map((item: any) => (
+                  <div key={item.id} className="flex gap-6 group">
+                    <div className="relative shrink-0 h-24 w-16 rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-xl group-hover:scale-105 transition-transform duration-500">
+                      <img
+                        src={(isCartCheckout ? item.image : item.card_image_url) || "/placeholder.svg"}
+                        alt={isCartCheckout ? item.name : item.card_name}
+                        className="h-full w-full object-cover opacity-80"
+                      />
+                      <div className="absolute -top-1.5 -right-1.5 h-6 w-6 rounded-lg bg-primary text-primary-foreground text-[10px] font-black flex items-center justify-center ring-2 ring-background">
+                        {isCartCheckout ? item.quantity : 1}
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <p className="text-sm font-black uppercase tracking-tight italic truncate leading-tight">{isCartCheckout ? item.name : item.card_name}</p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {isCartCheckout ? (
-                        <>
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <p className="text-sm font-black uppercase tracking-tight italic truncate leading-tight">{isCartCheckout ? item.name : item.card_name}</p>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {isCartCheckout ? (
+                          <>
+                            <Badge className="bg-white/5 text-muted-foreground/60 border-white/5 text-[7px] font-black uppercase">
+                              {item.type}
+                            </Badge>
+                            {item.options?.premiumRubber && (
+                              <Badge className="bg-primary/10 text-primary border-primary/20 text-[7px] font-black uppercase tracking-widest italic">Forge-Pro</Badge>
+                            )}
+                          </>
+                        ) : (
                           <Badge className="bg-white/5 text-muted-foreground/60 border-white/5 text-[7px] font-black uppercase">
-                            {item.type}
+                            {CONDITION_LABELS[item.condition] || item.condition}
                           </Badge>
-                          {item.options?.premiumRubber && (
-                            <Badge className="bg-primary/10 text-primary border-primary/20 text-[7px] font-black uppercase tracking-widest italic">Forge-Pro</Badge>
-                          )}
-                        </>
-                      ) : (
-                        <Badge className="bg-white/5 text-muted-foreground/60 border-white/5 text-[7px] font-black uppercase">
-                          {CONDITION_LABELS[item.condition] || item.condition}
-                        </Badge>
-                      )}
+                        )}
+                      </div>
+                      <p className="text-lg font-black tracking-tighter italic scale-y-95 pt-2">${(isCartCheckout ? item.price : item.price).toFixed(2)}</p>
                     </div>
-                    <p className="text-lg font-black tracking-tighter italic scale-y-95 pt-2">${(isCartCheckout ? item.price : item.price).toFixed(2)}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-12 space-y-6 bg-white/5 p-8 rounded-[2rem] border border-white/10">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
+                    <span>Transmission Cost</span>
+                    <span className="text-foreground italic">${subtotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
+                    <span className="flex items-center gap-2 italic">
+                      <Truck className="h-3 w-3" />
+                      Logistics Protocol
+                    </span>
+                    <span className="text-foreground italic">${shippingCost.toFixed(2)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
+                    <span>Quantum VAT (8.25%)</span>
+                    <span className="text-foreground italic">${tax.toFixed(2)}</span>
                   </div>
                 </div>
-              ))}
+
+                <Separator className="bg-white/10" />
+
+                <div className="flex items-end justify-between">
+                  <span className="text-xs font-black uppercase tracking-[0.2em] italic text-primary">Manifest Total</span>
+                  <div className="text-right">
+                    <p className="text-[8px] font-black uppercase text-muted-foreground/40 mb-1">Currency: USD</p>
+                    <p className="text-4xl font-black tracking-tighter italic scale-y-95 leading-none">${total.toFixed(2)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {id && listing?.shops && (
+                <div className="mt-6 p-4 rounded-2xl border border-white/10 bg-black/20 flex gap-4 items-center">
+                  <Package className="h-5 w-5 text-primary opacity-50" />
+                  <div>
+                    <p className="text-[8px] text-muted-foreground uppercase tracking-widest font-black mb-0.5 opacity-40 italic">Merchant of Record</p>
+                    <p className="text-[10px] font-black uppercase italic">{listing.shops.name}</p>
+                  </div>
+                </div>
+              )}
             </div>
-
-            <div className="mt-12 space-y-6 bg-white/5 p-8 rounded-[2rem] border border-white/10">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-                  <span>Transmission Cost</span>
-                  <span className="text-foreground italic">${subtotal.toFixed(2)}</span>
-                </div>
-                <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-                  <span className="flex items-center gap-2 italic">
-                    <Truck className="h-3 w-3" />
-                    Logistics Protocol
-                  </span>
-                  <span className="text-foreground italic">${shippingCost.toFixed(2)}</span>
-                </div>
-                <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-                  <span>Quantum VAT</span>
-                  <span className="text-foreground italic">$0.00</span>
-                </div>
-              </div>
-
-              <Separator className="bg-white/10" />
-
-              <div className="flex items-end justify-between">
-                <span className="text-xs font-black uppercase tracking-[0.2em] italic text-primary">Manifest Total</span>
-                <div className="text-right">
-                  <p className="text-[8px] font-black uppercase text-muted-foreground/40 mb-1">Currency: USD</p>
-                  <p className="text-4xl font-black tracking-tighter italic scale-y-95 leading-none">${total.toFixed(2)}</p>
-                </div>
-              </div>
-            </div>
-
-            {id && listing?.shops && (
-              <div className="mt-6 p-4 rounded-2xl border border-white/10 bg-black/20 flex gap-4 items-center">
-                <Package className="h-5 w-5 text-primary opacity-50" />
-                <div>
-                  <p className="text-[8px] text-muted-foreground uppercase tracking-widest font-black mb-0.5 opacity-40 italic">Merchant of Record</p>
-                  <p className="text-[10px] font-black uppercase italic">{listing.shops.name}</p>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
