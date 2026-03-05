@@ -4,7 +4,9 @@ import PublicFooter from "@/components/PublicFooter";
 import SeoHead from "@/components/SeoHead";
 import { usePlaymatCustomizer } from "@/hooks/usePlaymatCustomizer";
 import { useCart } from "@/hooks/useCart";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { useEffect } from "react";
 import {
     Sparkles,
     ChevronRight,
@@ -21,32 +23,57 @@ import PlaymatControls from "@/components/playmat/PlaymatControls";
 
 const CustomPlaymat = () => {
     const { options, updateOptions, handleImageUpload, totalPrice } = usePlaymatCustomizer();
-    const { addItem } = useCart();
+    const { addItem, items, replaceItem } = useCart();
     const { toast } = useToast();
+    const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
+    const editId = searchParams.get("edit");
+    const isEditing = !!editId;
+
     const [dragActive, setDragActive] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [isSealing, setIsSealing] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [viewMode, setViewMode] = useState<"flat" | "perspective">("perspective");
 
+    // Hydrate for Edit Flow
+    useEffect(() => {
+        if (editId) {
+            const itemToEdit = items.find(i => i.id === editId);
+            if (itemToEdit && itemToEdit.options) {
+                updateOptions(itemToEdit.options);
+            }
+        }
+    }, [editId, items]);
+
     const handleAddToCart = () => {
         setIsSealing(true);
 
         // Success Ritual Animation Sequence
         setTimeout(() => {
-            addItem({
-                type: "playmat",
+            const newItem = {
+                type: "playmat" as const,
                 name: `Custom Playmat - Premium Edition`,
                 price: totalPrice,
                 image: options.image,
                 options,
                 quantity: 1,
-            });
+            };
 
-            toast({
-                title: "Build Committed & Sealed",
-                description: "Your custom playmat has been added to your collection.",
-            });
+            if (isEditing && editId) {
+                replaceItem(editId, { ...newItem, id: editId });
+                toast({
+                    title: "Manifest Updated",
+                    description: "Your build has been re-tuned and synchronized.",
+                });
+                navigate("/cart");
+            } else {
+                addItem(newItem);
+                toast({
+                    title: "Build Committed & Sealed",
+                    description: "Your custom playmat has been added to your collection.",
+                });
+            }
 
             setIsSealing(false);
         }, 1500);
@@ -136,8 +163,8 @@ const CustomPlaymat = () => {
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <h2 className="text-3xl font-black uppercase tracking-tighter italic">Sealing Build</h2>
-                                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.3em]">Compressing assets & locking specs...</p>
+                                <h2 className="text-3xl font-black uppercase tracking-tighter italic">{isEditing ? "Updating Blueprint" : "Sealing Build"}</h2>
+                                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.3em]">{isEditing ? "Synchronizing manifest changes..." : "Compressing assets & locking specs..."}</p>
                             </div>
                             <div className="flex flex-col items-center gap-2">
                                 <Loader2 className="h-6 w-6 text-primary animate-spin" />
@@ -156,8 +183,8 @@ const CustomPlaymat = () => {
                                 Premium Craftsmanship
                             </div>
                             <h1 className="text-5xl sm:text-7xl font-black tracking-tighter mb-6 leading-[0.9]">
-                                YOUR IMAGINATION,<br />
-                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-purple-500 to-blue-500">ON THE TABLE.</span>
+                                {isEditing ? "RE-TUNING" : "YOUR IMAGINATION,"}<br />
+                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-purple-500 to-blue-500">{isEditing ? "SPECIFICATIONS." : "ON THE TABLE."}</span>
                             </h1>
                             <p className="text-lg text-muted-foreground/80 max-w-xl mb-8 font-medium">
                                 High-definition 8-color dye-sublimation prints on tournament-grade materials.
@@ -197,6 +224,7 @@ const CustomPlaymat = () => {
                                 updateOptions={updateOptions}
                                 totalPrice={totalPrice}
                                 handleAddToCart={handleAddToCart}
+                                buttonText={isEditing ? "Update Manifest" : "Add to Cart"}
                                 dragActive={dragActive}
                                 handleDrag={handleDrag}
                                 handleDrop={handleDrop}

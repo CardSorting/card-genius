@@ -16,14 +16,36 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
 
 const Cart = () => {
-    const { items, removeItem, updateQuantity, total, count } = useCart();
+    const { items, savedItems, removeItem, updateQuantity, total, count, clearCart, moveToSaved, moveToCart, removeSavedItem } = useCart();
     const navigate = useNavigate();
+    const [promoCode, setPromoCode] = useState("");
+    const [isPromoApplied, setIsPromoApplied] = useState(false);
+    const [promoError, setPromoError] = useState("");
+
+    const applyPromo = () => {
+        if (promoCode.toUpperCase() === "NEXUS10") {
+            setIsPromoApplied(true);
+            setPromoError("");
+        } else {
+            setIsPromoApplied(false);
+            setPromoError("Invalid cipher code.");
+        }
+    };
+
+    const removePromo = () => {
+        setIsPromoApplied(false);
+        setPromoCode("");
+    };
 
     const taxRate = 0.0825;
-    const tax = total * taxRate;
-    const grandTotal = total + tax;
+    const discount = isPromoApplied ? (total * 0.10) : 0;
+    const subtotalAfterDiscount = total - discount;
+    const tax = subtotalAfterDiscount * taxRate;
+    const grandTotal = subtotalAfterDiscount + tax;
 
     return (
         <div className="min-h-screen bg-background flex flex-col">
@@ -41,9 +63,22 @@ const Cart = () => {
                                 <Zap className="h-3 w-3" />
                                 Secure Checkout Interface
                             </div>
-                            <h1 className="text-4xl sm:text-6xl font-black tracking-tighter uppercase italic leading-none">
-                                Review your <span className="text-primary">Manifest</span>
-                            </h1>
+                            <div className="flex items-center gap-6">
+                                <h1 className="text-4xl sm:text-6xl font-black tracking-tighter uppercase italic leading-none">
+                                    Review your <span className="text-primary">Manifest</span>
+                                </h1>
+                                {items.length > 0 && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={clearCart}
+                                        className="h-10 px-4 rounded-xl border-red-500/20 text-red-500 hover:bg-red-500/10 hover:border-red-500/30 text-[10px] font-black uppercase tracking-widest"
+                                    >
+                                        <Trash2 className="h-3 w-3 mr-2" />
+                                        Clear Manifest
+                                    </Button>
+                                )}
+                            </div>
                         </div>
                         <p className="text-sm font-medium text-muted-foreground/60 uppercase tracking-widest">
                             {count} {count === 1 ? 'Item' : 'Items'} Ready for Fulfillment
@@ -146,17 +181,38 @@ const Cart = () => {
                                                         </div>
                                                     )}
 
+                                                    {/* Urgency Indicator */}
+                                                    {item.id.charCodeAt(0) % 2 === 0 && (
+                                                        <div className="flex items-center gap-2 mt-2">
+                                                            <div className="h-2 w-2 rounded-full bg-yellow-500 animate-pulse" />
+                                                            <span className="text-[10px] font-black uppercase tracking-widest text-yellow-500/80 italic">
+                                                                Only {Math.floor(Math.random() * 3) + 1} remaining in Forge
+                                                            </span>
+                                                        </div>
+                                                    )}
+
                                                     <div className="flex items-center justify-between pt-2 border-t border-white/5">
                                                         <div className="flex gap-4">
-                                                            <div className="flex items-center gap-1.5 opacity-40 cursor-not-allowed">
-                                                                <button disabled className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">Edit Build</button>
-                                                                <Badge className="h-3 px-1 text-[6px] font-black bg-white/10 text-white/40 border-0">ALPHA</Badge>
-                                                            </div>
+                                                            {item.type === "playmat" ? (
+                                                                <button
+                                                                    onClick={() => navigate(`/custom-playmat?edit=${item.id}`)}
+                                                                    className="text-[10px] font-black uppercase tracking-widest text-primary hover:text-primary/80 transition-colors italic"
+                                                                >
+                                                                    Edit Build
+                                                                </button>
+                                                            ) : (
+                                                                <div className="flex items-center gap-1.5 opacity-40 cursor-not-allowed">
+                                                                    <button disabled className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">Edit Build</button>
+                                                                    <Badge className="h-3 px-1 text-[6px] font-black bg-white/10 text-white/40 border-0">ALPHA</Badge>
+                                                                </div>
+                                                            )}
                                                             <div className="w-[1px] h-3 bg-white/10 self-center" />
-                                                            <div className="flex items-center gap-1.5 opacity-40 cursor-not-allowed">
-                                                                <button disabled className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">Save for later</button>
-                                                                <Badge className="h-3 px-1 text-[6px] font-black bg-white/10 text-white/40 border-0">UPCOMING</Badge>
-                                                            </div>
+                                                            <button
+                                                                onClick={() => moveToSaved(item.id)}
+                                                                className="text-[10px] font-black uppercase tracking-widest text-primary hover:text-primary/80 transition-colors italic"
+                                                            >
+                                                                Save for later
+                                                            </button>
                                                         </div>
                                                         <button
                                                             onClick={() => removeItem(item.id)}
@@ -186,6 +242,14 @@ const Cart = () => {
                                                 <span className="text-muted-foreground">Subtotal</span>
                                                 <span className="text-foreground italic">${total.toFixed(2)}</span>
                                             </div>
+                                            {isPromoApplied && (
+                                                <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest text-primary">
+                                                    <span className="flex items-center gap-2">
+                                                        Nexus Discount (10%)
+                                                    </span>
+                                                    <span className="italic">-${discount.toFixed(2)}</span>
+                                                </div>
+                                            )}
                                             <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest">
                                                 <span className="text-muted-foreground">Logistics Protocol</span>
                                                 <span className="text-green-500 italic">FREE</span>
@@ -194,6 +258,37 @@ const Cart = () => {
                                                 <span className="text-muted-foreground">Quantum VAT (8.25%)</span>
                                                 <span className="text-foreground italic">${tax.toFixed(2)}</span>
                                             </div>
+                                        </div>
+
+                                        {/* Promo Code Input */}
+                                        <div className="space-y-2 relative">
+                                            <div className="flex gap-2">
+                                                <Input
+                                                    placeholder="Enter cipher code..."
+                                                    value={promoCode}
+                                                    onChange={(e) => setPromoCode(e.target.value)}
+                                                    disabled={isPromoApplied}
+                                                    className="h-12 bg-black/40 border-white/10 rounded-xl font-medium text-sm tracking-widest uppercase placeholder:normal-case placeholder:tracking-normal"
+                                                />
+                                                {isPromoApplied ? (
+                                                    <Button
+                                                        onClick={removePromo}
+                                                        variant="outline"
+                                                        className="h-12 px-4 rounded-xl border-primary/20 text-primary hover:bg-primary/10 text-[10px] font-black uppercase tracking-widest"
+                                                    >
+                                                        Remove
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        onClick={applyPromo}
+                                                        disabled={!promoCode}
+                                                        className="h-12 px-6 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[10px] font-black uppercase tracking-widest"
+                                                    >
+                                                        Apply
+                                                    </Button>
+                                                )}
+                                            </div>
+                                            {promoError && <p className="text-[10px] font-black uppercase tracking-widest text-red-500 absolute -bottom-6">{promoError}</p>}
                                         </div>
 
                                         <Separator className="bg-white/10" />
@@ -238,6 +333,49 @@ const Cart = () => {
                                         </p>
                                     </div>
                                 </Card>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Saved for Later Section */}
+                    {savedItems.length > 0 && (
+                        <div className="mt-24 space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700">
+                            <div className="flex items-center gap-4">
+                                <h2 className="text-3xl font-black uppercase tracking-tighter italic">Vaulted <span className="text-primary/60">Blueprints</span></h2>
+                                <Badge variant="outline" className="border-white/10 text-muted-foreground text-[10px]">{savedItems.length} Saved</Badge>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {savedItems.map((item) => (
+                                    <Card key={item.id} className="bg-white/5 border-white/10 rounded-[2rem] overflow-hidden hover:bg-white/[0.08] transition-all group">
+                                        <CardContent className="p-6">
+                                            <div className="flex gap-4 mb-4">
+                                                <div className="h-16 w-24 bg-black/40 rounded-xl overflow-hidden border border-white/5">
+                                                    {item.image && <img src={item.image} alt={item.name} className="w-full h-full object-cover opacity-60" />}
+                                                </div>
+                                                <div className="flex-1">
+                                                    <h3 className="text-sm font-black uppercase tracking-tight italic truncate">{item.name}</h3>
+                                                    <p className="text-xs font-black tracking-tighter opacity-60">${item.price.toFixed(2)}</p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center justify-between pt-4 border-t border-white/5">
+                                                <Button
+                                                    onClick={() => moveToCart(item.id)}
+                                                    variant="ghost"
+                                                    className="text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/10 h-8 px-3 rounded-lg"
+                                                >
+                                                    Move to Manifest
+                                                </Button>
+                                                <button
+                                                    onClick={() => removeSavedItem(item.id)}
+                                                    className="text-red-500/40 hover:text-red-500 transition-colors p-2"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                ))}
                             </div>
                         </div>
                     )}

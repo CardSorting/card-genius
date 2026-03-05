@@ -50,6 +50,7 @@ interface PlaymatControlsProps {
     handleFileInput: (e: React.ChangeEvent<HTMLInputElement>) => void;
     isProcessing: boolean;
     uploadProgress: number;
+    buttonText?: string;
 }
 
 const PlaymatControls = ({
@@ -62,7 +63,8 @@ const PlaymatControls = ({
     handleDrop,
     handleFileInput,
     isProcessing,
-    uploadProgress
+    uploadProgress,
+    buttonText = "Commit Build"
 }: PlaymatControlsProps) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -367,7 +369,7 @@ const PlaymatControls = ({
                         className="w-full h-20 rounded-[2.5rem] text-xl font-black uppercase tracking-[0.4em] shadow-[0_25px_50px_-12px_rgba(var(--primary),0.6)] bg-primary hover:bg-primary/90 transition-all hover:scale-[1.02] active:scale-95 group relative overflow-hidden ring-8 ring-primary/5 hover:ring-primary/10"
                     >
                         <span className="relative z-10 flex items-center italic">
-                            Commit Build
+                            {buttonText}
                             <ChevronRight className="h-6 w-6 ml-4 group-hover:translate-x-2 transition-transform" />
                         </span>
                         {!options.image && <div className="absolute inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center text-[10px] tracking-[0.6em] italic font-black text-white/40">Artwork Required for Commitment</div>}
