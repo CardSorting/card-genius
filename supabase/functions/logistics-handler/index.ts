@@ -66,6 +66,16 @@ const BASE_TAX_RATES: Record<string, number> = {
     CO: 0.029, MN: 0.06875, AZ: 0.056, NV: 0.0685
 };
 
+const SHIPPING_RATES: Record<string, { standard: number; express: number }> = {
+    Northeast: { standard: 4.99, express: 12.99 },
+    South: { standard: 3.99, express: 10.99 },
+    Midwest: { standard: 4.49, express: 11.99 },
+    West: { standard: 3.99, express: 9.99 },
+    Pacific: { standard: 8.99, express: 19.99 },
+    North: { standard: 14.99, express: 29.99 },
+    International: { standard: 24.99, express: 49.99 }
+};
+
 serve(async (req: Request) => {
     if (req.method === "OPTIONS") {
         return new Response(null, { headers: corsHeaders });
@@ -115,6 +125,25 @@ serve(async (req: Request) => {
                 rate: finalRate,
                 amount: subtotal * finalRate,
                 isDistrictActive: surcharge > 0
+            }), {
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+        }
+
+        if (action === "calculate-shipping") {
+            const { state, method, country } = payload;
+            const stateKey = state?.toUpperCase();
+            const stateEntry = STATE_ZIP_REGISTRY[stateKey];
+            const region = country !== "United States" ? "International" : (stateEntry?.region || "West");
+            const rates = SHIPPING_RATES[region] || SHIPPING_RATES["West"];
+
+            const cost = method === "express" ? rates.express : rates.standard;
+
+            return new Response(JSON.stringify({
+                cost,
+                region,
+                method,
+                estimatedDays: method === "express" ? 2 : 5
             }), {
                 headers: { ...corsHeaders, "Content-Type": "application/json" },
             });

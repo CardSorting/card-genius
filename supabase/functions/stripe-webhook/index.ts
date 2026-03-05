@@ -75,6 +75,20 @@ serve(async (req: Request) => {
             }
 
             console.log(`Order ${order.id} finalized and inventory updated.`);
+        } else if (event.type === "checkout.session.expired" || event.type === "payment_intent.payment_failed") {
+            const sessionOrIntent = event.data.object as any;
+            const sessionId = event.type === "checkout.session.expired" ? sessionOrIntent.id : null;
+            const paymentIntentId = event.type === "payment_intent.payment_failed" ? sessionOrIntent.id : null;
+
+            const query = supabase.from("orders").update({ status: "cancelled" });
+
+            if (sessionId) query.eq("stripe_session_id", sessionId);
+            if (paymentIntentId) query.eq("stripe_payment_intent_id", paymentIntentId);
+
+            const { error: updateError } = await query;
+            if (updateError) throw updateError;
+
+            console.log(`Order related to ${sessionId || paymentIntentId} marked as cancelled due to ${event.type}.`);
         }
 
         return new Response(JSON.stringify({ received: true }), {

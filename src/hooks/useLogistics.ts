@@ -110,24 +110,12 @@ export const useLogistics = () => {
         }
     }, []);
 
-    const calculateTax = useCallback(async (subtotal: number, state: string, zip: string) => {
-        try {
-            const { data, error } = await supabase.functions.invoke("logistics-handler", {
-                body: { action: "calculate-tax", payload: { subtotal, state, zip } }
-            });
-            if (error) throw error;
-            return data;
-        } catch (e) {
-            console.error("Tax Calculation Error:", e);
-            return { rate: 0.05, amount: subtotal * 0.05, isDistrictActive: false };
-        }
-    }, []);
+
 
     const getForgeLoad = useCallback(() => pulse, [pulse]);
 
     return {
         validateAddress,
-        calculateTax,
         getForgeLoad,
         isValidating
     };

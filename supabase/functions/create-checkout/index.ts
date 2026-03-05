@@ -46,10 +46,100 @@ serve(async (req: Request) => {
       });
     }
 
-    const { listing_id, cart_items, shipping_address, shipping_method, pricing } = await req.json();
+    const payload = await req.json();
+    const { listing_id, cart_items, shipping_address, shipping_method, action, session_id } = payload;
+
+    if (action === "get-profile") {
+      const { data: profile } = await supabase
+        .from("shipping_profiles")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      return new Response(JSON.stringify({ profile }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    if (action === "sync-profile") {
+      const { profile } = payload;
+      if (profile && (profile.firstName || profile.lastName || profile.address)) {
+        await supabase.from("shipping_profiles").upsert({
+          user_id: user.id,
+          first_name: profile.firstName,
+          last_name: profile.lastName,
+          email: profile.email,
+          address: profile.address,
+          apartment: profile.apartment,
+          city: profile.city,
+          state: profile.state,
+          zip: profile.zip,
+          country: profile.country,
+          updated_at: new Date().toISOString()
+        });
+      }
+      return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    if (action === "validate-form") {
+      const { email, phone, zip, cardNumber, expiry, cvc, billingZip } = payload;
+      const errors: string[] = [];
+
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push("Invalid Transmission Address");
+      if (zip && (zip.length < 5 || !/^\d+$/.test(zip))) errors.push("Invalid ZIP Manifest");
+      if (phone && phone.length < 14) errors.push("Invalid Comm Link");
+
+      if (cardNumber) {
+        const digits = cardNumber.replace(/\D/g, "");
+        if (digits.length < 13 || digits.length > 19) errors.push("Card Authorization Failed");
+        else {
+          let sum = 0;
+          let shouldDouble = false;
+          for (let i = digits.length - 1; i >= 0; i--) {
+            let digit = parseInt(digits.charAt(i));
+            if (shouldDouble) { digit *= 2; if (digit > 9) digit -= 9; }
+            sum += digit;
+            shouldDouble = !shouldDouble;
+          }
+          if (sum % 10 !== 0) errors.push("Card Authorization Failed");
+        }
+      }
+
+      if (expiry) {
+        const parts = expiry.split(" / ");
+        if (parts.length === 2) {
+          const month = parseInt(parts[0], 10);
+          const year = parseInt(parts[1], 10);
+          const now = new Date();
+          const currentYear = now.getFullYear() % 100;
+          const currentMonth = now.getMonth() + 1;
+          if (!month || !year || month < 1 || month > 12 || year < currentYear || (year === currentYear && month < currentMonth)) {
+            errors.push("Expired Cycle Detected");
+          }
+        } else {
+          errors.push("Expired Cycle Detected");
+        }
+      }
+
+      if (cvc && cvc.length < 3) errors.push("Incomplete Security Core");
+      if (billingZip && (billingZip.length < 5 || !/^\d+$/.test(billingZip))) errors.push("Invalid Billing ZIP");
+
+      return new Response(JSON.stringify({ isValid: errors.length === 0, errors }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "get-status") {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("status, id")
+        .eq("stripe_session_id", session_id)
+        .maybeSingle();
+
+      if (error || !data) return new Response(JSON.stringify({ status: "pending", id: null }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ status: data.status, id: data.id }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
-    const origin = req.headers.get("origin") || "https://scan-craft-deck.lovable.app";
+    const origin = req.headers.get("origin") || "https://card-genius.lovable.app";
 
     let lineItems: any[] = [];
     let orderMetadata: Record<string, string> = {
@@ -57,8 +147,11 @@ serve(async (req: Request) => {
       shipping_method: shipping_method || "standard",
     };
 
+    let serverSubtotal = 0;
+    let dbListings: Record<string, any> = {};
+
     if (listing_id) {
-      // Single listing checkout
+      // Single listing checkout: Fetch current price and status
       const { data: listing, error: listingError } = await supabase
         .from("shop_listings")
         .select("*, shops(name, user_id)")
@@ -73,6 +166,9 @@ serve(async (req: Request) => {
       if (listing.user_id === user.id) {
         throw new Error("Cannot buy your own listing (economic loop violation).");
       }
+
+      serverSubtotal = listing.price;
+      dbListings[listing.id] = listing;
 
       lineItems.push({
         price_data: {
@@ -91,7 +187,7 @@ serve(async (req: Request) => {
       orderMetadata["seller_id"] = listing.user_id;
 
     } else if (cart_items && cart_items.length > 0) {
-      // Multi-item cart checkout: Verify inventory for all items
+      // Multi-item cart checkout: Verify inventory and PRICES for all items
       const listingIds = cart_items
         .filter((item: any) => item.type === 'listing')
         .map((item: any) => item.listingId);
@@ -99,24 +195,35 @@ serve(async (req: Request) => {
       if (listingIds.length > 0) {
         const { data: activeListings, error: inventoryError } = await supabase
           .from("shop_listings")
-          .select("id")
-          .in("id", listingIds)
-          .eq("status", "active");
+          .select("id, price, card_name, card_image_url, status")
+          .in("id", listingIds);
 
-        if (inventoryError || (activeListings?.length || 0) < listingIds.length) {
+        if (inventoryError) throw inventoryError;
+
+        const activeCount = activeListings?.filter((l: any) => l.status === "active").length || 0;
+        if (activeCount < listingIds.length) {
           throw new Error("One or more items in your cart are no longer available.");
         }
+
+        activeListings?.forEach((l: any) => {
+          dbListings[l.id] = l;
+        });
       }
 
       for (const item of cart_items) {
+        const finalPrice = item.type === 'listing' ? dbListings[item.listingId].price : item.price;
+        const finalName = item.type === 'listing' ? dbListings[item.listingId].card_name : item.name;
+
+        serverSubtotal += finalPrice * (item.quantity || 1);
+
         lineItems.push({
           price_data: {
             currency: "usd",
             product_data: {
-              name: item.name,
+              name: finalName,
               images: item.image ? [item.image] : [],
             },
-            unit_amount: Math.round(item.price * 100),
+            unit_amount: Math.round(finalPrice * 100),
           },
           quantity: item.quantity || 1,
         });
@@ -126,29 +233,80 @@ serve(async (req: Request) => {
       throw new Error("No items provided for checkout (empty manifest).");
     }
 
-    // Add shipping cost if applicable
-    if (pricing?.shippingCost > 0) {
+    // SERVER-SIDE LOGISTICS CALCULATION (Hardening)
+    let serverShippingCost = 0;
+    let serverTax = 0;
+
+    if (shipping_address && shipping_address.state && shipping_address.country) {
+      const { data: logisticsData, error: logisticsError } = await supabase.functions.invoke("logistics-handler", {
+        body: {
+          action: "calculate-shipping",
+          payload: {
+            state: shipping_address.state,
+            method: shipping_method || "standard",
+            country: shipping_address.country
+          }
+        }
+      });
+
+      if (logisticsError) throw new Error("Logistics authentication failed.");
+      serverShippingCost = logisticsData.cost;
+
+      if (shipping_address.zip) {
+        const { data: taxData, error: taxError } = await supabase.functions.invoke("logistics-handler", {
+          body: {
+            action: "calculate-tax",
+            payload: {
+              subtotal: serverSubtotal,
+              state: shipping_address.state,
+              zip: shipping_address.zip
+            }
+          }
+        });
+
+        if (taxError) throw new Error("Fiscal calculation failed.");
+        serverTax = taxData.amount;
+      }
+    }
+
+    const serverTotal = serverSubtotal + serverShippingCost + serverTax;
+
+    if (action === "preview") {
+      return new Response(JSON.stringify({
+        pricing: {
+          subtotal: serverSubtotal,
+          shippingCost: serverShippingCost,
+          tax: serverTax,
+          total: serverTotal
+        }
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Add shipping cost to Stripe
+    if (serverShippingCost > 0) {
       lineItems.push({
         price_data: {
           currency: "usd",
           product_data: {
             name: `Shipping (${shipping_method})`,
           },
-          unit_amount: Math.round(pricing.shippingCost * 100),
+          unit_amount: Math.round(serverShippingCost * 100),
         },
         quantity: 1,
       });
     }
 
-    // Add tax if applicable
-    if (pricing?.tax > 0) {
+    // Add tax to Stripe
+    if (serverTax > 0) {
       lineItems.push({
         price_data: {
           currency: "usd",
           product_data: {
             name: "Tax",
           },
-          unit_amount: Math.round(pricing.tax * 100),
+          unit_amount: Math.round(serverTax * 100),
         },
         quantity: 1,
       });
@@ -163,17 +321,17 @@ serve(async (req: Request) => {
       metadata: orderMetadata,
     });
 
-    // Create order record in DB
+    // Create order record in DB using SERVER-CALCULATED values
     const { data: order, error: orderError } = await supabase.from("orders").insert({
       listing_id: listing_id || null,
       buyer_id: user.id,
       seller_id: orderMetadata["seller_id"] || null,
-      amount: pricing?.total || lineItems.reduce((acc, item) => acc + (item.price_data.unit_amount * item.quantity), 0) / 100,
+      amount: serverTotal,
       stripe_session_id: session.id,
       status: "pending",
       shipping_address,
-      tax_amount: pricing?.tax || 0,
-      shipping_amount: pricing?.shippingCost || 0,
+      tax_amount: serverTax,
+      shipping_amount: serverShippingCost,
     }).select().single();
 
     if (orderError) throw orderError;
@@ -184,9 +342,9 @@ serve(async (req: Request) => {
         order_id: order.id,
         listing_id: item.listingId || null,
         product_type: item.type,
-        product_name: item.name,
+        product_name: item.type === 'listing' ? dbListings[item.listingId].card_name : item.name,
         quantity: item.quantity || 1,
-        unit_price: item.price,
+        unit_price: item.type === 'listing' ? dbListings[item.listingId].price : item.price,
         variant_options: item.options || null
       }));
       await supabase.from("order_items").insert(itemsToInsert);
@@ -198,7 +356,7 @@ serve(async (req: Request) => {
         product_type: 'listing',
         product_name: lineItems[0].price_data.product_data.name,
         quantity: 1,
-        unit_price: lineItems[0].price_data.unit_amount / 100
+        unit_price: serverSubtotal
       });
     }
 

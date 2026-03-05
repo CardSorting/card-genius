@@ -49,7 +49,7 @@ const Checkout = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { items: cartItems, total: cartTotal, clearCart } = useCart();
-  const { validateAddress, calculateTax, isValidating } = useLogistics();
+  const { validateAddress, isValidating } = useLogistics();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -90,14 +90,12 @@ const Checkout = () => {
     const fetchProfile = async () => {
       if (user) {
         try {
-          const { data, error } = await supabase
-            .from("shipping_profiles" as any)
-            .select("*")
-            .eq("user_id", user.id)
-            .maybeSingle();
+          const { data, error } = await supabase.functions.invoke("create-checkout", {
+            body: { action: "get-profile" }
+          });
 
-          if (data && !error) {
-            const profile = data as any;
+          if (data?.profile && !error) {
+            const profile = data.profile;
             setFirstName(profile.first_name || "");
             setLastName(profile.last_name || "");
             setEmail(profile.email || user.email || "");
@@ -146,21 +144,12 @@ const Checkout = () => {
 
     const syncToDb = async () => {
       if (user && (firstName || lastName || address)) {
-        await supabase
-          .from("shipping_profiles" as any)
-          .upsert({
-            user_id: user.id,
-            first_name: firstName,
-            last_name: lastName,
-            email,
-            address,
-            apartment,
-            city,
-            state,
-            zip,
-            country,
-            updated_at: new Date().toISOString()
-          });
+        await supabase.functions.invoke("create-checkout", {
+          body: {
+            action: "sync-profile",
+            profile: { firstName, lastName, address, apartment, city, state, zip, country, email }
+          }
+        });
       }
     };
 
@@ -197,35 +186,7 @@ const Checkout = () => {
     return `${digits.slice(0, 2)} / ${digits.slice(2, 4)}`;
   };
 
-  // Advanced Validation Protocol
-  const isEmailValid = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
-  const isZipValid = (z: string) => z.length >= 5 && /^\d+$/.test(z);
-
-  const isExpiryValid = (exp: string) => {
-    const [month, year] = exp.split(" / ").map(Number);
-    if (!month || !year || month < 1 || month > 12) return false;
-    const now = new Date();
-    const currentYear = now.getFullYear() % 100;
-    const currentMonth = now.getMonth() + 1;
-    return year > currentYear || (year === currentYear && month >= currentMonth);
-  };
-
-  const validateCard = (number: string) => {
-    const digits = number.replace(/\D/g, "");
-    if (digits.length < 13 || digits.length > 19) return false;
-    let sum = 0;
-    let shouldDouble = false;
-    for (let i = digits.length - 1; i >= 0; i--) {
-      let digit = parseInt(digits.charAt(i));
-      if (shouldDouble) {
-        digit *= 2;
-        if (digit > 9) digit -= 9;
-      }
-      sum += digit;
-      shouldDouble = !shouldDouble;
-    }
-    return sum % 10 === 0;
-  };
+  // Advanced Validation Protocol (Migrated to Backend)
 
   const { data: listing, isLoading: isListingLoading } = useQuery({
     queryKey: ["checkout-listing", id],
@@ -242,22 +203,44 @@ const Checkout = () => {
     enabled: !!id,
   });
 
-  const shippingCost = shippingMethod === "express" ? 9.99 : 3.99;
-  const subtotal = id ? (listing?.price || 0) : cartTotal;
-  const [tax, setTax] = useState(0);
+  const isCartCheckout = !id;
+  const [pricing, setPricing] = useState({ subtotal: 0, shippingCost: 0, tax: 0, total: 0 });
+  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
 
   useEffect(() => {
-    const updateTax = async () => {
-      if (state && zip && subtotal > 0) {
-        const taxData = await calculateTax(subtotal, state, zip);
-        setTax(taxData.amount);
+    const fetchPreview = async () => {
+      if (id && !listing) return;
+      if (!id && cartItems.length === 0) return;
+
+      setIsPreviewLoading(true);
+      try {
+        const payload = {
+          action: "preview",
+          listing_id: id || null,
+          cart_items: isCartCheckout ? cartItems : null,
+          shipping_address: { state, zip, country },
+          shipping_method: shippingMethod,
+        };
+
+        const { data, error } = await supabase.functions.invoke("create-checkout", {
+          body: payload
+        });
+
+        if (data?.pricing) {
+          setPricing(data.pricing);
+        }
+      } catch (e) {
+        console.error("Failed to fetch pricing preview:", e);
+      } finally {
+        setIsPreviewLoading(false);
       }
     };
-    updateTax();
-  }, [subtotal, state, zip, calculateTax]);
 
-  const total = (subtotal + shippingCost + tax) * (currency === "EUR" ? 0.92 : 1);
-  const isCartCheckout = !id;
+    fetchPreview();
+  }, [id, listing, cartItems, isCartCheckout, state, zip, country, shippingMethod]);
+
+  const { subtotal, shippingCost, tax, total } = pricing;
+  const displayTotal = total * (currency === "EUR" ? 0.92 : 1);
 
   const [searchParams] = useSearchParams();
   const [orderStatus, setOrderStatus] = useState<string>("pending");
@@ -283,15 +266,13 @@ const Checkout = () => {
       const sessionId = searchParams.get("session_id");
 
       const checkStatus = async () => {
-        const { data, error } = await supabase
-          .from("orders")
-          .select("status, id")
-          .eq("stripe_session_id", sessionId)
-          .maybeSingle();
+        const { data, error } = await supabase.functions.invoke("create-checkout", {
+          body: { action: "get-status", session_id: sessionId }
+        });
 
-        if (data && !error) {
+        if (data?.status && !error) {
           setOrderStatus(data.status);
-          setOrderId(data.id.substring(0, 8).toUpperCase());
+          if (data.id) setOrderId(data.id.substring(0, 8).toUpperCase());
 
           // Stop polling if order is finalized or shipped
           if (["paid", "shipped", "completed", "cancelled"].includes(data.status)) {
@@ -338,32 +319,39 @@ const Checkout = () => {
 
   const stepIndex = STEPS.findIndex((s) => s.key === step);
 
-  const validateInformation = () => {
+  const validateInformation = async () => {
     if (!email || !firstName || !lastName || !address || !city || !state || !zip || !phone) {
       toast({ title: "Incomplete Logistical Data", description: "All required vector coordinates must be specified.", variant: "destructive" });
       return false;
     }
-    if (!isEmailValid(email)) {
-      toast({ title: "Invalid Transmission Address", description: "Email protocol format is unrecognized.", variant: "destructive" });
+
+    setValidationStatus("Authenticating Protocol...");
+    try {
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: { action: "validate-form", email, zip, phone }
+      });
+
+      if (error || !data?.isValid) {
+        toast({ title: "Validation Error", description: data?.errors?.[0] || "Invalid data format.", variant: "destructive" });
+        return false;
+      }
+      return true;
+    } catch {
       return false;
+    } finally {
+      setValidationStatus("");
     }
-    if (!isZipValid(zip)) {
-      toast({ title: "Invalid ZIP Manifest", description: "Logistics code must be at least 5 digits.", variant: "destructive" });
-      return false;
-    }
-    if (phone.length < 14) {
-      toast({ title: "Invalid Comm Link", description: "Telephone vector is incomplete.", variant: "destructive" });
-      return false;
-    }
-    return true;
   };
 
   const handleContinue = async () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (step === "information") {
-      if (!validateInformation()) return;
-
       setSubmitting(true);
+      const isValid = await validateInformation();
+      if (!isValid) {
+        setSubmitting(false);
+        return;
+      }
       setValidationStatus("Authenticating Sector...");
       const logistics = await validateAddress({ address, city, state, zip, country });
       setValidationStatus("");
@@ -409,28 +397,9 @@ const Checkout = () => {
       return;
     }
 
-    if (!validateCard(cardNumber)) {
-      toast({ title: "Card Authorization Failed", description: "Designation sequence is mathematically invalid.", variant: "destructive" });
-      return;
-    }
-
-    if (!isExpiryValid(expiry)) {
-      toast({ title: "Expired Cycle Detected", description: "Payment artifact has bypassed its valid temporal range.", variant: "destructive" });
-      return;
-    }
-
-    if (!cvc || cvc.length < 3) {
-      toast({ title: "Incomplete Security Core", description: "Authorization key is missing or truncated.", variant: "destructive" });
-      return;
-    }
-
     if (!sameAsShipping) {
       if (!billingAddress || !billingCity || !billingState || !billingZip) {
         toast({ title: "Incomplete Billing Origin", description: "Financial coordinates are required when decoupled from logistics.", variant: "destructive" });
-        return;
-      }
-      if (!isZipValid(billingZip)) {
-        toast({ title: "Invalid Billing ZIP", description: "Logistics code must be at least 5 digits.", variant: "destructive" });
         return;
       }
     }
@@ -438,13 +407,23 @@ const Checkout = () => {
     setSubmitting(true);
 
     try {
+      const { data: valData, error: valError } = await supabase.functions.invoke("create-checkout", {
+        body: { action: "validate-form", cardNumber, expiry, cvc, billingZip: sameAsShipping ? null : billingZip }
+      });
+
+      if (valError || !valData?.isValid) {
+        toast({ title: "Payment Protocol Error", description: valData?.errors?.[0] || "Invalid secure tokens.", variant: "destructive" });
+        setSubmitting(false);
+        return;
+      }
+
       const payload = {
         listing_id: id || null,
         cart_items: isCartCheckout ? cartItems : null,
         shipping_address: { firstName, lastName, address, apartment, city, state, zip, country, phone },
         shipping_method: shippingMethod,
         billing_address: sameAsShipping ? null : { address: billingAddress, city: billingCity, state: billingState, zip: billingZip },
-        pricing: { subtotal, shippingCost, tax, total }
+        pricing
       };
 
       console.log("Initiating Production Checkout Protocol:", payload);
@@ -791,7 +770,7 @@ const Checkout = () => {
                           onChange={(e) => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))}
                           className={cn(
                             "h-14 bg-black/40 border-white/10 rounded-xl font-medium",
-                            zip && !isZipValid(zip) && "border-red-500/30"
+                            !zip && "border-red-500/30"
                           )}
                         />
                       </div>
@@ -862,32 +841,39 @@ const Checkout = () => {
 
                 <div className="space-y-3">
                   {[
-                    { id: 'standard', label: 'Standard Fulfillment', desc: '5-7 cycles · Planetary Courier', price: '$3.99' },
-                    { id: 'express', label: 'Express Protocol', desc: '2-3 cycles · Hyper-Drive specialized', price: '$9.99' }
-                  ].map((method) => (
-                    <label
-                      key={method.id}
-                      className={cn(
-                        "group h-24 flex items-center justify-between px-8 rounded-3xl border transition-all cursor-pointer relative overflow-hidden",
-                        shippingMethod === method.id ? "bg-primary border-primary shadow-2xl shadow-primary/20" : "bg-white/5 border-white/10 hover:border-white/20"
-                      )}
-                    >
-                      <div className="flex items-center gap-6 relative z-10">
-                        <input
-                          type="radio"
-                          name="shipping"
-                          checked={shippingMethod === method.id}
-                          onChange={() => setShippingMethod(method.id)}
-                          className="accent-white h-5 w-5"
-                        />
-                        <div>
-                          <p className={cn("text-lg font-black uppercase tracking-tight italic", shippingMethod === method.id ? "text-white" : "text-white/90")}>{method.label}</p>
-                          <p className={cn("text-[10px] font-black uppercase tracking-[0.2em] opacity-60 italic", shippingMethod === method.id ? "text-white" : "text-muted-foreground")}>{method.desc}</p>
+                    { id: 'standard', label: 'Standard Fulfillment', desc: '5-7 cycles · Planetary Courier' },
+                    { id: 'express', label: 'Express Protocol', desc: '2-3 cycles · Hyper-Drive specialized' }
+                  ].map((method) => {
+                    const isSelected = shippingMethod === method.id;
+                    return (
+                      <label
+                        key={method.id}
+                        className={cn(
+                          "group h-24 flex items-center justify-between px-8 rounded-3xl border transition-all cursor-pointer relative overflow-hidden",
+                          isSelected ? "bg-primary border-primary shadow-2xl shadow-primary/20" : "bg-white/5 border-white/10 hover:border-white/20"
+                        )}
+                      >
+                        <div className="flex items-center gap-6 relative z-10">
+                          <input
+                            type="radio"
+                            name="shipping"
+                            checked={isSelected}
+                            onChange={() => setShippingMethod(method.id)}
+                            className="accent-white h-5 w-5"
+                          />
+                          <div>
+                            <p className={cn("text-lg font-black uppercase tracking-tight italic", isSelected ? "text-white" : "text-white/90")}>{method.label}</p>
+                            <p className={cn("text-[10px] font-black uppercase tracking-[0.2em] opacity-60 italic", isSelected ? "text-white" : "text-muted-foreground")}>{method.desc}</p>
+                          </div>
                         </div>
-                      </div>
-                      <span className={cn("text-xl font-black italic relative z-10 tracking-tighter", shippingMethod === method.id ? "text-white" : "text-foreground")}>{method.price}</span>
-                    </label>
-                  ))}
+                        <div className="text-right relative z-10">
+                          <span className={cn("text-xl font-black italic tracking-tighter block", isSelected ? "text-white" : "text-foreground")}>
+                            {isSelected ? (isPreviewLoading ? "Calculating..." : `$${shippingCost.toFixed(2)}`) : "Select to calculate..."}
+                          </span>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
 
                 <div className="flex items-center justify-between pt-8">
@@ -1053,7 +1039,7 @@ const Checkout = () => {
                             placeholder="ZIP"
                             value={billingZip}
                             onChange={(e) => setBillingZip(e.target.value.replace(/\D/g, "").slice(0, 5))}
-                            className={cn("h-14 bg-black/40 border-white/10 rounded-xl", billingZip && !isZipValid(billingZip) && "border-red-500/30")}
+                            className={cn("h-14 bg-black/40 border-white/10 rounded-xl", !billingZip && "border-red-500/30")}
                           />
                         </div>
                       </div>
@@ -1090,7 +1076,7 @@ const Checkout = () => {
                         onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
                         className={cn(
                           "h-14 bg-black border-white/10 rounded-xl font-mono text-lg tracking-widest",
-                          cardNumber && !validateCard(cardNumber) && "border-red-500/50"
+                          !cardNumber && "border-red-500/50"
                         )}
                       />
                     </div>
@@ -1103,7 +1089,7 @@ const Checkout = () => {
                           onChange={(e) => setExpiry(formatExpiry(e.target.value))}
                           className={cn(
                             "h-14 bg-black border-white/10 rounded-xl text-center",
-                            expiry && !isExpiryValid(expiry) && "border-red-500/50"
+                            !expiry && "border-red-500/50"
                           )}
                         />
                       </div>
@@ -1141,7 +1127,7 @@ const Checkout = () => {
                     ) : (
                       <div className="flex items-center gap-3">
                         <Shield className="h-5 w-5 group-hover:rotate-[360deg] transition-transform duration-700" />
-                        <span>Commit {currency === "EUR" ? "€" : "$"}{total.toFixed(2)}</span>
+                        <span>Commit {currency === "EUR" ? "€" : "$"}{displayTotal.toFixed(2)}</span>
                       </div>
                     )}
                   </Button>
@@ -1235,7 +1221,7 @@ const Checkout = () => {
                         </button>
                       ))}
                     </div>
-                    <p className="text-4xl font-black tracking-tighter italic scale-y-95 leading-none">{currency === "EUR" ? "€" : "$"}{total.toFixed(2)}</p>
+                    <p className="text-4xl font-black tracking-tighter italic scale-y-95 leading-none">{currency === "EUR" ? "€" : "$"}{displayTotal.toFixed(2)}</p>
                   </div>
                 </div>
               </div>
