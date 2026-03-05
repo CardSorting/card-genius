@@ -68,6 +68,7 @@ const PublicFooter = () => (
         </p>
         <div className="flex gap-6 text-xs text-muted-foreground/60">
           <Link to="/privacy" className="hover:text-muted-foreground transition-colors">Privacy</Link>
+          <Link to="/safety-standards" className="hover:text-muted-foreground transition-colors">Safety</Link>
           <span className="cursor-default hover:text-muted-foreground">Terms</span>
         </div>
       </div>

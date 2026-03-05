@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { useCart } from "@/hooks/useCart";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -61,6 +62,7 @@ const gamesConfig = [
 
 const PublicNavbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { count } = useCart();
   const location = useLocation();
 
   return (
@@ -102,7 +104,27 @@ const PublicNavbar = () => {
             </NavigationMenuList>
           </NavigationMenu>
 
+          <Link to="/custom-playmat">
+            <Button variant="ghost" size="sm" className={cn(
+              "text-xs font-black uppercase tracking-widest transition-all hover:bg-white/5 rounded-full px-5 h-9",
+              location.pathname === "/custom-playmat" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+            )}>
+              Custom Playmats
+            </Button>
+          </Link>
+
           <div className="h-5 w-[1px] bg-white/10 mx-4" />
+
+          <Link to="/cart" className="relative mr-2">
+            <Button variant="ghost" size="icon" className="rounded-full hover:bg-white/5 transition-all active:scale-90">
+              <ShoppingBag className="h-5 w-5 text-muted-foreground" />
+              {count > 0 && (
+                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-[8px] font-black text-primary-foreground flex items-center justify-center ring-2 ring-background">
+                  {count}
+                </span>
+              )}
+            </Button>
+          </Link>
 
           <div className="flex items-center gap-2">
             <Link to="/auth">

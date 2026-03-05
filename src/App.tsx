@@ -29,6 +29,8 @@ import ListingDetail from "@/pages/ListingDetail";
 import Inquiry from "@/pages/Inquiry";
 import Messages from "@/pages/Messages";
 import Privacy from "@/pages/Privacy";
+import Safety from "@/pages/Safety";
+import CustomPlaymat from "@/pages/CustomPlaymat";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -67,6 +69,8 @@ const App = () => (
               <Route path="/contact" element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/privacy" element={<Privacy />} />
+              <Route path="/safety-standards" element={<Safety />} />
+              <Route path="/custom-playmat" element={<CustomPlaymat />} />
 
               {/* Public marketplace */}
               <Route path="/marketplace" element={<Navigate to="/" replace />} />
