@@ -31,6 +31,8 @@ import Messages from "@/pages/Messages";
 import Privacy from "@/pages/Privacy";
 import Safety from "@/pages/Safety";
 import CustomPlaymat from "@/pages/CustomPlaymat";
+import Cart from "@/pages/Cart";
+import Checkout from "@/pages/Checkout";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -71,6 +73,9 @@ const App = () => (
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/safety-standards" element={<Safety />} />
               <Route path="/custom-playmat" element={<CustomPlaymat />} />
+              <Route path="/cart" element={<Cart />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/checkout/:id" element={<Checkout />} />
 
               {/* Public marketplace */}
               <Route path="/marketplace" element={<Navigate to="/" replace />} />

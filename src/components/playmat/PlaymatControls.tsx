@@ -227,7 +227,7 @@ const PlaymatControls = ({
                                 </div>
                             </div>
 
-                            <div className="pt-2 flex flex-wrap gap-4 items-center justify-between border-t border-white/5 pt-6">
+                            <div className="flex flex-wrap gap-4 items-center justify-between border-t border-white/5 pt-6">
                                 <div className="flex items-center gap-6">
                                     <div className="flex items-center space-x-2">
                                         <Switch
