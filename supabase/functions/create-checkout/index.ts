@@ -8,15 +8,18 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-serve(async (req) => {
+// @ts-ignore: Deno is available in Supabase environment
+const DenoEnv = (Deno as any).env;
+
+serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+    const supabaseUrl = DenoEnv.get("SUPABASE_URL")!;
+    const supabaseServiceKey = DenoEnv.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const stripeKey = DenoEnv.get("STRIPE_SECRET_KEY");
 
     if (!stripeKey) {
       return new Response(JSON.stringify({ error: "Stripe not configured" }), {
@@ -25,7 +28,6 @@ serve(async (req) => {
       });
     }
 
-    // Auth
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -44,83 +46,153 @@ serve(async (req) => {
       });
     }
 
-    const { listing_id } = await req.json();
-    if (!listing_id) {
-      return new Response(JSON.stringify({ error: "listing_id required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Get listing
-    const { data: listing, error: listingError } = await supabase
-      .from("shop_listings")
-      .select("*, shops(name, slug)")
-      .eq("id", listing_id)
-      .eq("status", "active")
-      .single();
-
-    if (listingError || !listing) {
-      return new Response(JSON.stringify({ error: "Listing not found or no longer available" }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    if (listing.user_id === user.id) {
-      return new Response(JSON.stringify({ error: "Cannot buy your own listing" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const { listing_id, cart_items, shipping_address, shipping_method, pricing } = await req.json();
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
-
-    // Determine origin for redirect
     const origin = req.headers.get("origin") || "https://scan-craft-deck.lovable.app";
 
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      line_items: [
-        {
+    let lineItems: any[] = [];
+    let orderMetadata: Record<string, string> = {
+      buyer_id: user.id,
+      shipping_method: shipping_method || "standard",
+    };
+
+    if (listing_id) {
+      // Single listing checkout
+      const { data: listing, error: listingError } = await supabase
+        .from("shop_listings")
+        .select("*, shops(name, user_id)")
+        .eq("id", listing_id)
+        .eq("status", "active")
+        .single();
+
+      if (listingError || !listing) {
+        throw new Error("Listing not found or no longer available");
+      }
+
+      if (listing.user_id === user.id) {
+        throw new Error("Cannot buy your own listing");
+      }
+
+      lineItems.push({
+        price_data: {
+          currency: "usd",
+          product_data: {
+            name: listing.card_name,
+            description: `${listing.card_set || ""} · ${listing.condition.replace("_", " ")}`,
+            images: listing.card_image_url ? [listing.card_image_url] : [],
+          },
+          unit_amount: Math.round(listing.price * 100),
+        },
+        quantity: 1,
+      });
+
+      orderMetadata["listing_id"] = listing.id;
+      orderMetadata["seller_id"] = listing.user_id;
+
+    } else if (cart_items && cart_items.length > 0) {
+      // Multi-item cart checkout
+      for (const item of cart_items) {
+        lineItems.push({
           price_data: {
             currency: "usd",
             product_data: {
-              name: listing.card_name,
-              description: `${listing.card_set || ""}${listing.rarity ? ` · ${listing.rarity}` : ""} · ${listing.condition.replace("_", " ")}`,
-              images: listing.card_image_url ? [listing.card_image_url] : [],
+              name: item.name,
+              images: item.image ? [item.image] : [],
             },
-            unit_amount: Math.round(listing.price * 100),
+            unit_amount: Math.round(item.price * 100),
           },
-          quantity: 1,
+          quantity: item.quantity || 1,
+        });
+      }
+      // For cart checkout, seller_id might be null or a system account if multiple sellers
+      orderMetadata["is_cart"] = "true";
+    } else {
+      throw new Error("No items provided for checkout");
+    }
+
+    // Add shipping cost if applicable
+    if (pricing?.shippingCost > 0) {
+      lineItems.push({
+        price_data: {
+          currency: "usd",
+          product_data: {
+            name: `Shipping (${shipping_method})`,
+          },
+          unit_amount: Math.round(pricing.shippingCost * 100),
         },
-      ],
+        quantity: 1,
+      });
+    }
+
+    // Add tax if applicable
+    if (pricing?.tax > 0) {
+      lineItems.push({
+        price_data: {
+          currency: "usd",
+          product_data: {
+            name: "Tax",
+          },
+          unit_amount: Math.round(pricing.tax * 100),
+        },
+        quantity: 1,
+      });
+    }
+
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: lineItems,
       mode: "payment",
       success_url: `${origin}/dashboard/marketplace?checkout=success`,
       cancel_url: `${origin}/dashboard/marketplace?checkout=cancelled`,
-      metadata: {
-        listing_id: listing.id,
-        buyer_id: user.id,
-        seller_id: listing.user_id,
-      },
+      metadata: orderMetadata,
     });
 
-    // Create order record
-    await supabase.from("orders").insert({
-      listing_id: listing.id,
+    // Create order record in DB
+    const { data: order, error: orderError } = await supabase.from("orders").insert({
+      listing_id: listing_id || null,
       buyer_id: user.id,
-      seller_id: listing.user_id,
-      amount: listing.price,
+      seller_id: orderMetadata["seller_id"] || null,
+      amount: pricing?.total || lineItems.reduce((acc, item) => acc + (item.price_data.unit_amount * item.quantity), 0) / 100,
       stripe_session_id: session.id,
       status: "pending",
-    });
+      shipping_address,
+      tax_amount: pricing?.tax || 0,
+      shipping_amount: pricing?.shippingCost || 0,
+    }).select().single();
+
+    if (orderError) throw orderError;
+
+    // Create order items
+    if (cart_items) {
+      const itemsToInsert = cart_items.map((item: any) => ({
+        order_id: order.id,
+        listing_id: item.listingId || null,
+        product_type: item.type,
+        product_name: item.name,
+        quantity: item.quantity || 1,
+        unit_price: item.price,
+        variant_options: item.options || null
+      }));
+      await supabase.from("order_items").insert(itemsToInsert);
+    } else if (listing_id) {
+      // Single item case
+      await supabase.from("order_items").insert({
+        order_id: order.id,
+        listing_id: listing_id,
+        product_type: 'listing',
+        product_name: lineItems[0].price_data.product_data.name,
+        quantity: 1,
+        unit_price: lineItems[0].price_data.unit_amount / 100
+      });
+    }
 
     return new Response(JSON.stringify({ url: session.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (err) {
+  } catch (err: any) {
     console.error("Checkout error:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

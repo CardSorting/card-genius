@@ -244,8 +244,18 @@ const Checkout = () => {
 
   const shippingCost = shippingMethod === "express" ? 9.99 : 3.99;
   const subtotal = id ? (listing?.price || 0) : cartTotal;
-  const taxData = calculateTax(subtotal, state, zip);
-  const tax = taxData.amount;
+  const [tax, setTax] = useState(0);
+
+  useEffect(() => {
+    const updateTax = async () => {
+      if (state && zip && subtotal > 0) {
+        const taxData = await calculateTax(subtotal, state, zip);
+        setTax(taxData.amount);
+      }
+    };
+    updateTax();
+  }, [subtotal, state, zip, calculateTax]);
+
   const total = (subtotal + shippingCost + tax) * (currency === "EUR" ? 0.92 : 1);
   const isCartCheckout = !id;
 
@@ -278,8 +288,6 @@ const Checkout = () => {
 
       setSubmitting(true);
       setValidationStatus("Authenticating Sector...");
-      await new Promise(r => setTimeout(r, 400));
-      setValidationStatus("Checking Logistics Registry...");
       const logistics = await validateAddress({ address, city, state, zip, country });
       setValidationStatus("");
       setSubmitting(false);
@@ -294,12 +302,11 @@ const Checkout = () => {
       }
 
       if (logistics.metadata?.cached) {
-        // No toast needed for cached, but maybe a subtle indicator
         console.log("Logistics vector retrieved from cache.");
       } else {
         toast({
           title: "Logistics Authenticated",
-          description: `Vector alignment successful for ${logistics.metadata?.region} hub.`,
+          description: `Vector alignment successful for ${logistics.metadata?.region || 'primary'} hub.`,
         });
       }
 
@@ -355,32 +362,31 @@ const Checkout = () => {
 
     try {
       const payload = {
-        items: isCartCheckout ? cartItems : [{ id, price: listing?.price }],
-        shipping: { firstName, lastName, address, apartment, city, state, zip, country, phone, method: shippingMethod },
-        billing: sameAsShipping ? { address, city, state, zip } : { address: billingAddress, city: billingCity, state: billingState, zip: billingZip },
-        payment: { last4: cardNumber.slice(-4), brand: getCardBrand(cardNumber) }, // Never send full card to backend in this mock
+        listing_id: id || null,
+        cart_items: isCartCheckout ? cartItems : null,
+        shipping_address: { firstName, lastName, address, apartment, city, state, zip, country, phone },
+        shipping_method: shippingMethod,
+        billing_address: sameAsShipping ? null : { address: billingAddress, city: billingCity, state: billingState, zip: billingZip },
         pricing: { subtotal, shippingCost, tax, total }
       };
 
-      console.log("Submitting Forge Payload:", payload);
+      console.log("Initiating Production Checkout Protocol:", payload);
 
-      if (id) {
-        const { data, error } = await supabase.functions.invoke("create-checkout", {
-          body: {
-            listing_id: id,
-            shipping_address: payload.shipping,
-            shipping_method: shippingMethod,
-          },
-        });
-        if (error) throw error;
-        if (data?.url) window.location.href = data.url;
-      } else {
-        // Success scenario for custom builds
-        setOrderId(`Forge-${Math.random().toString(36).substring(2, 7).toUpperCase()}`);
-        setIsSuccess(true);
-        clearCart();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: payload
+      });
+
+      if (error) throw error;
+      if (data?.url) {
+        window.location.href = data.url;
+        return;
       }
+
+      // Fallback/Legacy success path if no Stripe URL returned (should not happen in prod)
+      setOrderId(`Forge-${Math.random().toString(36).substring(2, 7).toUpperCase()}`);
+      setIsSuccess(true);
+      clearCart();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e: any) {
       toast({ title: "Checkout failed", description: e.message, variant: "destructive" });
     } finally {
@@ -1123,8 +1129,8 @@ const Checkout = () => {
                   </div>
                   <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
                     <span className="flex items-center gap-2">
-                      Quantum VAT ({(taxData.rate * 100).toFixed(2)}%)
-                      {taxData.isDistrictActive && (
+                      Quantum VAT ({subtotal > 0 ? ((tax / subtotal) * 100).toFixed(2) : "0.00"}%)
+                      {tax > 0 && (
                         <Badge className="h-3 px-1 text-[6px] bg-primary/20 text-primary border-primary/20 animate-pulse">Surcharge Active</Badge>
                       )}
                     </span>
