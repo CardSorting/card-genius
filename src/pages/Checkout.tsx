@@ -244,7 +244,7 @@ const Checkout = () => {
 
   const shippingCost = shippingMethod === "express" ? 9.99 : 3.99;
   const subtotal = id ? (listing?.price || 0) : cartTotal;
-  const taxData = calculateTax(subtotal, state);
+  const taxData = calculateTax(subtotal, state, zip);
   const tax = taxData.amount;
   const total = (subtotal + shippingCost + tax) * (currency === "EUR" ? 0.92 : 1);
   const isCartCheckout = !id;
@@ -1122,7 +1122,12 @@ const Checkout = () => {
                     <span className="text-foreground italic">{currency === "EUR" ? "€" : "$"}{(shippingCost * (currency === "EUR" ? 0.92 : 1)).toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-                    <span>Quantum VAT ({(taxData.rate * 100).toFixed(2)}%)</span>
+                    <span className="flex items-center gap-2">
+                      Quantum VAT ({(taxData.rate * 100).toFixed(2)}%)
+                      {taxData.isDistrictActive && (
+                        <Badge className="h-3 px-1 text-[6px] bg-primary/20 text-primary border-primary/20 animate-pulse">Surcharge Active</Badge>
+                      )}
+                    </span>
                     <span className="text-foreground italic">{currency === "EUR" ? "€" : "$"}{(tax * (currency === "EUR" ? 0.92 : 1)).toFixed(2)}</span>
                   </div>
                 </div>
