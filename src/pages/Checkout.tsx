@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -259,6 +259,83 @@ const Checkout = () => {
   const total = (subtotal + shippingCost + tax) * (currency === "EUR" ? 0.92 : 1);
   const isCartCheckout = !id;
 
+  const [searchParams] = useSearchParams();
+  const [orderStatus, setOrderStatus] = useState<string>("pending");
+  const [pollingActive, setPollingActive] = useState(false);
+
+  // Check for success redirect from Stripe
+  useEffect(() => {
+    const success = searchParams.get("success");
+    const sessionId = searchParams.get("session_id");
+
+    if (success === "true" && sessionId) {
+      setIsSuccess(true);
+      setOrderId(sessionId.substring(0, 12).toUpperCase()); // Temporary display ID until order record is found
+      setPollingActive(true);
+      clearCart();
+    }
+  }, [searchParams, clearCart]);
+
+  // Poll for order status updates
+  useEffect(() => {
+    let interval: any;
+    if (pollingActive && isSuccess) {
+      const sessionId = searchParams.get("session_id");
+
+      const checkStatus = async () => {
+        const { data, error } = await supabase
+          .from("orders")
+          .select("status, id")
+          .eq("stripe_session_id", sessionId)
+          .maybeSingle();
+
+        if (data && !error) {
+          setOrderStatus(data.status);
+          setOrderId(data.id.substring(0, 8).toUpperCase());
+
+          // Stop polling if order is finalized or shipped
+          if (["paid", "shipped", "completed", "cancelled"].includes(data.status)) {
+            setPollingActive(false);
+          }
+        }
+      };
+
+      checkStatus();
+      interval = setInterval(checkStatus, 3000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [pollingActive, isSuccess, searchParams]);
+
+  const progressPercentage = useMemo(() => {
+    switch (orderStatus) {
+      case "pending": return 20;
+      case "paid": return 40;
+      case "shipped": return 70;
+      case "completed": return 100;
+      default: return 10;
+    }
+  }, [orderStatus]);
+
+  const progressSteps = useMemo(() => [
+    { label: 'Received', active: ["pending", "paid", "shipped", "completed"].includes(orderStatus) },
+    { label: 'Forging', active: ["paid", "shipped", "completed"].includes(orderStatus) },
+    { label: 'Inspection', active: ["shipped", "completed"].includes(orderStatus) },
+    { label: 'Dispatched', active: ["completed"].includes(orderStatus) }
+  ], [orderStatus]);
+
+  const statusLabel = useMemo(() => {
+    switch (orderStatus) {
+      case "pending": return "Authenticating Payment...";
+      case "paid": return "In the Forge";
+      case "shipped": return "Dispatched";
+      case "completed": return "Delivered";
+      case "cancelled": return "Protocol Terminated";
+      default: return "Processing...";
+    }
+  }, [orderStatus]);
+
   const stepIndex = STEPS.findIndex((s) => s.key === step);
 
   const validateInformation = () => {
@@ -460,7 +537,7 @@ const Checkout = () => {
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Status</p>
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-                <p className="text-xs font-black uppercase tracking-tight italic">In the Forge</p>
+                <p className="text-xs font-black uppercase tracking-tight italic">{statusLabel}</p>
               </div>
             </div>
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-left space-y-2">
@@ -476,21 +553,22 @@ const Checkout = () => {
           <div className="w-full max-w-md mb-12 space-y-6">
             <div className="flex items-center justify-between px-2">
               <p className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Forge Progress Protocol</p>
-              <p className="text-[10px] font-black italic text-primary animate-pulse">40% COMPLETE</p>
+              <p className="text-[10px] font-black italic text-primary animate-pulse">{progressPercentage}% COMPLETE</p>
             </div>
             <div className="relative">
               <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full w-2/5 bg-primary shadow-[0_0_15px_rgba(var(--primary),0.5)] rounded-full animate-pulse" />
+                <div
+                  className="h-full bg-primary shadow-[0_0_15px_rgba(var(--primary),0.5)] rounded-full transition-all duration-1000 ease-out"
+                  style={{ width: `${progressPercentage}%` }}
+                />
               </div>
-              <div className="absolute top-1/2 -translate-y-1/2 left-2/5 h-4 w-4 bg-primary rounded-full border-4 border-background shadow-2xl" />
+              <div
+                className="absolute top-1/2 -translate-y-1/2 h-4 w-4 bg-primary rounded-full border-4 border-background shadow-2xl transition-all duration-1000 ease-out"
+                style={{ left: `${progressPercentage}%`, marginLeft: "-8px" }}
+              />
             </div>
             <div className="grid grid-cols-4 gap-2">
-              {[
-                { label: 'Received', active: true },
-                { label: 'Forging', active: true },
-                { label: 'Inspection', active: false },
-                { label: 'Dispatched', active: false }
-              ].map((s, i) => (
+              {progressSteps.map((s, i) => (
                 <div key={s.label} className="text-center space-y-2">
                   <div className={cn("h-1 rounded-full mx-auto w-Full", s.active ? "bg-primary" : "bg-white/5")} />
                   <p className={cn("text-[8px] font-black uppercase tracking-widest italic", s.active ? "text-primary" : "text-muted-foreground/30")}>{s.label}</p>

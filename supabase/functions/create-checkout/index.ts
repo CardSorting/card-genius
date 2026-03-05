@@ -67,11 +67,11 @@ serve(async (req: Request) => {
         .single();
 
       if (listingError || !listing) {
-        throw new Error("Listing not found or no longer available");
+        throw new Error("Listing not found or no longer available (inventory collision detected).");
       }
 
       if (listing.user_id === user.id) {
-        throw new Error("Cannot buy your own listing");
+        throw new Error("Cannot buy your own listing (economic loop violation).");
       }
 
       lineItems.push({
@@ -91,7 +91,23 @@ serve(async (req: Request) => {
       orderMetadata["seller_id"] = listing.user_id;
 
     } else if (cart_items && cart_items.length > 0) {
-      // Multi-item cart checkout
+      // Multi-item cart checkout: Verify inventory for all items
+      const listingIds = cart_items
+        .filter((item: any) => item.type === 'listing')
+        .map((item: any) => item.listingId);
+
+      if (listingIds.length > 0) {
+        const { data: activeListings, error: inventoryError } = await supabase
+          .from("shop_listings")
+          .select("id")
+          .in("id", listingIds)
+          .eq("status", "active");
+
+        if (inventoryError || (activeListings?.length || 0) < listingIds.length) {
+          throw new Error("One or more items in your cart are no longer available.");
+        }
+      }
+
       for (const item of cart_items) {
         lineItems.push({
           price_data: {
@@ -105,10 +121,9 @@ serve(async (req: Request) => {
           quantity: item.quantity || 1,
         });
       }
-      // For cart checkout, seller_id might be null or a system account if multiple sellers
       orderMetadata["is_cart"] = "true";
     } else {
-      throw new Error("No items provided for checkout");
+      throw new Error("No items provided for checkout (empty manifest).");
     }
 
     // Add shipping cost if applicable
@@ -143,8 +158,8 @@ serve(async (req: Request) => {
       payment_method_types: ["card"],
       line_items: lineItems,
       mode: "payment",
-      success_url: `${origin}/dashboard/marketplace?checkout=success`,
-      cancel_url: `${origin}/dashboard/marketplace?checkout=cancelled`,
+      success_url: `${origin}/checkout?success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: listing_id ? `${origin}/marketplace/card/${listing_id}?checkout=cancelled` : `${origin}/cart?checkout=cancelled`,
       metadata: orderMetadata,
     });
 
