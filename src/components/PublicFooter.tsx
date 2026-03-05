@@ -67,7 +67,7 @@ const PublicFooter = () => (
           © {new Date().getFullYear()} PlayMoreTCG. All rights reserved.
         </p>
         <div className="flex gap-6 text-xs text-muted-foreground/60">
-          <span className="cursor-default hover:text-muted-foreground">Privacy</span>
+          <Link to="/privacy" className="hover:text-muted-foreground transition-colors">Privacy</Link>
           <span className="cursor-default hover:text-muted-foreground">Terms</span>
         </div>
       </div>

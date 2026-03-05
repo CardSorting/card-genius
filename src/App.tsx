@@ -28,6 +28,7 @@ import PublicShop from "@/pages/PublicShop";
 import ListingDetail from "@/pages/ListingDetail";
 import Inquiry from "@/pages/Inquiry";
 import Messages from "@/pages/Messages";
+import Privacy from "@/pages/Privacy";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -65,6 +66,7 @@ const App = () => (
               <Route path="/faq" element={<FAQ />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/privacy" element={<Privacy />} />
 
               {/* Public marketplace */}
               <Route path="/marketplace" element={<Navigate to="/" replace />} />
