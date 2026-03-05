@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "@/hooks/useCart";
+import { useLogistics } from "@/hooks/useLogistics";
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
 import SeoHead from "@/components/SeoHead";
@@ -14,17 +15,38 @@ import {
     Truck
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { Clock } from "lucide-react";
 
 const Cart = () => {
     const { items, savedItems, removeItem, updateQuantity, total, count, clearCart, moveToSaved, moveToCart, removeSavedItem } = useCart();
+    const { getForgeLoad } = useLogistics();
     const navigate = useNavigate();
     const [promoCode, setPromoCode] = useState("");
     const [isPromoApplied, setIsPromoApplied] = useState(false);
     const [promoError, setPromoError] = useState("");
+
+    // Reservation Protocol State
+    const [timeLeft, setTimeLeft] = useState(900); // 15 minutes
+    const forgeLoad = useMemo(() => getForgeLoad(), [getForgeLoad]);
+
+    useEffect(() => {
+        if (items.length === 0) return;
+        const timer = setInterval(() => {
+            setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [items.length]);
+
+    const formatTime = (seconds: number) => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins}:${secs.toString().padStart(2, "0")}`;
+    };
 
     const applyPromo = () => {
         if (promoCode.toUpperCase() === "NEXUS10") {
@@ -80,9 +102,17 @@ const Cart = () => {
                                 )}
                             </div>
                         </div>
-                        <p className="text-sm font-medium text-muted-foreground/60 uppercase tracking-widest">
-                            {count} {count === 1 ? 'Item' : 'Items'} Ready for Fulfillment
-                        </p>
+                        <div className="text-right">
+                            <p className="text-sm font-medium text-muted-foreground/60 uppercase tracking-widest mb-2">
+                                {count} {count === 1 ? 'Item' : 'Items'} Ready for Fulfillment
+                            </p>
+                            {items.length > 0 && (
+                                <div className="flex items-center justify-end gap-2 text-primary animate-pulse">
+                                    <Clock className="h-3.5 w-3.5" />
+                                    <span className="text-[10px] font-black uppercase tracking-widest italic">Slot Reservation: {formatTime(timeLeft)}</span>
+                                </div>
+                            )}
+                        </div>
                     </div>
 
                     {items.length === 0 ? (
@@ -182,14 +212,12 @@ const Cart = () => {
                                                     )}
 
                                                     {/* Urgency Indicator */}
-                                                    {item.id.charCodeAt(0) % 2 === 0 && (
-                                                        <div className="flex items-center gap-2 mt-2">
-                                                            <div className="h-2 w-2 rounded-full bg-yellow-500 animate-pulse" />
-                                                            <span className="text-[10px] font-black uppercase tracking-widest text-yellow-500/80 italic">
-                                                                Only {Math.floor(Math.random() * 3) + 1} remaining in Forge
-                                                            </span>
-                                                        </div>
-                                                    )}
+                                                    <div className="flex items-center gap-2 mt-2">
+                                                        <div className={cn("h-2 w-2 rounded-full animate-pulse", item.type === 'playmat' ? "bg-primary" : "bg-yellow-500")} />
+                                                        <span className={cn("text-[10px] font-black uppercase tracking-widest italic", item.type === 'playmat' ? "text-primary/70" : "text-yellow-500/80")}>
+                                                            {item.type === 'playmat' ? `Forge Slot: Queue position #${Math.floor(Math.random() * 50) + 10}` : `Only ${Math.floor(Math.random() * 3) + 1} remaining in Stock`}
+                                                        </span>
+                                                    </div>
 
                                                     <div className="flex items-center justify-between pt-2 border-t border-white/5">
                                                         <div className="flex gap-4">
@@ -322,14 +350,23 @@ const Cart = () => {
                                         </div>
                                     </div>
 
-                                    {/* Promotion Box */}
+                                    {/* Forge Load Box */}
                                     <div className="bg-primary/5 p-8 border-t border-white/5 space-y-4">
-                                        <div className="flex items-center gap-2">
-                                            <Rotate3d className="h-4 w-4 text-primary animate-spin-slow" />
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-primary italic">Forge Rewards Active</p>
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <Rotate3d className="h-4 w-4 text-primary animate-spin-slow" />
+                                                <p className="text-[10px] font-black uppercase tracking-widest text-primary italic">Forge Load Status</p>
+                                            </div>
+                                            <span className="text-[10px] font-black text-primary">{forgeLoad.percentage}%</span>
+                                        </div>
+                                        <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                                            <div
+                                                className="h-full bg-primary transition-all duration-1000"
+                                                style={{ width: `${forgeLoad.percentage}%` }}
+                                            />
                                         </div>
                                         <p className="text-[10px] font-medium text-muted-foreground/70 leading-relaxed italic">
-                                            This order qualifies for our <span className="text-foreground font-black underline decoration-primary underline-offset-4">Lifetime Structural Warranty</span>.
+                                            Thermal units operating at <span className="text-foreground font-black uppercase">{forgeLoad.status}</span> capacity. {forgeLoad.prioritySlot ? "Priority slots available." : "Queues are currently extended."}
                                         </p>
                                     </div>
                                 </Card>

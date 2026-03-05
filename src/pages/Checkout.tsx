@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/useCart";
+import { useLogistics } from "@/hooks/useLogistics";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,7 @@ const Checkout = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { items: cartItems, total: cartTotal, clearCart } = useCart();
+  const { validateAddress, calculateTax, isValidating } = useLogistics();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -67,6 +69,8 @@ const Checkout = () => {
   const [country, setCountry] = useState("United States");
   const [phone, setPhone] = useState("");
   const [shippingMethod, setShippingMethod] = useState("standard");
+  const [validationStatus, setValidationStatus] = useState("");
+  const [currency, setCurrency] = useState<"USD" | "EUR">("USD");
   const [orderId, setOrderId] = useState("");
   const [sameAsShipping, setSameAsShipping] = useState(true);
 
@@ -240,9 +244,9 @@ const Checkout = () => {
 
   const shippingCost = shippingMethod === "express" ? 9.99 : 3.99;
   const subtotal = id ? (listing?.price || 0) : cartTotal;
-  const taxRate = 0.0825; // 8.25% dynamic tax simulation
-  const tax = subtotal * taxRate;
-  const total = subtotal + shippingCost + tax;
+  const taxData = calculateTax(subtotal, state);
+  const tax = taxData.amount;
+  const total = (subtotal + shippingCost + tax) * (currency === "EUR" ? 0.92 : 1);
   const isCartCheckout = !id;
 
   const stepIndex = STEPS.findIndex((s) => s.key === step);
@@ -271,10 +275,34 @@ const Checkout = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (step === "information") {
       if (!validateInformation()) return;
-      // Ritual delay for establishing a logistics course
+
       setSubmitting(true);
-      await new Promise(r => setTimeout(r, 600));
+      setValidationStatus("Authenticating Sector...");
+      await new Promise(r => setTimeout(r, 400));
+      setValidationStatus("Checking Logistics Registry...");
+      const logistics = await validateAddress({ address, city, state, zip, country });
+      setValidationStatus("");
       setSubmitting(false);
+
+      if (!logistics.isValid) {
+        toast({
+          title: "Vector Alignment Error",
+          description: logistics.error || "Logistical coordinates are mathematically inconsistent.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      if (logistics.metadata?.cached) {
+        // No toast needed for cached, but maybe a subtle indicator
+        console.log("Logistics vector retrieved from cache.");
+      } else {
+        toast({
+          title: "Logistics Authenticated",
+          description: `Vector alignment successful for ${logistics.metadata?.region} hub.`,
+        });
+      }
+
       setStep("shipping");
     } else if (step === "shipping") {
       setStep("review");
@@ -701,9 +729,11 @@ const Checkout = () => {
                     className="h-14 px-10 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20 bg-primary hover:bg-primary/90 transition-all hover:scale-105 active:scale-95 italic"
                   >
                     {submitting ? (
-                      <div className="flex items-center gap-2">
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                        Setting Course...
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="flex items-center gap-2">
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          <span>{validationStatus || "Setting Course..."}</span>
+                        </div>
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
@@ -1027,7 +1057,7 @@ const Checkout = () => {
                     ) : (
                       <div className="flex items-center gap-3">
                         <Shield className="h-5 w-5 group-hover:rotate-[360deg] transition-transform duration-700" />
-                        <span>Commit ${total.toFixed(2)}</span>
+                        <span>Commit {currency === "EUR" ? "€" : "$"}{total.toFixed(2)}</span>
                       </div>
                     )}
                   </Button>
@@ -1072,7 +1102,7 @@ const Checkout = () => {
                           </Badge>
                         )}
                       </div>
-                      <p className="text-lg font-black tracking-tighter italic scale-y-95 pt-2">${(isCartCheckout ? item.price : item.price).toFixed(2)}</p>
+                      <p className="text-lg font-black tracking-tighter italic scale-y-95 pt-2">{currency === "EUR" ? "€" : "$"}{((isCartCheckout ? item.price : item.price) * (currency === "EUR" ? 0.92 : 1)).toFixed(2)}</p>
                     </div>
                   </div>
                 ))}
@@ -1082,18 +1112,18 @@ const Checkout = () => {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
                     <span>Transmission Cost</span>
-                    <span className="text-foreground italic">${subtotal.toFixed(2)}</span>
+                    <span className="text-foreground italic">{currency === "EUR" ? "€" : "$"}{(subtotal * (currency === "EUR" ? 0.92 : 1)).toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
                     <span className="flex items-center gap-2 italic">
                       <Truck className="h-3 w-3" />
                       Logistics Protocol
                     </span>
-                    <span className="text-foreground italic">${shippingCost.toFixed(2)}</span>
+                    <span className="text-foreground italic">{currency === "EUR" ? "€" : "$"}{(shippingCost * (currency === "EUR" ? 0.92 : 1)).toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-                    <span>Quantum VAT (8.25%)</span>
-                    <span className="text-foreground italic">${tax.toFixed(2)}</span>
+                    <span>Quantum VAT ({(taxData.rate * 100).toFixed(2)}%)</span>
+                    <span className="text-foreground italic">{currency === "EUR" ? "€" : "$"}{(tax * (currency === "EUR" ? 0.92 : 1)).toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -1102,8 +1132,21 @@ const Checkout = () => {
                 <div className="flex items-end justify-between">
                   <span className="text-xs font-black uppercase tracking-[0.2em] italic text-primary">Manifest Total</span>
                   <div className="text-right">
-                    <p className="text-[8px] font-black uppercase text-muted-foreground/40 mb-1">Currency: USD</p>
-                    <p className="text-4xl font-black tracking-tighter italic scale-y-95 leading-none">${total.toFixed(2)}</p>
+                    <div className="flex gap-2 mb-2 justify-end">
+                      {["USD", "EUR"].map((curr) => (
+                        <button
+                          key={curr}
+                          onClick={() => setCurrency(curr as any)}
+                          className={cn(
+                            "text-[8px] font-black px-2 py-0.5 rounded border transition-all",
+                            currency === curr ? "bg-primary border-primary text-white" : "border-white/10 text-muted-foreground hover:border-white/20"
+                          )}
+                        >
+                          {curr}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-4xl font-black tracking-tighter italic scale-y-95 leading-none">{currency === "EUR" ? "€" : "$"}{total.toFixed(2)}</p>
                   </div>
                 </div>
               </div>

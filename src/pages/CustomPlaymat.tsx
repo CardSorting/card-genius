@@ -4,6 +4,7 @@ import PublicFooter from "@/components/PublicFooter";
 import SeoHead from "@/components/SeoHead";
 import { usePlaymatCustomizer } from "@/hooks/usePlaymatCustomizer";
 import { useCart } from "@/hooks/useCart";
+import { useLogistics } from "@/hooks/useLogistics";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useMemo } from "react";
 
 // Modular Components
 import PlaymatPreview from "@/components/playmat/PlaymatPreview";
@@ -24,6 +26,7 @@ import PlaymatControls from "@/components/playmat/PlaymatControls";
 const CustomPlaymat = () => {
     const { options, updateOptions, handleImageUpload, totalPrice } = usePlaymatCustomizer();
     const { addItem, items, replaceItem } = useCart();
+    const { getForgeLoad } = useLogistics();
     const { toast } = useToast();
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
@@ -35,6 +38,7 @@ const CustomPlaymat = () => {
     const [isSealing, setIsSealing] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [viewMode, setViewMode] = useState<"flat" | "perspective">("perspective");
+    const forgeLoad = useMemo(() => getForgeLoad(), [getForgeLoad]);
 
     // Hydrate for Edit Flow
     useEffect(() => {
@@ -181,6 +185,10 @@ const CustomPlaymat = () => {
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-widest mb-6 animate-fade-in">
                                 <Sparkles className="h-3 w-3" />
                                 Premium Craftsmanship
+                            </div>
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-500 text-[10px] font-black uppercase tracking-widest mb-6 animate-fade-in ml-2">
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                Forge Load: {forgeLoad.percentage}% ({forgeLoad.status})
                             </div>
                             <h1 className="text-5xl sm:text-7xl font-black tracking-tighter mb-6 leading-[0.9]">
                                 {isEditing ? "RE-TUNING" : "YOUR IMAGINATION,"}<br />
