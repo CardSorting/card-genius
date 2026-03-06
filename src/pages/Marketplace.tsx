@@ -155,6 +155,9 @@ const Marketplace = () => {
               <CustomPlaymatBanner />
             </div>
 
+            {/* Playmat FAQ */}
+            <HomePlaymatFaqSection />
+
             {/* Featured Listings */}
             {featured.length > 0 && (
               <section>
@@ -274,7 +277,6 @@ const Marketplace = () => {
           <FeaturesSection />
           <HowItWorksSection />
           <TestimonialsSection />
-          <HomePlaymatFaqSection />
           <FinalCtaSection />
         </div>
       )}
