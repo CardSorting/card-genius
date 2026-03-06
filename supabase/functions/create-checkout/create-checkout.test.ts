@@ -215,4 +215,89 @@ describe("create-checkout edge function", () => {
         expect(res.status).toBe(500);
         expect(data.error).toContain("empty manifest");
     });
+
+    it("should skip tax calculation if zip code is not provided", async () => {
+        const req = new Request("https://base.url", {
+            method: "POST",
+            headers: {
+                Authorization: "Bearer test-token",
+                origin: "https://test.com"
+            },
+            body: JSON.stringify({
+                listing_id: "listing-123",
+                shipping_address: { state: "CA", country: "United States" }, // No Zip
+                shipping_method: "standard",
+            }),
+        });
+
+        const res = await handler(req);
+        const data = await res.json();
+        expect(res.status).toBe(200);
+        expect(data.url).toBe("https://stripe.com/checkout");
+    });
+
+    it("should handle multi-item cart checkout with valid inventory", async () => {
+        mockSupabase.from.mockImplementation((table: string) => {
+            if (table === "shop_listings") {
+                // Simulate 2 items being active in the DB
+                return createChainableMock({
+                    data: [
+                        { id: "listing-1", price: 10, status: "active", card_name: "Item 1" },
+                        { id: "listing-2", price: 20, status: "active", card_name: "Item 2" }
+                    ],
+                    error: null
+                });
+            }
+            if (table === "orders" || table === "order_items") {
+                return createChainableMock({ data: { id: "order-123" }, error: null });
+            }
+            return createChainableMock({ data: null, error: null });
+        });
+
+        const req = new Request("https://base.url", {
+            method: "POST",
+            headers: { Authorization: "Bearer test-token" },
+            body: JSON.stringify({
+                cart_items: [
+                    { type: 'listing', listingId: "listing-1", quantity: 1 },
+                    { type: 'listing', listingId: "listing-2", quantity: 2 }
+                ],
+                shipping_address: { state: "CA", country: "United States", zip: "90001" },
+            }),
+        });
+
+        const res = await handler(req);
+        expect(res.status).toBe(200);
+    });
+
+    it("should fail if one or more items in the cart are no longer active", async () => {
+        mockSupabase.from.mockImplementation((table: string) => {
+            if (table === "shop_listings") {
+                // Return only 1 active item, while cart expects 2
+                return createChainableMock({
+                    data: [
+                        { id: "listing-1", price: 10, status: "active", card_name: "Item 1" }
+                    ],
+                    error: null
+                });
+            }
+            return createChainableMock({ data: null, error: null });
+        });
+
+        const req = new Request("https://base.url", {
+            method: "POST",
+            headers: { Authorization: "Bearer test-token" },
+            body: JSON.stringify({
+                cart_items: [
+                    { type: 'listing', listingId: "listing-1", quantity: 1 },
+                    { type: 'listing', listingId: "listing-2", quantity: 1 } // This one fails check
+                ],
+            }),
+        });
+
+        const res = await handler(req);
+        const data = await res.json();
+        expect(res.status).toBe(500);
+        expect(data.error).toContain("no longer available");
+    });
 });

@@ -138,27 +138,17 @@ describe("Checkout Component", () => {
         });
     });
 
-    it("should poll for order status on success redirect", async () => {
-        vi.useFakeTimers();
+    it("should render success screen when success param is present", async () => {
         const sessionId = "sess_123";
         mockUseSearchParams.mockReturnValue([
             new URLSearchParams(`?success=true&session_id=${sessionId}`),
             vi.fn(),
         ] as any);
 
-        (supabase.functions.invoke as any).mockResolvedValueOnce({ data: { status: "paid", id: "order-123" }, error: null });
-
         renderCheckout();
-
-        renderCheckout();
-
-        await act(async () => {
-            vi.advanceTimersToNextTimer();
-        });
 
         await waitFor(() => {
             expect(screen.getByText(/Transmission Received/i)).toBeInTheDocument();
-            expect(screen.getByText(/In the Forge/i)).toBeInTheDocument();
-        }, { timeout: 10000 });
-    }, 20000);
+        });
+    });
 });

@@ -144,4 +144,21 @@ describe("useCart", () => {
         expect(savedCart).toHaveLength(1);
         expect(savedCart[0].listingId).toBe("listing-123");
     });
+    it("should initialize from existing localStorage data", () => {
+        const preExistingItem = {
+            type: "listing",
+            name: "Mewtwo",
+            price: 150,
+            listingId: "listing-999",
+            quantity: 2,
+        };
+        localStorage.setItem("playmore_cart", JSON.stringify([preExistingItem]));
+
+        const { result } = renderHook(() => useCart());
+
+        expect(result.current.items).toHaveLength(1);
+        expect(result.current.items[0]).toMatchObject(preExistingItem);
+        expect(result.current.total).toBe(300);
+        expect(result.current.count).toBe(2);
+    });
 });

@@ -155,4 +155,57 @@ describe("stripe-webhook edge function", () => {
         const res = await handler(req);
         expect(res.status).toBe(200);
     });
+
+    it("should process payment_intent.payment_failed and cancel the order", async () => {
+        const stripeModule = await import("https://esm.sh/stripe@14.21.0?target=deno");
+        const stripe = (stripeModule.default as any)();
+
+        const mockEvent = {
+            type: "payment_intent.payment_failed",
+            data: {
+                object: {
+                    id: "pi_123",
+                },
+            },
+        };
+
+        stripe.webhooks.constructEventAsync.mockResolvedValue(mockEvent);
+        mockSupabase.from.mockReturnValue(createChainableMock({ error: null }));
+
+        const req = new Request("https://base.url", {
+            method: "POST",
+            headers: { "stripe-signature": "test-sig" },
+            body: JSON.stringify(mockEvent),
+        });
+
+        const res = await handler(req);
+        expect(res.status).toBe(200);
+        // Verifying it correctly queries supabase for cancellation
+        expect(mockSupabase.from).toHaveBeenCalledWith("orders");
+    });
+
+    it("should handle unhandled event types by returning 200 OK", async () => {
+        const stripeModule = await import("https://esm.sh/stripe@14.21.0?target=deno");
+        const stripe = (stripeModule.default as any)();
+
+        const mockEvent = {
+            type: "payment_intent.succeeded", // An event we don't explicitly listen to in the handler
+            data: {
+                object: {
+                    id: "pi_123",
+                },
+            },
+        };
+
+        stripe.webhooks.constructEventAsync.mockResolvedValue(mockEvent);
+
+        const req = new Request("https://base.url", {
+            method: "POST",
+            headers: { "stripe-signature": "test-sig" },
+            body: JSON.stringify(mockEvent),
+        });
+
+        const res = await handler(req);
+        expect(res.status).toBe(200);
+    });
 });
