@@ -33,6 +33,7 @@ import Safety from "@/pages/Safety";
 import CustomPlaymat from "@/pages/CustomPlaymat";
 import Cart from "@/pages/Cart";
 import Checkout from "@/pages/Checkout";
+import AdminDashboard from "@/pages/AdminDashboard";
 import Order from "@/pages/Order";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
@@ -108,6 +109,9 @@ const App = () => (
                 <Route path="/dashboard/messages" element={<Messages />} />
                 <Route path="/dashboard/messages/:conversationId" element={<Messages />} />
               </Route>
+
+              {/* Admin */}
+              <Route path="/admin" element={<AdminDashboard />} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>
