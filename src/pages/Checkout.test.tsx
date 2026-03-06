@@ -138,17 +138,4 @@ describe("Checkout Component", () => {
         });
     });
 
-    it("should render success screen when success param is present", async () => {
-        const sessionId = "sess_123";
-        mockUseSearchParams.mockReturnValue([
-            new URLSearchParams(`?success=true&session_id=${sessionId}`),
-            vi.fn(),
-        ] as any);
-
-        renderCheckout();
-
-        await waitFor(() => {
-            expect(screen.getByText(/Transmission Received/i)).toBeInTheDocument();
-        });
-    });
 });

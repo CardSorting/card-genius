@@ -55,7 +55,6 @@ const Checkout = () => {
 
   const [step, setStep] = useState<CheckoutStep>("information");
   const [submitting, setSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
 
   // Form state
   const [email, setEmail] = useState("");
@@ -71,7 +70,6 @@ const Checkout = () => {
   const [shippingMethod, setShippingMethod] = useState("standard");
   const [validationStatus, setValidationStatus] = useState("");
   const [currency, setCurrency] = useState<"USD" | "EUR">("USD");
-  const [orderId, setOrderId] = useState("");
   const [sameAsShipping, setSameAsShipping] = useState(true);
 
   // Billing Form State
@@ -242,81 +240,6 @@ const Checkout = () => {
   const { subtotal, shippingCost, tax, total } = pricing;
   const displayTotal = total * (currency === "EUR" ? 0.92 : 1);
 
-  const [searchParams] = useSearchParams();
-  const [orderStatus, setOrderStatus] = useState<string>("pending");
-  const [pollingActive, setPollingActive] = useState(false);
-
-  // Check for success redirect from Stripe
-  useEffect(() => {
-    const success = searchParams.get("success");
-    const sessionId = searchParams.get("session_id");
-
-    if (success === "true" && sessionId) {
-      setIsSuccess(true);
-      setOrderId(sessionId.substring(0, 12).toUpperCase()); // Temporary display ID until order record is found
-      setPollingActive(true);
-      clearCart();
-    }
-  }, [searchParams, clearCart]);
-
-  // Poll for order status updates
-  useEffect(() => {
-    let interval: any;
-    if (pollingActive && isSuccess) {
-      const sessionId = searchParams.get("session_id");
-
-      const checkStatus = async () => {
-        const { data, error } = await supabase.functions.invoke("create-checkout", {
-          body: { action: "get-status", session_id: sessionId }
-        });
-
-        if (data?.status && !error) {
-          setOrderStatus(data.status);
-          if (data.id) setOrderId(data.id.substring(0, 8).toUpperCase());
-
-          // Stop polling if order is finalized or shipped
-          if (["paid", "shipped", "completed", "cancelled"].includes(data.status)) {
-            setPollingActive(false);
-          }
-        }
-      };
-
-      checkStatus();
-      interval = setInterval(checkStatus, 3000);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [pollingActive, isSuccess, searchParams]);
-
-  const progressPercentage = useMemo(() => {
-    switch (orderStatus) {
-      case "pending": return 20;
-      case "paid": return 40;
-      case "shipped": return 70;
-      case "completed": return 100;
-      default: return 10;
-    }
-  }, [orderStatus]);
-
-  const progressSteps = useMemo(() => [
-    { label: 'Received', active: ["pending", "paid", "shipped", "completed"].includes(orderStatus) },
-    { label: 'Forging', active: ["paid", "shipped", "completed"].includes(orderStatus) },
-    { label: 'Inspection', active: ["shipped", "completed"].includes(orderStatus) },
-    { label: 'Dispatched', active: ["completed"].includes(orderStatus) }
-  ], [orderStatus]);
-
-  const statusLabel = useMemo(() => {
-    switch (orderStatus) {
-      case "pending": return "Authenticating Payment...";
-      case "paid": return "In the Forge";
-      case "shipped": return "Dispatched";
-      case "completed": return "Delivered";
-      case "cancelled": return "Protocol Terminated";
-      default: return "Processing...";
-    }
-  }, [orderStatus]);
-
   const stepIndex = STEPS.findIndex((s) => s.key === step);
 
   const validateInformation = async () => {
@@ -438,11 +361,9 @@ const Checkout = () => {
         return;
       }
 
-      // Fallback/Legacy success path if no Stripe URL returned (should not happen in prod)
-      setOrderId(`Forge-${Math.random().toString(36).substring(2, 7).toUpperCase()}`);
-      setIsSuccess(true);
+      const fallbackOrderId = `Forge-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
       clearCart();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      navigate(`/order/${fallbackOrderId}`);
     } catch (e: any) {
       toast({ title: "Checkout failed", description: e.message, variant: "destructive" });
     } finally {
@@ -471,7 +392,7 @@ const Checkout = () => {
     );
   }
 
-  if (isCartCheckout && cartItems.length === 0 && !isSuccess) {
+  if (isCartCheckout && cartItems.length === 0) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <ShoppingBag className="h-12 w-12 text-muted-foreground/30" />
@@ -484,96 +405,7 @@ const Checkout = () => {
     );
   }
 
-  if (isSuccess) {
-    const deliveryDate = new Date();
-    deliveryDate.setDate(deliveryDate.getDate() + 5);
-    const dateString = deliveryDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
-    return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 animate-in fade-in duration-700">
-        <div className="w-full max-w-2xl bg-white/[0.02] border border-white/10 rounded-[3rem] p-12 relative overflow-hidden flex flex-col items-center">
-          <div className="absolute top-0 right-0 p-8 opacity-10">
-            <CheckCircle2 className="h-48 w-48 text-primary" />
-          </div>
-
-          <div className="relative mb-8">
-            <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse" />
-            <div className="relative h-24 w-24 bg-primary text-primary-foreground rounded-[2.5rem] flex items-center justify-center shadow-2xl border border-white/20 animate-bounce-subtle">
-              <CheckCircle2 className="h-12 w-12" />
-            </div>
-          </div>
-
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-2">Protocol Successful</p>
-          <h1 className="text-5xl font-black tracking-tighter uppercase italic mb-8">Transmission Received</h1>
-
-          <div className="bg-black/40 border border-white/5 rounded-2xl px-6 py-3 mb-12 flex items-center gap-4">
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Manifest ID:</span>
-            <span className="text-sm font-mono font-bold text-white tracking-widest">{orderId || "Forge-PROT-X"}</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md mb-8">
-            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-left space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Status</p>
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-                <p className="text-xs font-black uppercase tracking-tight italic">{statusLabel}</p>
-              </div>
-            </div>
-            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-left space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Estimated Arrival</p>
-              <div className="flex items-center gap-2">
-                <Clock className="h-3.5 w-3.5 text-primary" />
-                <p className="text-xs font-black uppercase tracking-tight italic">{dateString}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Forge Status Protocol Tracker */}
-          <div className="w-full max-w-md mb-12 space-y-6">
-            <div className="flex items-center justify-between px-2">
-              <p className="text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Forge Progress Protocol</p>
-              <p className="text-[10px] font-black italic text-primary animate-pulse">{progressPercentage}% COMPLETE</p>
-            </div>
-            <div className="relative">
-              <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-primary shadow-[0_0_15px_rgba(var(--primary),0.5)] rounded-full transition-all duration-1000 ease-out"
-                  style={{ width: `${progressPercentage}%` }}
-                />
-              </div>
-              <div
-                className="absolute top-1/2 -translate-y-1/2 h-4 w-4 bg-primary rounded-full border-4 border-background shadow-2xl transition-all duration-1000 ease-out"
-                style={{ left: `${progressPercentage}%`, marginLeft: "-8px" }}
-              />
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {progressSteps.map((s, i) => (
-                <div key={s.label} className="text-center space-y-2">
-                  <div className={cn("h-1 rounded-full mx-auto w-Full", s.active ? "bg-primary" : "bg-white/5")} />
-                  <p className={cn("text-[8px] font-black uppercase tracking-widest italic", s.active ? "text-primary" : "text-muted-foreground/30")}>{s.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md">
-            <Link to="/" className="flex-1">
-              <Button className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-xs bg-primary hover:bg-primary/90 transition-all">
-                Return to Hub
-              </Button>
-            </Link>
-            <Button
-              variant="outline"
-              onClick={() => window.print()}
-              className="flex-1 h-14 rounded-2xl border-white/10 hover:bg-white/5 font-black uppercase tracking-widest text-xs"
-            >
-              Print Manifest
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-background selection:bg-primary/30">

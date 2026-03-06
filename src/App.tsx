@@ -33,6 +33,7 @@ import Safety from "@/pages/Safety";
 import CustomPlaymat from "@/pages/CustomPlaymat";
 import Cart from "@/pages/Cart";
 import Checkout from "@/pages/Checkout";
+import Order from "@/pages/Order";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -76,6 +77,7 @@ const App = () => (
               <Route path="/cart" element={<Cart />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/checkout/:id" element={<Checkout />} />
+              <Route path="/order/:id" element={<Order />} />
 
               {/* Public marketplace */}
               <Route path="/marketplace" element={<Navigate to="/" replace />} />
