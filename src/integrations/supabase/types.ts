@@ -14,6 +14,72 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_emails: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      art_submissions: {
+        Row: {
+          admin_notes: string | null
+          assigned_to: string | null
+          created_at: string
+          customer_email: string | null
+          id: string
+          image_url: string
+          notes: string | null
+          playmat_size: string
+          playmat_stitching: string | null
+          playmat_thickness: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          assigned_to?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          image_url: string
+          notes?: string | null
+          playmat_size?: string
+          playmat_stitching?: string | null
+          playmat_thickness?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          assigned_to?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          image_url?: string
+          notes?: string | null
+          playmat_size?: string
+          playmat_stitching?: string | null
+          playmat_thickness?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       collections: {
         Row: {
           abilities: Json | null
@@ -785,7 +851,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
