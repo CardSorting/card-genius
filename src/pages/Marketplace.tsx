@@ -10,6 +10,7 @@ import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
 import SeoHead from "@/components/SeoHead";
 import GameCategoryCards from "@/components/marketplace/GameCategoryCards";
+import CustomPlaymatBanner from "@/components/marketplace/CustomPlaymatBanner";
 import MarketplaceToolbar from "@/components/marketplace/MarketplaceToolbar";
 import ListingCard, { type MarketListing } from "@/components/marketplace/ListingCard";
 import FusedHeroSection from "@/components/marketplace/FusedHeroSection";
@@ -17,6 +18,7 @@ import FeaturesSection from "@/components/landing/FeaturesSection";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
 import FinalCtaSection from "@/components/landing/FinalCtaSection";
+import HomePlaymatFaqSection from "@/components/marketplace/HomePlaymatFaqSection";
 
 const GAME_LABELS: Record<string, string> = {
   mtg: "Magic: The Gathering",
@@ -148,6 +150,11 @@ const Marketplace = () => {
           </div>
         ) : showHomepage ? (
           <>
+            {/* Custom Playmat Banner */}
+            <div className="pb-4">
+              <CustomPlaymatBanner />
+            </div>
+
             {/* Featured Listings */}
             {featured.length > 0 && (
               <section>
@@ -267,6 +274,7 @@ const Marketplace = () => {
           <FeaturesSection />
           <HowItWorksSection />
           <TestimonialsSection />
+          <HomePlaymatFaqSection />
           <FinalCtaSection />
         </div>
       )}

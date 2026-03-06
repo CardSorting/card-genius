@@ -22,6 +22,7 @@ import { useMemo } from "react";
 // Modular Components
 import PlaymatPreview from "@/components/playmat/PlaymatPreview";
 import PlaymatControls from "@/components/playmat/PlaymatControls";
+import HomePlaymatFaqSection from "@/components/marketplace/HomePlaymatFaqSection";
 
 const CustomPlaymat = () => {
     const { options, updateOptions, handleImageUpload, totalPrice } = usePlaymatCustomizer();
@@ -289,11 +290,12 @@ const CustomPlaymat = () => {
                                         </a>
                                     </Button>
                                 </div>
-                                <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-primary/10 rounded-full blur-[100px]" />
                             </div>
                         </div>
                     </div>
                 </section>
+
+                <HomePlaymatFaqSection />
             </main>
 
             <PublicFooter />

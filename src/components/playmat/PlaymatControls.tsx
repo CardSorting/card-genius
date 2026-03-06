@@ -268,73 +268,7 @@ const PlaymatControls = ({
                 </div>
             )}
 
-            {/* Step 3: Premium Options */}
-            <div className="space-y-4 pt-4">
-                <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-black ring-4 ring-primary/10">
-                        {options.image ? 3 : 2}
-                    </div>
-                    <h3 className="text-xl font-black tracking-tight uppercase italic">Custom Specs</h3>
-                </div>
 
-                <Card className="bg-white/5 border-white/10 overflow-hidden shadow-2xl rounded-[2.5rem] backdrop-blur-sm">
-                    <CardContent className="p-0 divide-y divide-white/5">
-                        <div className="p-6 flex items-center justify-between group hover:bg-white/[0.04] transition-all">
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <Label className="text-sm font-black uppercase tracking-tight cursor-pointer">Lock-Stitched Edge</Label>
-                                    <TooltipProvider>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Info className="h-3 w-3 text-muted-foreground/30 cursor-help group-hover:text-primary/70 transition-colors" />
-                                            </TooltipTrigger>
-                                            <TooltipContent className="bg-popover/90 backdrop-blur-xl border-white/10 p-3">
-                                                <p className="text-[10px] w-52 font-medium leading-relaxed italic">Double-threaded perimeter stitching. Indestructible bond between fabric and rubber.</p>
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    </TooltipProvider>
-                                </div>
-                                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">+$5.00 • Lifetime Structural Bond</p>
-                            </div>
-                            <Switch
-                                checked={options.stitching}
-                                onCheckedChange={(val) => updateOptions({ stitching: val })}
-                                className="data-[state=checked]:bg-primary scale-110"
-                            />
-                        </div>
-                        <div className="p-6 flex items-center justify-between group hover:bg-white/[0.04] transition-all">
-                            <div className="space-y-1">
-                                <Label className="text-sm font-black uppercase tracking-tight italic">4mm Apex Heavy Base</Label>
-                                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">+$4.00 • Non-Slip High Density</p>
-                            </div>
-                            <Switch
-                                checked={options.premiumRubber}
-                                onCheckedChange={(val) => updateOptions({ premiumRubber: val })}
-                                className="data-[state=checked]:bg-primary scale-110"
-                            />
-                        </div>
-                        <div className="p-6 flex items-center justify-between group hover:bg-white/[0.04] transition-all">
-                            <div className="space-y-1">
-                                <Label className="text-sm font-black uppercase tracking-tight">Texture Weave</Label>
-                                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Satin Speed is +$3.00</p>
-                            </div>
-                            <Select
-                                value={options.texture}
-                                onValueChange={(val: any) => updateOptions({ texture: val })}
-                            >
-                                <SelectTrigger className="w-40 bg-black/40 border-white/10 h-10 text-[10px] font-black uppercase tracking-[0.2em] rounded-xl shadow-2xl hover:border-primary/50 transition-colors">
-                                    <SelectValue placeholder="Texture" />
-                                </SelectTrigger>
-                                <SelectContent className="bg-popover/95 backdrop-blur-2xl border-white/10 rounded-2xl">
-                                    <SelectItem value="standard" className="text-[10px] font-black uppercase tracking-widest py-3 hover:text-primary">Standard Mesh</SelectItem>
-                                    <SelectItem value="satin" className="text-[10px] font-black uppercase tracking-widest py-3 text-primary">Satin Speed</SelectItem>
-                                    <SelectItem value="rough" className="text-[10px] font-black uppercase tracking-widest py-3">Control Grit</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
 
             {/* Summary & CTA */}
             <div className="pt-8 border-t border-white/10 space-y-8 animate-in fade-in duration-1000 delay-500">
@@ -349,9 +283,7 @@ const PlaymatControls = ({
                             <p className="text-[9px] font-medium text-muted-foreground tracking-wide italic">Verified Industrial Grade Printing</p>
                         </div>
                         <div className="flex flex-wrap gap-2 mt-4">
-                            {options.stitching && <Badge className="text-[8px] font-black uppercase tracking-[0.2em] bg-primary/10 text-primary border-primary/20 rounded-md">Stitched</Badge>}
-                            {options.premiumRubber && <Badge className="text-[8px] font-black uppercase tracking-[0.2em] bg-primary/10 text-primary border-primary/20 rounded-md">Pro-Base</Badge>}
-                            {options.texture !== 'standard' && <Badge className="text-[8px] font-black uppercase tracking-[0.2em] bg-primary/10 text-primary border-primary/20 rounded-md italic">{options.texture}</Badge>}
+                            <Badge className="text-[8px] font-black uppercase tracking-[0.2em] bg-primary/10 text-primary border-primary/20 rounded-md">Standard Mesh</Badge>
                         </div>
                     </div>
                     <div className="text-right">
