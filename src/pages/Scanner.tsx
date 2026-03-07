@@ -220,8 +220,10 @@ const Scanner = () => {
   }, [addCardToCollection, capturedPhotoDataUrl, toast]);
 
   const scanImage = async (originalImageDataUrl: string, isRetry = false) => {
-    setScanning(true);
+    if (!isRetry && scanInFlightRef.current) return;
     if (!isRetry) {
+      scanInFlightRef.current = true;
+      setScanning(true);
       setCandidates([]);
       setSelectedCard(null);
     }
@@ -242,7 +244,7 @@ const Scanner = () => {
           console.log("Scan rejected: Excessive motion (Similarity:", frameSimilarity, ")");
           if (!autoScan) toast({ title: "Moving too fast", description: "Hold still for a moment.", variant: "destructive" });
           setFrozenFrame(null);
-          setScanning(false);
+          if (!isRetry) setScanning(false);
           lastAttemptHash.current = currentHash;
           return;
         }
@@ -253,7 +255,7 @@ const Scanner = () => {
       if (brightness < 8) {
         if (!autoScan) toast({ title: "Too dark", description: "Try scanning in better lighting.", variant: "destructive" });
         setFrozenFrame(null);
-        setScanning(false);
+        if (!isRetry) setScanning(false);
         return;
       }
 
@@ -271,7 +273,7 @@ const Scanner = () => {
         console.log("Duplicate scan detected in ring buffer");
         toast({ title: "Already scanned", description: "This card is already indexed.", duration: 2000 });
         setFrozenFrame(null);
-        setScanning(false);
+        if (!isRetry) setScanning(false);
         return;
       }
 
@@ -304,11 +306,19 @@ const Scanner = () => {
       processScanResults(data);
     } catch (error) {
       const err = error as Error;
-      toast({ title: "Scan failed", description: err.message, variant: "destructive" });
+      const message = err.message || "Scan request failed";
+      if (message.toLowerCase().includes("rate") || message.includes("429")) {
+        toast({ title: "Scanner is busy", description: "Please hold the card still and retry in a moment." });
+      } else {
+        toast({ title: "Scan failed", description: message, variant: "destructive" });
+      }
       triggerHaptic("error");
       setFrozenFrame(null);
     } finally {
-      setScanning(false);
+      if (!isRetry) {
+        scanInFlightRef.current = false;
+        setScanning(false);
+      }
     }
   };
 
