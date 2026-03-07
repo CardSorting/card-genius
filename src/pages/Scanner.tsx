@@ -69,6 +69,8 @@ const Scanner = () => {
   const scanRingBuffer = useRef<string[]>([]);
   const lastAttemptHash = useRef<string | null>(null);
   const lastAutoScanTime = useRef<number>(0);
+  const scanInFlightRef = useRef(false);
+  const captureInProgressRef = useRef(false);
 
   useEffect(() => {
     if (!lastAdded) return;
