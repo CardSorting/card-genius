@@ -378,41 +378,44 @@ serve(async (req) => {
 
     console.log(`[scan-card] Starting scan for game=${game}, image size=${image.length} chars`);
 
-    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: systemPrompts[game] || systemPrompts.mtg },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: `Identify this ${gameLabels[game] || "Magic: The Gathering"} card. Do your best even if the image quality is poor.` },
-              { type: "image_url", image_url: { url: image } },
-            ],
-          },
-        ],
-      }),
-    });
+    const aiPayload = {
+      model: "google/gemini-2.5-flash",
+      messages: [
+        { role: "system", content: systemPrompts[game] || systemPrompts.mtg },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: `Identify this ${gameLabels[game] || "Magic: The Gathering"} card. Do your best even if the image quality is poor.` },
+            { type: "image_url", image_url: { url: image } },
+          ],
+        },
+      ],
+    };
 
-    if (!aiResponse.ok) {
-      const errorBody = await aiResponse.text();
-      console.error(`[scan-card] AI gateway error: status=${aiResponse.status}, body=${errorBody}`);
-      if (aiResponse.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please wait a moment." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    const aiResult = await requestAiIdentification(aiPayload, LOVABLE_API_KEY);
+    if (!aiResult.ok) {
+      if (aiResult.status === 429) {
+        return new Response(JSON.stringify({
+          warning: "rate_limited",
+          candidates: [buildNonBlockingFallback(game, "Scanner is temporarily rate limited. Try again in a few seconds or manually confirm this card.")],
+        }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      if (aiResponse.status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits exhausted." }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+
+      if (aiResult.status === 402) {
+        return new Response(JSON.stringify({
+          warning: "credits_exhausted",
+          candidates: [buildNonBlockingFallback(game, "Scanner credits are temporarily unavailable. You can still add the card manually.")],
+        }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      throw new Error(`AI gateway returned ${aiResponse.status}: ${errorBody.slice(0, 200)}`);
+
+      throw new Error(`AI gateway returned ${aiResult.status}: ${aiResult.body.slice(0, 200)}`);
     }
 
-    const aiData = await aiResponse.json();
+    const aiData = aiResult.data;
     const content = aiData.choices?.[0]?.message?.content || "";
     console.log(`[scan-card] AI response length=${content.length}`);
 
