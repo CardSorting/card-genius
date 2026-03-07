@@ -138,11 +138,11 @@ Respond with ONLY valid JSON in this format:
 {
   "game": "mtg" | "yugioh" | "onepiece",
   "confidence": 0.0-1.0,
-  "tip": "A short, premium identification tip or fun fact about this card (max 15 words)",
+  "tip": "...",
   "candidates": [
     {
       "name": "...",
-      // ... include all game-specific fields here ...
+      "estimated_usd": 0.0, // AI fallback estimate if lookup fails
       "confidence": 0.0-1.0
     }
   ]
@@ -311,7 +311,8 @@ If you cannot identify the card, set confidence to 0.`;
                 ebay: ygoPrice.ebay_price || undefined,
                 amazon: ygoPrice.amazon_price || undefined,
                 coolstuffinc: ygoPrice.coolstuffinc_price || undefined,
-              } : undefined,
+              } : (id as any).estimated_usd ? { usd: (id as any).estimated_usd } : undefined,
+              price_source: ygoPrice ? "YGOPRODeck" : (id as any).estimated_usd ? "AI" : null,
             });
           }
         } catch (err) {
@@ -338,10 +339,10 @@ If you cannot identify the card, set confidence to 0.`;
                   description: card.card_effect || "",
                   hp: card.card_power ? String(card.card_power) : null,
                   card_race: card.card_trait || "", rarity: card.card_rarity || "",
-                  confidence: id.confidence || 0.5,
                   prices: {
-                    tcgplayer: card.inventory_price || card.market_price || undefined,
+                    tcgplayer: card.inventory_price || card.market_price || (id as any).estimated_usd || undefined,
                   },
+                  price_source: (card.inventory_price || card.market_price) ? "OPTCGAPI" : (id as any).estimated_usd ? "AI" : null,
                 });
               }
             }
@@ -365,10 +366,10 @@ If you cannot identify the card, set confidence to 0.`;
                   description: card.card_effect || "",
                   hp: card.card_power ? String(card.card_power) : null,
                   card_race: card.card_trait || "", rarity: card.card_rarity || "",
-                  confidence: (id.confidence || 0.5) * 0.8,
                   prices: {
-                    tcgplayer: card.inventory_price || card.market_price || undefined,
+                    tcgplayer: card.inventory_price || card.market_price || (id as any).estimated_usd || undefined,
                   },
+                  price_source: (card.inventory_price || card.market_price) ? "OPTCGAPI" : (id as any).estimated_usd ? "AI" : null,
                 });
               }
             }
@@ -414,7 +415,8 @@ If you cannot identify the card, set confidence to 0.`;
                   eur: card.prices.eur || undefined,
                   eur_foil: card.prices.eur_foil || undefined,
                   tix: card.prices.tix || undefined,
-                } : undefined,
+                } : (id as any).estimated_usd ? { usd: (id as any).estimated_usd } : undefined,
+                price_source: card.prices ? "Scryfall" : (id as any).estimated_usd ? "AI" : null,
               });
             }
           } else {

@@ -110,7 +110,12 @@ export const ScannerCandidates = ({
                   </div>
                   <p className={cn("text-[10px] mt-0.5 opacity-80 truncate")}>
                     {c.card_set} · #{c.card_number}
-                    {price && label ? ` · ${label}` : ""}
+                    {price && (
+                      <>
+                        {label && ` · ${label}`}
+                        {(c as any).price_source && ` (${(c as any).price_source})`}
+                      </>
+                    )}
                   </p>
                 </div>
 
@@ -126,7 +131,12 @@ export const ScannerCandidates = ({
             {selectedMarketPrice && (
               <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-1.5">
                 <TrendingUp className="h-3 w-3 text-emerald-400 shrink-0" />
-                <span className="text-[10px] font-bold uppercase text-emerald-400/80 tracking-wider">Market</span>
+                <div className="flex flex-col text-left">
+                  <span className="text-[10px] font-bold uppercase text-emerald-400/80 tracking-wider">Market Value</span>
+                  {(selectedCard as any).price_source && (
+                    <span className="text-[8px] text-emerald-400/60 uppercase font-black">Source: {(selectedCard as any).price_source}</span>
+                  )}
+                </div>
                 <span className="text-sm font-black text-emerald-400 tabular-nums ml-auto">${selectedMarketPrice}</span>
               </div>
             )}

@@ -4,6 +4,7 @@ import { type Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
 import { useGameContext } from "@/hooks/useGameContext";
 import { useToast } from "@/hooks/use-toast";
+import { useCallback } from "react"; // Added useCallback import
 
 export type CollectionCard = {
   id: string;
@@ -18,6 +19,9 @@ export type CollectionCard = {
   quantity: number;
   game: string;
   user_price: number | null;
+  market_price: number | null;
+  price_source: string | null;
+  price_updated_at: string | null;
   created_at: string;
   subcollection_id: string | null;
   // MTG fields
@@ -134,6 +138,8 @@ export const useCollection = () => {
     legalities: (card.legalities as Json) || null,
     artist: (card.artist as string) || null,
     user_price: (card.user_price as number) ?? null,
+    market_price: (card.market_price as number) ?? null,
+    price_source: (card.price_source as string) || null,
     subcollection_id: (card.subcollection_id as string) || null,
   });
 
@@ -182,7 +188,10 @@ export const useCollection = () => {
             .from("collections")
             .update({
               quantity: existing.quantity + ((card.quantity as number) || 1),
-              user_price: dbPayload.user_price ?? null
+              user_price: dbPayload.user_price ?? null,
+              market_price: dbPayload.market_price ?? null,
+              price_source: dbPayload.price_source ?? null,
+              price_updated_at: new Date().toISOString()
             })
             .eq("id", existing.id);
           if (error) {
@@ -218,10 +227,15 @@ export const useCollection = () => {
           updated[existingIdx] = { ...updated[existingIdx], quantity: updated[existingIdx].quantity + ((card.quantity as number) || 1) };
           queryClient.setQueryData(["collection", user?.id, game], updated);
         } else {
-          queryClient.setQueryData(["collection", user?.id, game], [
-            ...previous,
-            { ...buildDbPayload(card), id: `temp-${Date.now()}`, quantity: (card.quantity as number) || 1, game } as CollectionCard,
-          ]);
+          const tempCard = {
+            ...buildDbPayload(card),
+            id: `temp-${Date.now()}`,
+            quantity: (card.quantity as number) || 1,
+            game,
+            created_at: new Date().toISOString(),
+            price_updated_at: new Date().toISOString()
+          } as unknown as CollectionCard;
+          queryClient.setQueryData(["collection", user?.id, game], [...previous, tempCard]);
         }
       }
       return { previous };
