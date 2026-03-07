@@ -507,7 +507,7 @@ const Judge = () => {
       </ScrollArea>
 
       {/* Input Area - ChatGPT Floating Capsule Style */}
-      <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-background via-background to-transparent pt-10 pb-6 px-4">
+      <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-background via-background to-transparent pt-10 pb-28 px-4">
         <div className="max-w-3xl mx-auto w-full">
           {/* Attached Cards Chips */}
           {attachedCards.length > 0 && (
