@@ -69,6 +69,8 @@ const Scanner = () => {
   const scanRingBuffer = useRef<string[]>([]);
   const lastAttemptHash = useRef<string | null>(null);
   const lastAutoScanTime = useRef<number>(0);
+  const scanInFlightRef = useRef(false);
+  const captureInProgressRef = useRef(false);
 
   useEffect(() => {
     if (!lastAdded) return;
@@ -218,8 +220,10 @@ const Scanner = () => {
   }, [addCardToCollection, capturedPhotoDataUrl, toast]);
 
   const scanImage = async (originalImageDataUrl: string, isRetry = false) => {
-    setScanning(true);
+    if (!isRetry && scanInFlightRef.current) return;
     if (!isRetry) {
+      scanInFlightRef.current = true;
+      setScanning(true);
       setCandidates([]);
       setSelectedCard(null);
     }
@@ -240,7 +244,7 @@ const Scanner = () => {
           console.log("Scan rejected: Excessive motion (Similarity:", frameSimilarity, ")");
           if (!autoScan) toast({ title: "Moving too fast", description: "Hold still for a moment.", variant: "destructive" });
           setFrozenFrame(null);
-          setScanning(false);
+          if (!isRetry) setScanning(false);
           lastAttemptHash.current = currentHash;
           return;
         }
@@ -251,7 +255,7 @@ const Scanner = () => {
       if (brightness < 8) {
         if (!autoScan) toast({ title: "Too dark", description: "Try scanning in better lighting.", variant: "destructive" });
         setFrozenFrame(null);
-        setScanning(false);
+        if (!isRetry) setScanning(false);
         return;
       }
 
@@ -269,7 +273,7 @@ const Scanner = () => {
         console.log("Duplicate scan detected in ring buffer");
         toast({ title: "Already scanned", description: "This card is already indexed.", duration: 2000 });
         setFrozenFrame(null);
-        setScanning(false);
+        if (!isRetry) setScanning(false);
         return;
       }
 
@@ -302,50 +306,64 @@ const Scanner = () => {
       processScanResults(data);
     } catch (error) {
       const err = error as Error;
-      toast({ title: "Scan failed", description: err.message, variant: "destructive" });
+      const message = err.message || "Scan request failed";
+      if (message.toLowerCase().includes("rate") || message.includes("429")) {
+        toast({ title: "Scanner is busy", description: "Please hold the card still and retry in a moment." });
+      } else {
+        toast({ title: "Scan failed", description: message, variant: "destructive" });
+      }
       triggerHaptic("error");
       setFrozenFrame(null);
     } finally {
-      setScanning(false);
+      if (!isRetry) {
+        scanInFlightRef.current = false;
+        setScanning(false);
+      }
     }
   };
 
   const captureAndScan = useCallback(async (isAuto = false) => {
-    if (!videoRef.current || !canvasRef.current || scanning) return;
-    if (!isAuto) triggerHaptic("click");
+    if (!videoRef.current || !canvasRef.current || scanning || scanInFlightRef.current || captureInProgressRef.current) return;
+    captureInProgressRef.current = true;
 
-    const canvas = canvasRef.current;
-    const video = videoRef.current;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d")!.drawImage(video, 0, 0);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    try {
+      if (!isAuto) triggerHaptic("click");
 
-    if (!isAuto) {
-      setFrozenFrame(dataUrl);
-      setCapturedPhotoDataUrl(dataUrl);
-    } else {
-      setCapturedPhotoDataUrl(dataUrl);
-    }
+      const canvas = canvasRef.current;
+      const video = videoRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d")!.drawImage(video, 0, 0);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
 
-    let finalImageDataUrl = dataUrl;
-    if (isAuto && videoRef.current && canvasRef.current) {
-      const frames = [dataUrl];
-      for (let i = 0; i < 2; i++) {
-        await new Promise(r => setTimeout(r, 50));
-        canvasRef.current.getContext("2d")!.drawImage(videoRef.current, 0, 0);
-        frames.push(canvasRef.current.toDataURL("image/jpeg", 0.85));
+      if (!isAuto) {
+        setFrozenFrame(dataUrl);
+        setCapturedPhotoDataUrl(dataUrl);
+      } else {
+        setCapturedPhotoDataUrl(dataUrl);
       }
-      finalImageDataUrl = await getBestFrame(frames);
-    }
 
-    const bbox = await findCardBoundingBox(finalImageDataUrl);
-    if (bbox && bbox.w > 0.2) {
-      console.log("Applying targeted crop to card boundaries:", bbox);
-      finalImageDataUrl = await cropToBoundingBox(finalImageDataUrl, bbox);
-    }
+      let finalImageDataUrl = dataUrl;
+      if (isAuto && videoRef.current && canvasRef.current) {
+        const frames = [dataUrl];
+        for (let i = 0; i < 2; i++) {
+          await new Promise(r => setTimeout(r, 50));
+          canvasRef.current.getContext("2d")!.drawImage(videoRef.current, 0, 0);
+          frames.push(canvasRef.current.toDataURL("image/jpeg", 0.85));
+        }
+        finalImageDataUrl = await getBestFrame(frames);
+      }
 
-    await scanImage(finalImageDataUrl);
+      const bbox = await findCardBoundingBox(finalImageDataUrl);
+      if (bbox && bbox.w > 0.2) {
+        console.log("Applying targeted crop to card boundaries:", bbox);
+        finalImageDataUrl = await cropToBoundingBox(finalImageDataUrl, bbox);
+      }
+
+      await scanImage(finalImageDataUrl);
+    } finally {
+      captureInProgressRef.current = false;
+    }
   }, [scanning, videoRef, canvasRef, scanImage]);
 
   useEffect(() => {
@@ -406,8 +424,7 @@ const Scanner = () => {
               setStableFrameCount(prev => {
                 const updated = prev + 1;
                 if (updated > 0 && updated < 3) triggerHaptic("click");
-                if (updated === 1 && !scanning) captureAndScan(true);
-                if (updated >= 3) {
+                if (updated >= 3 && !scanInFlightRef.current && !captureInProgressRef.current) {
                   lastAutoScanTime.current = Date.now();
                   captureAndScan(true);
                   return 0;

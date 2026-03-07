@@ -100,6 +100,53 @@ const gameLabels: Record<string, string> = {
   onepiece: "One Piece TCG",
 };
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function buildNonBlockingFallback(game: string, reason: string): Record<string, unknown> {
+  return {
+    card_id: `pending-${crypto.randomUUID()}`,
+    card_name: "Unknown Card",
+    card_image_url: "",
+    card_set: "",
+    card_number: "",
+    card_type: game === "mtg" ? "Creature" : game === "onepiece" ? "Character" : "Monster",
+    energy_type: "",
+    description: reason,
+    confidence: 0.2,
+  };
+}
+
+async function requestAiIdentification(payload: unknown, apiKey: string) {
+  let lastStatus = 500;
+  let lastBody = "Unknown AI gateway error";
+
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (aiResponse.ok) {
+      return { ok: true as const, data: await aiResponse.json() };
+    }
+
+    const errorBody = await aiResponse.text();
+    lastStatus = aiResponse.status;
+    lastBody = errorBody;
+    console.error(`[scan-card] AI gateway error: attempt=${attempt}, status=${lastStatus}, body=${errorBody}`);
+
+    if ((lastStatus === 429 || lastStatus >= 500) && attempt < 3) {
+      await sleep(350 * attempt);
+      continue;
+    }
+
+    break;
+  }
+
+  return { ok: false as const, status: lastStatus, body: lastBody };
+}
+
 function getSpecificYgoType(type: string = ""): string {
   if (type.includes("Fusion")) return "Fusion Monster";
   if (type.includes("Synchro")) return "Synchro Monster";
@@ -331,41 +378,53 @@ serve(async (req) => {
 
     console.log(`[scan-card] Starting scan for game=${game}, image size=${image.length} chars`);
 
-    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: systemPrompts[game] || systemPrompts.mtg },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: `Identify this ${gameLabels[game] || "Magic: The Gathering"} card. Do your best even if the image quality is poor.` },
-              { type: "image_url", image_url: { url: image } },
-            ],
-          },
-        ],
-      }),
-    });
+    const aiPayload = {
+      model: "google/gemini-2.5-flash",
+      messages: [
+        { role: "system", content: systemPrompts[game] || systemPrompts.mtg },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: `Identify this ${gameLabels[game] || "Magic: The Gathering"} card. Do your best even if the image quality is poor.` },
+            { type: "image_url", image_url: { url: image } },
+          ],
+        },
+      ],
+    };
 
-    if (!aiResponse.ok) {
-      const errorBody = await aiResponse.text();
-      console.error(`[scan-card] AI gateway error: status=${aiResponse.status}, body=${errorBody}`);
-      if (aiResponse.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please wait a moment." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    const aiResult = await requestAiIdentification(aiPayload, LOVABLE_API_KEY);
+    if (!aiResult.ok) {
+      if (aiResult.status === 429) {
+        return new Response(JSON.stringify({
+          warning: "rate_limited",
+          candidates: [buildNonBlockingFallback(game, "Scanner is temporarily rate limited. Try again in a few seconds or manually confirm this card.")],
+        }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      if (aiResponse.status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits exhausted." }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+
+      if (aiResult.status === 402) {
+        return new Response(JSON.stringify({
+          warning: "credits_exhausted",
+          candidates: [buildNonBlockingFallback(game, "Scanner credits are temporarily unavailable. You can still add the card manually.")],
+        }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      throw new Error(`AI gateway returned ${aiResponse.status}: ${errorBody.slice(0, 200)}`);
+
+      if (aiResult.status === 400) {
+        return new Response(JSON.stringify({
+          warning: "image_unreadable",
+          candidates: [buildNonBlockingFallback(game, "Image could not be read clearly. You can retake or manually confirm this card.")],
+        }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      throw new Error(`AI gateway returned ${aiResult.status}: ${aiResult.body.slice(0, 200)}`);
     }
 
-    const aiData = await aiResponse.json();
+    const aiData = aiResult.data;
     const content = aiData.choices?.[0]?.message?.content || "";
     console.log(`[scan-card] AI response length=${content.length}`);
 
@@ -377,7 +436,10 @@ serve(async (req) => {
       console.log(`[scan-card] Parsed ${identifications.length} identification(s): ${identifications.map(i => i.name).join(", ")}`);
     } catch {
       console.warn("[scan-card] Failed to parse AI response as JSON:", content.slice(0, 300));
-      return new Response(JSON.stringify({ error: "Could not identify card", candidates: [] }), {
+      return new Response(JSON.stringify({
+        warning: "parse_failed",
+        candidates: [buildNonBlockingFallback(game, "Could not confidently parse scanner output. Please confirm this card manually.")],
+      }), {
         status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
