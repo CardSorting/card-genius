@@ -4,17 +4,13 @@ import { useGameContext } from "@/hooks/useGameContext";
 import { useNotifications } from "@/hooks/useNotifications";
 import GameSwitcher from "@/components/GameSwitcher";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, ScanLine, Layers, Archive, ShoppingBag, Gavel, MessageSquare, LogOut } from "lucide-react";
+import { LayoutGrid, ScanLine, Compass, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { to: "/dashboard", icon: LayoutGrid, label: "Collection" },
   { to: "/dashboard/scanner", icon: ScanLine, label: "Scan" },
-  { to: "/dashboard/deck-builder", icon: Layers, label: "Build" },
-  { to: "/dashboard/decks", icon: Archive, label: "Decks" },
-  { to: "/dashboard/messages", icon: MessageSquare, label: "Messages" },
-  { to: "/marketplace", icon: ShoppingBag, label: "Market" },
-  { to: "/dashboard/judge", icon: Gavel, label: "Judge" },
+  { to: "/dashboard/hub", icon: Compass, label: "Hub" },
 ];
 
 const AppLayout = () => {
@@ -31,18 +27,17 @@ const AppLayout = () => {
     navigate("/auth");
   };
 
-  const appName = game === "mtg" ? "🔮 SpellBook" : game === "yugioh" ? "🌀 DuelVault" : game === "onepiece" ? "🏴‍☠️ GrandLine" : "⚡ PokéVault";
-  const showDeckBuilder = true;
+  const appName = game === "mtg" ? "🔮 SpellBook" : game === "yugioh" ? "🌀 DuelVault" : game === "onepiece" ? "GrandLine" : "⚡ PokéVault";
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-background">
+    <div className="flex h-[100dvh] flex-col bg-background overflow-hidden">
       {!isJudgePage && (
         <header className="shrink-0 border-b bg-card/80 backdrop-blur-sm pt-safe">
-          <div className="flex h-12 items-center justify-between px-3 sm:px-6">
-            <span className="text-base font-bold tracking-tight sm:text-lg">{appName}</span>
-            <div className="flex items-center gap-1.5">
+          <div className="flex h-12 items-center justify-between px-4 sm:px-6">
+            <span className="text-base font-black tracking-tight sm:text-lg">{appName}</span>
+            <div className="flex items-center gap-1">
               <GameSwitcher />
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleSignOut} title="Sign out">
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={handleSignOut} title="Sign out">
                 <LogOut className="h-4 w-4" />
               </Button>
             </div>
@@ -51,32 +46,47 @@ const AppLayout = () => {
       )}
 
       <main className={cn(
-        "flex-1 flex flex-col min-h-0 overflow-y-auto",
+        "flex-1 flex flex-col min-h-0 overflow-y-auto relative pb-24",
         !isJudgePage && "px-3 py-4 sm:px-6 sm:py-6"
       )}>
         <Outlet />
       </main>
 
-      <nav className="shrink-0 border-t bg-card/90 backdrop-blur-md pb-safe">
-        <div className="flex h-14 items-center justify-around px-2">
-          {navItems.filter(({ to }) => showDeckBuilder || (to !== "/dashboard/deck-builder" && to !== "/dashboard/decks" && to !== "/dashboard/compare")).map(({ to, icon: Icon, label }) => (
+      {/* Modern Floating Bottom Nav */}
+      <div className="fixed bottom-6 left-0 right-0 flex justify-center px-4 pointer-events-none z-50">
+        <nav className="flex h-14 items-center gap-1 rounded-full border border-white/10 bg-card/80 px-2 shadow-2xl backdrop-blur-xl pointer-events-auto">
+          {navItems.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
               to={to}
               end={to === "/dashboard"}
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 min-w-[48px] text-[11px] font-medium transition-all",
-                  isActive ? "text-primary bg-primary/10" : "text-muted-foreground active:text-foreground active:bg-muted/50"
+                  "relative flex flex-col items-center justify-center gap-1 rounded-full px-5 py-2 transition-all duration-300",
+                  isActive 
+                    ? "text-primary scale-110" 
+                    : "text-muted-foreground/60 hover:text-foreground active:scale-95"
                 )
               }
             >
-              <Icon className="h-5 w-5" />
-              {label}
+              {({ isActive }) => (
+                <>
+                  <Icon className={cn("h-5 w-5 transition-transform", isActive && "stroke-[2.5px]")} />
+                  <span className={cn(
+                    "text-[9px] font-black uppercase tracking-widest transition-opacity duration-300",
+                    isActive ? "opacity-100" : "opacity-0 absolute -bottom-4"
+                  )}>
+                    {label}
+                  </span>
+                  {isActive && (
+                    <div className="absolute -bottom-1 h-1 w-1 rounded-full bg-primary shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+                  )}
+                </>
+              )}
             </NavLink>
           ))}
-        </div>
-      </nav>
+        </nav>
+      </div>
     </div>
   );
 };

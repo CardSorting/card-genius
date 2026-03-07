@@ -409,17 +409,6 @@ const Collection = () => {
         />
       )}
 
-      {/* FAB - Mobile Only */}
-      {isMobile && !isManageMode && (
-        <div className="fixed bottom-6 right-6 z-40 animate-in fade-in zoom-in slide-in-from-bottom-10 duration-500">
-          <Link to="/dashboard/scanner">
-            <Button size="icon" className="h-14 w-14 rounded-full shadow-2xl shadow-primary/50 group active:scale-90 transition-transform">
-              <ScanLine className="h-6 w-6 transition-transform group-hover:rotate-12" />
-            </Button>
-          </Link>
-        </div>
-      )}
-
       {/* Sticky Bottom - Mobile Manage Mode */}
       {isMobile && isManageMode && (
         <div className="fixed bottom-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-t pb-safe shadow-[0_-10px_30px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom-full duration-300">
