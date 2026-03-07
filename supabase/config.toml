@@ -4,4 +4,5 @@ project_id = "ekctzsppxvxwlpudexng"
 verify_jwt = false
 
 [functions.create-checkout]
+verify_jwt = false[functions.scan-card]
 verify_jwt = false

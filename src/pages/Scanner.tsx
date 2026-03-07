@@ -35,6 +35,8 @@ import { ScannerStyles } from "@/components/scanner/ScannerStyles";
 
 const AUTO_SCAN_COOLDOWN_MS = 6000;
 
+type ScanStatus = 'idle' | 'preparing' | 'scanning' | 'processing' | 'candidates' | 'success' | 'error';
+
 const Scanner = () => {
   const { addCard } = useCollection();
   const { data: subcollections } = useSubcollections();
@@ -43,7 +45,7 @@ const Scanner = () => {
   const { videoRef, canvasRef, cameraActive, startCamera } = useScannerCamera();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [scanning, setScanning] = useState(false);
+  const [scanStatus, setScanStatus] = useState<ScanStatus>('idle');
   const [lastAutoAddedMarketPrice, setLastAutoAddedMarketPrice] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<ScanCandidate[]>([]);
   const [selectedCard, setSelectedCard] = useState<ScanCandidate | null>(null);
@@ -51,13 +53,9 @@ const Scanner = () => {
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const [frozenFrame, setFrozenFrame] = useState<string | null>(null);
   const [capturedPhotoDataUrl, setCapturedPhotoDataUrl] = useState<string | null>(null);
-  const [autoScan, setAutoScan] = useState(true);
   const [frameStability, setFrameStability] = useState(0);
   const [proximityWarning, setProximityWarning] = useState(false);
   const [glareWarning, setGlareWarning] = useState(false);
-  const [isRetrying, setIsRetrying] = useState(false);
-  const [cooldownRemaining, setCooldownRemaining] = useState(0);
-  const [stableFrameCount, setStableFrameCount] = useState(0);
   const [flyOffCard, setFlyOffCard] = useState<string | null>(null);
   const [lastAddedPrice, setLastAddedPrice] = useState<string>("");
   const [manualPrice, setManualPrice] = useState<string>("");
@@ -68,7 +66,6 @@ const Scanner = () => {
   const lastScannedHash = useRef<string | null>(null);
   const scanRingBuffer = useRef<string[]>([]);
   const lastAttemptHash = useRef<string | null>(null);
-  const lastAutoScanTime = useRef<number>(0);
 
   useEffect(() => {
     if (!lastAdded) return;
@@ -140,7 +137,7 @@ const Scanner = () => {
     }
   }, []);
 
-  const addCardToCollection = useCallback(async (card: ScanCandidate, isAuto = false, capturedPhotoDataUrl?: string, price?: number) => {
+  const addCardToCollection = useCallback(async (card: ScanCandidate, capturedPhotoDataUrl?: string, price?: number) => {
     let userPhotoUrl: string | null = null;
     if (capturedPhotoDataUrl) {
       userPhotoUrl = await uploadUserPhoto(capturedPhotoDataUrl);
@@ -167,7 +164,7 @@ const Scanner = () => {
           card_name: card.card_name,
           card_image_url: card.card_image_url,
           confidence: card.confidence,
-          auto_added: isAuto
+          auto_added: false
         }]);
       }
     });
@@ -177,13 +174,6 @@ const Scanner = () => {
     hasMovedRef.current = false;
     triggerHaptic("success");
     if (successSound.current) successSound.current.play().catch(() => { });
-
-    if (isAuto) {
-      toast({
-        title: `✓ ${card.card_name}`,
-        description: "Auto-added to collection",
-      });
-    }
   }, [addCard, game, uploadUserPhoto, toast]);
 
   const addToRingBuffer = (hash: string) => {
@@ -194,245 +184,136 @@ const Scanner = () => {
     }
   };
 
-  const processScanResults = useCallback((data: { candidates?: ScanCandidate[] }) => {
-    if (data.candidates?.length > 0) {
-      const top = data.candidates[0];
-      if (top.confidence >= 0.85) {
-        const marketPrice = top.prices?.usd || top.prices?.tcgplayer || top.prices?.eur || null;
-        setLastAutoAddedMarketPrice(marketPrice);
-        if (marketPrice) setLastAddedPrice(marketPrice);
-        addCardToCollection(top, true, capturedPhotoDataUrl || undefined);
-        setFrozenFrame(null);
-        setCapturedPhotoDataUrl(null);
-        setScanning(false);
-      } else {
-        setCandidates(data.candidates);
-        triggerHaptic("success");
-      }
-    } else {
-      toast({ title: "No card detected", description: "Try again with better lighting or zoom in.", variant: "destructive" });
-      triggerHaptic("error");
-      setFrozenFrame(null);
-      setCapturedPhotoDataUrl(null);
-    }
-  }, [addCardToCollection, capturedPhotoDataUrl, toast]);
+  const executeScan = useCallback(async (source: 'auto' | 'manual' | 'upload', uploadDataUrl?: string) => {
+    if (scanStatus !== 'idle' && scanStatus !== 'error') return;
 
-  const scanImage = async (originalImageDataUrl: string, isRetry = false) => {
-    setScanning(true);
-    if (!isRetry) {
-      setCandidates([]);
-      setSelectedCard(null);
-    }
+    setScanStatus('preparing');
+    if (source !== 'upload') setCandidates([]);
+    setSelectedCard(null);
 
     try {
-      let imageDataUrl = await resizeImage(originalImageDataUrl, 800);
-      if (!isRetry) {
-        imageDataUrl = await enhanceImage(imageDataUrl);
-      } else {
-        imageDataUrl = await applyHighContrastFilter(imageDataUrl);
-      }
+      let originalDataUrl = uploadDataUrl;
 
-      const currentHash = await calculatePhash(imageDataUrl);
-      if (lastAttemptHash.current) {
-        const frameSimilarity = compareHashes(lastAttemptHash.current, currentHash);
-        setFrameStability(frameSimilarity);
-        if (frameSimilarity < 0.50) {
-          console.log("Scan rejected: Excessive motion (Similarity:", frameSimilarity, ")");
-          if (!autoScan) toast({ title: "Moving too fast", description: "Hold still for a moment.", variant: "destructive" });
-          setFrozenFrame(null);
-          setScanning(false);
-          lastAttemptHash.current = currentHash;
-          return;
+      // 1. Capture/Prepare image
+      if (source !== 'upload') {
+        if (!videoRef.current || !canvasRef.current) throw new Error("Camera not ready");
+
+        const canvas = canvasRef.current;
+        const video = videoRef.current;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d")!.drawImage(video, 0, 0);
+        originalDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+
+        if (source === 'manual') {
+          setFrozenFrame(originalDataUrl);
+          setCapturedPhotoDataUrl(originalDataUrl);
+          triggerHaptic("click");
+        } else {
+          setCapturedPhotoDataUrl(originalDataUrl);
         }
-      }
-      lastAttemptHash.current = currentHash;
 
-      const brightness = await getBrightness(imageDataUrl);
-      if (brightness < 15) {
-        if (!autoScan) toast({ title: "Too dark", description: "Try scanning in better lighting.", variant: "destructive" });
-        setFrozenFrame(null);
-        setScanning(false);
-        return;
-      }
+        // Multi-frame best shot for auto-scan
+        if (source === 'auto') {
+          const frames = [originalDataUrl];
+          for (let i = 0; i < 2; i++) {
+            await new Promise(r => setTimeout(r, 50));
+            canvas.getContext("2d")!.drawImage(video, 0, 0);
+            frames.push(canvas.toDataURL("image/jpeg", 0.85));
+          }
+          originalDataUrl = await getBestFrame(frames);
+        }
 
-      const { blurry, score } = await isBlurry(imageDataUrl);
-      if (blurry) {
-        console.log("Scan rejected: Too blurry (Score:", score, ")");
-        if (!autoScan) toast({ title: "Image blurry", description: "Hold still for a clearer scan.", variant: "destructive" });
-        setFrozenFrame(null);
-        setScanning(false);
-        return;
-      }
-
-      const { detected, score: edgeScore } = await detectCardShape(imageDataUrl);
-      if (!detected) {
-        console.log("Card shape not detected (Score:", edgeScore, "), but proceeding anyway...");
+        const bbox = await findCardBoundingBox(originalDataUrl);
+        if (bbox && bbox.w > 0.2) {
+          originalDataUrl = await cropToBoundingBox(originalDataUrl, bbox);
+        }
+      } else if (!originalDataUrl) {
+        throw new Error("No image data provided for upload");
       }
 
+      setScanStatus('scanning');
+
+      // 2. Pre-processing & Validation
+      let processedUrl = await resizeImage(originalDataUrl, 800);
+      processedUrl = await enhanceImage(processedUrl);
+
+      const currentHash = await calculatePhash(processedUrl);
+
+      // Duplicate check
       if (scanRingBuffer.current.some(h => compareHashes(h, currentHash) > 0.96)) {
-        console.log("Duplicate scan detected in ring buffer");
         toast({ title: "Already scanned", description: "This card is already indexed.", duration: 2000 });
+        setScanStatus('idle');
         setFrozenFrame(null);
-        setScanning(false);
         return;
       }
 
+      // 3. Cache Check
       const cached = getCachedScan(game, currentHash);
       if (cached) {
-        console.log("Cache hit for hash:", currentHash);
         lastScannedHash.current = currentHash;
         addToRingBuffer(currentHash);
-        processScanResults(cached);
+        handleScanResults(cached, originalDataUrl);
         return;
       }
 
-      const { data, error } = await supabase.functions.invoke("scan-card", { body: { image: imageDataUrl, game } });
+      // 4. Remote Scan
+      let { data, error } = await supabase.functions.invoke("scan-card", { body: { image: processedUrl, game } });
       if (error) throw error;
 
-      if (!isRetry && data.candidates?.length > 0 && data.candidates[0].confidence < 0.7 && data.candidates[0].confidence > 0.3) {
-        console.log("Low confidence hit (", data.candidates[0].confidence, "), attempting high-contrast retry...");
-        setIsRetrying(true);
-        await scanImage(originalImageDataUrl, true);
-        return;
+      // 5. Sequential Retry (High Contrast) if confidence is marginal
+      if (data.candidates?.length > 0 && data.candidates[0].confidence < 0.7 && data.candidates[0].confidence > 0.3) {
+        const highContrastUrl = await applyHighContrastFilter(processedUrl);
+        const retryResult = await supabase.functions.invoke("scan-card", { body: { image: highContrastUrl, game } });
+        if (!retryResult.error && retryResult.data.candidates?.[0]?.confidence > data.candidates[0].confidence) {
+          data = retryResult.data;
+        }
       }
-      setIsRetrying(false);
 
+      // 6. Final Processing
       lastScannedHash.current = currentHash;
       if (data.candidates?.length > 0 && data.candidates[0].confidence >= 0.85) {
         setCachedScan(game, currentHash, data);
         addToRingBuffer(currentHash);
       }
 
-      processScanResults(data);
-    } catch (error) {
-      const err = error as Error;
-      toast({ title: "Scan failed", description: err.message, variant: "destructive" });
+      handleScanResults(data, originalDataUrl);
+
+    } catch (error: any) {
+      console.error("Scan error:", error);
+      let errorMessage = error.message || "An unexpected error occurred.";
+      toast({ title: "Scan failed", description: errorMessage, variant: "destructive" });
       triggerHaptic("error");
+      setScanStatus('error');
       setFrozenFrame(null);
-    } finally {
-      setScanning(false);
     }
-  };
+  }, [scanStatus, game, toast, addCardToCollection]);
 
-  const captureAndScan = useCallback(async (isAuto = false) => {
-    if (!videoRef.current || !canvasRef.current || scanning) return;
-    if (!isAuto) triggerHaptic("click");
-
-    const canvas = canvasRef.current;
-    const video = videoRef.current;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d")!.drawImage(video, 0, 0);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-
-    if (!isAuto) {
-      setFrozenFrame(dataUrl);
-      setCapturedPhotoDataUrl(dataUrl);
+  const handleScanResults = useCallback((data: { candidates?: ScanCandidate[] }, capturedUrl: string) => {
+    if (data.candidates?.length > 0) {
+      const top = data.candidates[0];
+      if (top.confidence >= 0.85) {
+        const marketPrice = top.prices?.usd || top.prices?.tcgplayer || top.prices?.eur || null;
+        setLastAutoAddedMarketPrice(marketPrice);
+        if (marketPrice) setLastAddedPrice(marketPrice);
+        addCardToCollection(top, capturedUrl);
+        setFrozenFrame(null);
+        setCapturedPhotoDataUrl(null);
+        setScanStatus('idle');
+      } else {
+        setCandidates(data.candidates);
+        setScanStatus('candidates');
+        triggerHaptic("success");
+      }
     } else {
-      setCapturedPhotoDataUrl(dataUrl);
+      toast({ title: "No card detected", description: "Try again with better lighting or zoom in.", variant: "destructive" });
+      triggerHaptic("error");
+      setScanStatus('error');
+      setFrozenFrame(null);
+      setCapturedPhotoDataUrl(null);
     }
+  }, [addCardToCollection, toast]);
 
-    let finalImageDataUrl = dataUrl;
-    if (isAuto && videoRef.current && canvasRef.current) {
-      const frames = [dataUrl];
-      for (let i = 0; i < 2; i++) {
-        await new Promise(r => setTimeout(r, 50));
-        canvasRef.current.getContext("2d")!.drawImage(videoRef.current, 0, 0);
-        frames.push(canvasRef.current.toDataURL("image/jpeg", 0.85));
-      }
-      finalImageDataUrl = await getBestFrame(frames);
-    }
-
-    const bbox = await findCardBoundingBox(finalImageDataUrl);
-    if (bbox && bbox.w > 0.2) {
-      console.log("Applying targeted crop to card boundaries:", bbox);
-      finalImageDataUrl = await cropToBoundingBox(finalImageDataUrl, bbox);
-    }
-
-    await scanImage(finalImageDataUrl);
-  }, [scanning, videoRef, canvasRef, scanImage]);
-
-  useEffect(() => {
-    if (!autoScan || !cameraActive || (scanning && !isRetrying) || candidates.length > 0) return;
-
-    let analysisInProgress = false;
-
-    const analysisLoop = async () => {
-      if (!autoScan || !cameraActive || scanning || candidates.length > 0 || analysisInProgress) {
-        requestAnimationFrame(analysisLoop);
-        return;
-      }
-
-      const timeSinceLastScan = Date.now() - lastAutoScanTime.current;
-
-      if (timeSinceLastScan < AUTO_SCAN_COOLDOWN_MS) {
-        setCooldownRemaining(Math.max(0, AUTO_SCAN_COOLDOWN_MS - timeSinceLastScan));
-        requestAnimationFrame(analysisLoop);
-        return;
-      }
-
-      setCooldownRemaining(0);
-
-      if (videoRef.current && canvasRef.current) {
-        analysisInProgress = true;
-        const canvas = canvasRef.current;
-        const video = videoRef.current;
-        const ctx = canvas.getContext("2d", { alpha: false });
-        if (ctx) {
-          canvas.width = 160;
-          canvas.height = 120;
-          ctx.drawImage(video, 0, 0, 160, 120);
-          const analysisUrl = canvas.toDataURL("image/jpeg", 0.5);
-          const currentHash = await calculatePhash(analysisUrl);
-
-          if (lastAttemptHash.current) {
-            const stability = compareHashes(lastAttemptHash.current, currentHash);
-            setFrameStability(stability);
-
-            const bbox = await findCardBoundingBox(analysisUrl);
-            const isTooFar = !!bbox && bbox.w < 0.4;
-            setProximityWarning(isTooFar);
-
-            const glareScore = await detectGlare(analysisUrl);
-            const isGlarey = glareScore > 0.07;
-            setGlareWarning(isGlarey);
-
-            if (stability < 0.45) hasMovedRef.current = true;
-
-            if (cooldownRemaining > 0) {
-              if (hasMovedRef.current && stability > 0.92 && !isTooFar && !isGlarey) {
-                setCooldownRemaining(0);
-                lastAutoScanTime.current = 0;
-              }
-            }
-
-            if (stability > 0.92 && !isTooFar && !isGlarey && (cooldownRemaining === 0 && hasMovedRef.current)) {
-              setStableFrameCount(prev => {
-                const updated = prev + 1;
-                if (updated > 0 && updated < 3) triggerHaptic("click");
-                if (updated === 1 && !scanning) captureAndScan(true);
-                if (updated >= 3) {
-                  lastAutoScanTime.current = Date.now();
-                  captureAndScan(true);
-                  return 0;
-                }
-                return updated;
-              });
-            } else {
-              setStableFrameCount(0);
-            }
-          }
-          lastAttemptHash.current = currentHash;
-        }
-        analysisInProgress = false;
-      }
-
-      setTimeout(() => requestAnimationFrame(analysisLoop), 100);
-    };
-
-    const requestId = requestAnimationFrame(analysisLoop);
-    return () => cancelAnimationFrame(requestId);
-  }, [autoScan, cameraActive, scanning, candidates.length, captureAndScan, isRetrying, cooldownRemaining, videoRef, canvasRef]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -440,9 +321,7 @@ const Scanner = () => {
     const reader = new FileReader();
     reader.onload = async (ev) => {
       const dataUrl = ev.target?.result as string;
-      setFrozenFrame(dataUrl);
-      setCapturedPhotoDataUrl(dataUrl);
-      await scanImage(dataUrl);
+      await executeScan('upload', dataUrl);
     };
     reader.readAsDataURL(file);
     e.target.value = "";
@@ -450,7 +329,7 @@ const Scanner = () => {
 
   const handleManualAdd = (card: ScanCandidate) => {
     const price = manualPrice ? parseFloat(manualPrice) : undefined;
-    addCardToCollection(card, false, capturedPhotoDataUrl || undefined, isNaN(price as any) ? undefined : price);
+    addCardToCollection(card, capturedPhotoDataUrl || undefined, isNaN(price as any) ? undefined : price);
     setCandidates([]);
     setSelectedCard(null);
     setFrozenFrame(null);
@@ -463,6 +342,7 @@ const Scanner = () => {
     setSelectedCard(null);
     setFrozenFrame(null);
     setCapturedPhotoDataUrl(null);
+    setScanStatus('idle');
   };
 
   return (
@@ -472,8 +352,8 @@ const Scanner = () => {
       <ScannerHeader
         gameLabel={gameLabel}
         scanHistoryCount={scanHistory.length}
-        autoScan={autoScan}
-        setAutoScan={setAutoScan}
+        autoScan={false}
+        setAutoScan={() => { }}
       />
 
       {/* Subcollection Picker */}
@@ -523,16 +403,16 @@ const Scanner = () => {
         <ScannerViewfinder
           cameraActive={cameraActive}
           candidatesCount={candidates.length}
-          cooldownRemaining={cooldownRemaining}
+          cooldownRemaining={0}
           AUTO_SCAN_COOLDOWN_MS={AUTO_SCAN_COOLDOWN_MS}
-          scanning={scanning}
-          stableFrameCount={stableFrameCount}
-          hasMoved={hasMovedRef.current}
-          proximityWarning={proximityWarning}
-          glareWarning={glareWarning}
+          scanning={scanStatus === 'scanning' || scanStatus === 'processing'}
+          stableFrameCount={0}
+          hasMoved={false}
+          proximityWarning={false}
+          glareWarning={false}
         />
 
-        {scanning && <div className="scan-animation" />}
+        {(scanStatus === 'scanning' || scanStatus === 'processing') && <div className="scan-animation" />}
 
         <ScannerCandidates
           candidates={candidates}
@@ -546,11 +426,11 @@ const Scanner = () => {
         />
 
         <ScannerFooter
-          scanning={scanning}
-          isRetrying={isRetrying}
+          scanning={scanStatus === 'preparing' || scanStatus === 'scanning' || scanStatus === 'processing'}
+          isRetrying={false}
           candidatesCount={candidates.length}
           cameraActive={cameraActive}
-          captureAndScan={() => captureAndScan()}
+          captureAndScan={() => executeScan('manual')}
           onUploadClick={() => fileInputRef.current?.click()}
         />
       </div>
