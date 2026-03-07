@@ -1,4 +1,6 @@
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
     MessageSquare,
     ShoppingBag,
@@ -13,15 +15,28 @@ import {
     Palette,
     ShieldCheck,
     HelpCircle,
-    Mail
+    Mail,
+    User,
+    Settings,
+    Bell
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAdmin } from "@/hooks/useAdmin";
+import { useAuth } from "@/hooks/useAuth";
+import { Haptics, ImpactStyle } from "@capacitor/haptics";
+import { Capacitor } from "@capacitor/core";
 
 const FeatureHub = () => {
     const navigate = useNavigate();
     const { isAdmin } = useAdmin();
+    const { user } = useAuth();
+
+    const triggerHaptic = async (style: ImpactStyle = ImpactStyle.Light) => {
+        if (Capacitor.isNativePlatform()) {
+            await Haptics.impact({ style });
+        }
+    };
 
     const sections = [
         {
@@ -43,7 +58,7 @@ const FeatureHub = () => {
                 },
                 {
                     title: "Messages",
-                    description: "Chat with buyers, sellers, and friends",
+                    description: "Chat with buyers and sellers",
                     icon: MessageSquare,
                     to: "/dashboard/messages",
                     color: "bg-amber-500/10 text-amber-500 border-amber-500/20",
@@ -138,48 +153,90 @@ const FeatureHub = () => {
         });
     }
 
+    const handleFeatureClick = (to: string) => {
+        triggerHaptic(ImpactStyle.Light);
+        navigate(to);
+    };
+
     return (
-        <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
-            <div className="flex flex-col gap-1.5 px-1">
-                <h1 className="text-2xl font-black tracking-tight flex items-center gap-2">
-                    Feature Hub <Sparkles className="h-5 w-5 text-primary" />
-                </h1>
-                <p className="text-sm text-muted-foreground font-medium">
-                    Access all your tools and community features in one place.
-                </p>
+        <div className="flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+            {/* Profile Hero Section */}
+            <div className="relative px-1 pt-2">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                        <div className="h-16 w-16 rounded-[2rem] bg-primary/10 flex items-center justify-center border border-primary/5 shadow-inner">
+                            <User className="h-8 w-8 text-primary" />
+                        </div>
+                        <div className="flex flex-col">
+                            <h1 className="text-2xl font-black tracking-tighter italic leading-none">
+                                {user?.email?.split('@')[0] || "Collector"}
+                            </h1>
+                            <div className="flex items-center gap-1.5 mt-1.5">
+                                <Badge variant="secondary" className="text-[8px] font-black uppercase tracking-widest px-2 py-0.5 border-none bg-emerald-500/10 text-emerald-500">
+                                    Pro Collector
+                                </Badge>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="icon" className="h-10 w-10 rounded-2xl bg-muted/30 border border-white/5 active:scale-90 transition-transform">
+                            <Bell className="h-5 w-5 text-muted-foreground" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-10 w-10 rounded-2xl bg-muted/30 border border-white/5 active:scale-90 transition-transform">
+                            <Settings className="h-5 w-5 text-muted-foreground" />
+                        </Button>
+                    </div>
+                </div>
             </div>
 
-            <div className="space-y-8">
+            <div className="space-y-10">
                 {sections.map((section) => (
-                    <div key={section.title} className="space-y-3">
-                        <h2 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50 px-1">
-                            {section.title}
-                        </h2>
+                    <div key={section.title} className="space-y-4">
+                        <div className="flex items-center gap-3 px-1">
+                            <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/40 whitespace-nowrap">
+                                {section.title}
+                            </h2>
+                            <div className="h-px flex-1 bg-white/5" />
+                        </div>
                         <div className="grid grid-cols-1 gap-3">
                             {section.features.map((feature) => (
                                 <Card
                                     key={feature.title}
                                     className={cn(
-                                        "group relative overflow-hidden transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer border-white/5 bg-card/50 backdrop-blur-sm",
-                                        "hover:bg-accent/5"
+                                        "group relative overflow-hidden transition-all duration-500 hover:scale-[1.01] active:scale-[0.98] cursor-pointer border-white/5 bg-card/40 backdrop-blur-sm shadow-sm",
+                                        "hover:bg-accent/5 hover:border-white/10 rounded-[2rem]"
                                     )}
-                                    onClick={() => navigate(feature.to)}
+                                    onClick={() => handleFeatureClick(feature.to)}
                                 >
-                                    <div className="p-4 flex items-center gap-4">
-                                        <div className={cn("p-2 rounded-xl border shrink-0 transition-transform group-hover:scale-110", feature.color)}>
-                                            <feature.icon className="h-5 w-5" />
+                                    <div className="p-5 flex items-center gap-5">
+                                        <div className={cn("p-3 rounded-2xl border shrink-0 transition-all duration-500 group-hover:scale-110 shadow-lg", feature.color)}>
+                                            <feature.icon className="h-6 w-6" />
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <h3 className="font-bold text-sm leading-tight">{feature.title}</h3>
-                                            <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">{feature.description}</p>
+                                            <h3 className="font-black text-sm leading-tight tracking-tight uppercase">{feature.title}</h3>
+                                            <p className="text-[11px] text-muted-foreground font-medium line-clamp-1 mt-1 italic">{feature.description}</p>
                                         </div>
-                                        <ChevronRight className="h-4 w-4 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
+                                        <div className="h-8 w-8 rounded-full bg-muted/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 translate-x-2 group-hover:translate-x-0">
+                                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                                        </div>
                                     </div>
+                                    {/* Animated Background Glow */}
+                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:animate-shimmer pointer-events-none" />
                                 </Card>
                             ))}
                         </div>
                     </div>
                 ))}
+            </div>
+
+            {/* Hub Footer */}
+            <div className="flex flex-col items-center py-8 gap-4 opacity-30 px-1">
+                <div className="flex items-center gap-4 w-full">
+                    <div className="h-px flex-1 bg-white/5" />
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    <div className="h-px flex-1 bg-white/5" />
+                </div>
+                <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground">End of Hub</p>
             </div>
         </div>
     );
