@@ -393,16 +393,16 @@ const Scanner = () => {
             const isGlarey = glareScore > 0.07;
             setGlareWarning(isGlarey);
 
-            if (stability < 0.45) hasMovedRef.current = true;
+            if (stability < 0.40) hasMovedRef.current = true;
 
             if (cooldownRemaining > 0) {
-              if (hasMovedRef.current && stability > 0.92 && !isTooFar && !isGlarey) {
+              if (hasMovedRef.current && stability > 0.85 && !isTooFar && !isGlarey) {
                 setCooldownRemaining(0);
                 lastAutoScanTime.current = 0;
               }
             }
 
-            if (stability > 0.92 && !isTooFar && !isGlarey && (cooldownRemaining === 0 && hasMovedRef.current)) {
+            if (stability > 0.85 && !isTooFar && (cooldownRemaining === 0 && hasMovedRef.current)) {
               setStableFrameCount(prev => {
                 const updated = prev + 1;
                 if (updated > 0 && updated < 3) triggerHaptic("click");
