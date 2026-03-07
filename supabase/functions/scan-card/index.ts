@@ -427,7 +427,10 @@ serve(async (req) => {
       console.log(`[scan-card] Parsed ${identifications.length} identification(s): ${identifications.map(i => i.name).join(", ")}`);
     } catch {
       console.warn("[scan-card] Failed to parse AI response as JSON:", content.slice(0, 300));
-      return new Response(JSON.stringify({ error: "Could not identify card", candidates: [] }), {
+      return new Response(JSON.stringify({
+        warning: "parse_failed",
+        candidates: [buildNonBlockingFallback(game, "Could not confidently parse scanner output. Please confirm this card manually.")],
+      }), {
         status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
