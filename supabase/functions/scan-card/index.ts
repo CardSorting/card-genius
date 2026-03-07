@@ -138,6 +138,7 @@ Respond with ONLY valid JSON in this format:
 {
   "game": "mtg" | "yugioh" | "onepiece",
   "confidence": 0.0-1.0,
+  "tip": "A short, premium identification tip or fun fact about this card (max 15 words)",
   "candidates": [
     {
       "name": "...",
@@ -188,6 +189,7 @@ If you cannot identify the card, set confidence to 0.`;
 
     let identifications: Identification[];
     let detectedGame: string = game;
+    let parsed: any = null;
 
     try {
       // Find JSON block if it exists
@@ -212,7 +214,7 @@ If you cannot identify the card, set confidence to 0.`;
       }
 
       const cleaned = jsonString.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
-      const parsed = JSON.parse(cleaned);
+      parsed = JSON.parse(cleaned);
 
       if (parsed.game && parsed.candidates) {
         detectedGame = parsed.game;
@@ -451,7 +453,11 @@ If you cannot identify the card, set confidence to 0.`;
     }
 
     console.log(`[scan-card] Returning ${candidates.length} candidates to client. Detected game: ${detectedGame}`);
-    return new Response(JSON.stringify({ candidates, detectedGame }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({
+      candidates,
+      detectedGame,
+      tip: (parsed as any).tip || null
+    }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     console.error("[scan-card] FINAL CRITICAL ERROR:", e);
     return new Response(JSON.stringify({

@@ -6,12 +6,18 @@ interface ScannerViewfinderProps {
   cameraActive: boolean;
   candidatesCount: number;
   scanning: boolean;
+  stability?: number;
+  proximityWarning?: boolean;
+  glareWarning?: boolean;
 }
 
 export const ScannerViewfinder = ({
   cameraActive,
   candidatesCount,
   scanning,
+  stability = 1,
+  proximityWarning = false,
+  glareWarning = false,
 }: ScannerViewfinderProps) => {
   if (!cameraActive || candidatesCount > 0) return null;
 
@@ -90,9 +96,26 @@ export const ScannerViewfinder = ({
 
       {/* Hint text at the bottom */}
       {!scanning && (
-        <p className="mt-12 text-[11px] font-medium text-white/30 uppercase tracking-[0.3em] animate-pulse">
-          Align card & tap button
-        </p>
+        <div className="mt-12 flex flex-col items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-700">
+          {glareWarning && (
+            <Badge variant="destructive" className="bg-red-500/20 text-red-400 border-red-500/50 animate-pulse uppercase text-[9px] tracking-widest font-black py-0.5 px-2">
+              Glare Detected
+            </Badge>
+          )}
+          {proximityWarning && (
+            <Badge variant="outline" className="bg-amber-500/10 text-amber-400 border-amber-500/30 uppercase text-[9px] tracking-widest font-black py-0.5 px-2">
+              Move Closer
+            </Badge>
+          )}
+          {stability === 0 && (
+            <Badge variant="outline" className="bg-blue-500/10 text-blue-400 border-blue-500/30 uppercase text-[9px] tracking-widest font-black py-0.5 px-2">
+              Hold Steady
+            </Badge>
+          )}
+          <p className="text-[11px] font-medium text-white/30 uppercase tracking-[0.3em]">
+            Align card & tap button
+          </p>
+        </div>
       )}
     </div>
   );

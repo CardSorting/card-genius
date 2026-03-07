@@ -33,7 +33,7 @@ import { ScannerFooter } from "@/components/scanner/ScannerFooter";
 import { SuccessAnimation } from "@/components/scanner/SuccessAnimation";
 import { ScannerStyles } from "@/components/scanner/ScannerStyles";
 
-const AUTO_SCAN_COOLDOWN_MS = 6000;
+// Premium manual-only scanning configuration
 
 type ScanStatus = 'idle' | 'preparing' | 'scanning' | 'processing' | 'candidates' | 'success' | 'error';
 
@@ -67,11 +67,14 @@ const Scanner = () => {
   const scanRingBuffer = useRef<string[]>([]);
   const lastAttemptHash = useRef<string | null>(null);
 
+  const [aiTip, setAiTip] = useState<string | null>(null);
+
   useEffect(() => {
     if (!lastAdded) return;
     const t = setTimeout(() => {
       setLastAdded(null);
       setLastAddedPrice("");
+      setAiTip(null);
     }, 8000);
     return () => clearTimeout(t);
   }, [lastAdded]);
@@ -216,17 +219,6 @@ const Scanner = () => {
           setCapturedPhotoDataUrl(originalDataUrl);
         }
 
-        // Multi-frame best shot for auto-scan
-        if (source === 'auto') {
-          const frames = [originalDataUrl];
-          for (let i = 0; i < 2; i++) {
-            await new Promise(r => setTimeout(r, 50));
-            canvas.getContext("2d")!.drawImage(video, 0, 0);
-            frames.push(canvas.toDataURL("image/jpeg", 0.85));
-          }
-          originalDataUrl = await getBestFrame(frames);
-        }
-
         const bbox = await findCardBoundingBox(originalDataUrl);
         if (bbox && bbox.w > 0.2) {
           originalDataUrl = await cropToBoundingBox(originalDataUrl, bbox);
@@ -280,6 +272,7 @@ const Scanner = () => {
       if (data.candidates?.length > 0 && data.candidates[0].confidence >= 0.85) {
         setCachedScan(detectedGame || game, currentHash, data);
         addToRingBuffer(currentHash);
+        if (data.tip) setAiTip(data.tip);
       }
 
       handleScanResults(data, originalDataUrl, detectedGame);
@@ -305,6 +298,41 @@ const Scanner = () => {
       setFrozenFrame(null);
     }
   }, [scanStatus, game, toast, addCardToCollection]);
+
+  // Frame Analysis Loop for Visual Hints (Non-blocking)
+  useEffect(() => {
+    if (!cameraActive || scanStatus !== 'idle' || Capacitor.isNativePlatform()) return;
+
+    let active = true;
+    const analyzeFrame = async () => {
+      if (!videoRef.current || !canvasRef.current || !active) return;
+
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+
+      // Sample frame
+      canvas.width = 300; // Small scale for performance
+      canvas.height = (video.videoHeight / video.videoWidth) * 300;
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) return;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.5);
+
+      // Check Blur & Glare
+      const blur = await isBlurry(dataUrl);
+      const glare = await detectGlare(dataUrl);
+      const bbox = await findCardBoundingBox(dataUrl);
+
+      setFrameStability(blur.blurry ? 0 : 1);
+      setGlareWarning(glare > 0.1);
+      setProximityWarning(bbox ? bbox.w < 0.35 : false);
+
+      if (active) setTimeout(analyzeFrame, 500); // Analyze twice a second
+    };
+
+    analyzeFrame();
+    return () => { active = false; };
+  }, [cameraActive, scanStatus, videoRef, canvasRef]);
 
   const handleScanResults = useCallback((data: { candidates?: ScanCandidate[] }, capturedUrl: string, detectedGame?: string) => {
     if (data.candidates?.length > 0) {
@@ -433,6 +461,9 @@ const Scanner = () => {
           cameraActive={cameraActive}
           candidatesCount={candidates.length}
           scanning={scanStatus === 'scanning' || scanStatus === 'processing'}
+          stability={frameStability}
+          proximityWarning={proximityWarning}
+          glareWarning={glareWarning}
         />
 
         {(scanStatus === 'scanning' || scanStatus === 'processing') && <div className="scan-animation" />}
@@ -457,7 +488,7 @@ const Scanner = () => {
         />
       </div>
 
-      <SuccessAnimation flyOffCard={flyOffCard} />
+      <SuccessAnimation flyOffCard={flyOffCard} tip={aiTip} />
 
       <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
       <canvas ref={canvasRef} className="hidden" />

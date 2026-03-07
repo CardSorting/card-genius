@@ -18,7 +18,7 @@ export const ScannerHeader = ({
         <p className="text-[10px] font-bold text-white/40 uppercase tracking-[0.2em]">
           {scanHistoryCount > 0
             ? `${scanHistoryCount} card${scanHistoryCount !== 1 ? "s" : ""} indexed`
-            : `Point at ${gameLabel} card`}
+            : `Point at any TCG card`}
         </p>
       </div>
       <div className="flex items-center gap-2">

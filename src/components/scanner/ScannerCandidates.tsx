@@ -17,6 +17,13 @@ const getMarketLabel = (prices?: CardPrices): string => {
   return "";
 };
 
+const getGameLabel = (game?: string) => {
+  if (game === "mtg") return "MTG";
+  if (game === "yugioh") return "YGO";
+  if (game === "onepiece") return "OP";
+  return null;
+};
+
 interface ScannerCandidatesProps {
   candidates: ScanCandidate[];
   selectedCard: ScanCandidate | null;
@@ -83,6 +90,11 @@ export const ScannerCandidates = ({
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-medium truncate leading-tight">{c.card_name}</p>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {getGameLabel((c as any).detectedGame) && (
+                        <Badge variant="secondary" className="text-[8px] h-3.5 px-1 bg-white/10 border-white/5 text-white/70">
+                          {getGameLabel((c as any).detectedGame)}
+                        </Badge>
+                      )}
                       {price && (
                         <span className={cn(
                           "text-[10px] font-black tabular-nums",
