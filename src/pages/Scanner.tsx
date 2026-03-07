@@ -323,41 +323,47 @@ const Scanner = () => {
   };
 
   const captureAndScan = useCallback(async (isAuto = false) => {
-    if (!videoRef.current || !canvasRef.current || scanning) return;
-    if (!isAuto) triggerHaptic("click");
+    if (!videoRef.current || !canvasRef.current || scanning || scanInFlightRef.current || captureInProgressRef.current) return;
+    captureInProgressRef.current = true;
 
-    const canvas = canvasRef.current;
-    const video = videoRef.current;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d")!.drawImage(video, 0, 0);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    try {
+      if (!isAuto) triggerHaptic("click");
 
-    if (!isAuto) {
-      setFrozenFrame(dataUrl);
-      setCapturedPhotoDataUrl(dataUrl);
-    } else {
-      setCapturedPhotoDataUrl(dataUrl);
-    }
+      const canvas = canvasRef.current;
+      const video = videoRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d")!.drawImage(video, 0, 0);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
 
-    let finalImageDataUrl = dataUrl;
-    if (isAuto && videoRef.current && canvasRef.current) {
-      const frames = [dataUrl];
-      for (let i = 0; i < 2; i++) {
-        await new Promise(r => setTimeout(r, 50));
-        canvasRef.current.getContext("2d")!.drawImage(videoRef.current, 0, 0);
-        frames.push(canvasRef.current.toDataURL("image/jpeg", 0.85));
+      if (!isAuto) {
+        setFrozenFrame(dataUrl);
+        setCapturedPhotoDataUrl(dataUrl);
+      } else {
+        setCapturedPhotoDataUrl(dataUrl);
       }
-      finalImageDataUrl = await getBestFrame(frames);
-    }
 
-    const bbox = await findCardBoundingBox(finalImageDataUrl);
-    if (bbox && bbox.w > 0.2) {
-      console.log("Applying targeted crop to card boundaries:", bbox);
-      finalImageDataUrl = await cropToBoundingBox(finalImageDataUrl, bbox);
-    }
+      let finalImageDataUrl = dataUrl;
+      if (isAuto && videoRef.current && canvasRef.current) {
+        const frames = [dataUrl];
+        for (let i = 0; i < 2; i++) {
+          await new Promise(r => setTimeout(r, 50));
+          canvasRef.current.getContext("2d")!.drawImage(videoRef.current, 0, 0);
+          frames.push(canvasRef.current.toDataURL("image/jpeg", 0.85));
+        }
+        finalImageDataUrl = await getBestFrame(frames);
+      }
 
-    await scanImage(finalImageDataUrl);
+      const bbox = await findCardBoundingBox(finalImageDataUrl);
+      if (bbox && bbox.w > 0.2) {
+        console.log("Applying targeted crop to card boundaries:", bbox);
+        finalImageDataUrl = await cropToBoundingBox(finalImageDataUrl, bbox);
+      }
+
+      await scanImage(finalImageDataUrl);
+    } finally {
+      captureInProgressRef.current = false;
+    }
   }, [scanning, videoRef, canvasRef, scanImage]);
 
   useEffect(() => {
