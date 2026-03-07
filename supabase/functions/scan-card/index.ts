@@ -40,6 +40,11 @@ interface OnepieceCardIdentification {
   confidence: number;
 }
 
+interface UniversalIdentification {
+  game: "mtg" | "yugioh" | "onepiece";
+  data: Identification;
+}
+
 type Identification = YgoCardIdentification | MtgCardIdentification | OnepieceCardIdentification;
 
 // Simple in-memory rate limiting (per function instance)
@@ -121,76 +126,45 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    const systemPrompts: Record<string, string> = {
+    const UNIVERSAL_SYSTEM_PROMPT = `You are a multi-TCG card identifier for Magic: The Gathering (MTG), Yu-Gi-Oh!, and One Piece TCG. 
+Your goal is to detect which game the card belongs to and extract its specific data.
 
-      mtg: `You are a Magic: The Gathering card identifier. Given an image of an MTG card, extract:
-- Card name (exactly as printed)
-- Set name
-- Collector number
-- Card type (Creature, Instant, Sorcery, Enchantment, Artifact, Planeswalker, Land)
-- Mana cost (e.g. "{2}{W}{U}")
-- Color identity (array of W, U, B, R, G)
+RULES:
+1. For MTG cards: Extract name, set, number, type, mana_cost, color_identity (W,U,B,R,G).
+2. For Yu-Gi-Oh! cards: Extract name, type (Monster/Spell/Trap), attribute, level, atk, def, race, passcode (8 digits), set_code (e.g. LOB-001).
+3. For One Piece cards: Extract name, card_id (e.g. OP01-001), type (Leader/Character/Event/Stage), color, cost, power, counter.
 
-Respond with ONLY valid JSON: {"name": "...", "set": "...", "number": "...", "type": "...", "mana_cost": "...", "color_identity": ["W"], "confidence": 0.0-1.0}
-If you detect it is NOT an MTG card, still provide the identification in the JSON format above (e.g., name of the card) but set confidence lower. 
-If you can identify multiple possible cards, return an array of objects.`,
+Respond with ONLY valid JSON in this format:
+{
+  "game": "mtg" | "yugioh" | "onepiece",
+  "confidence": 0.0-1.0,
+  "candidates": [
+    {
+      "name": "...",
+      // ... include all game-specific fields here ...
+      "confidence": 0.0-1.0
+    }
+  ]
+}
 
-      yugioh: `You are a Yu-Gi-Oh! card identifier. Given an image of a Yu-Gi-Oh! card, extract:
-- Card name (exactly as printed)
-- Card type (Monster, Spell, Trap, or subtypes like Fusion Monster, Synchro Monster, Xyz Monster, Link Monster)
-- Attribute (DARK, LIGHT, WATER, FIRE, EARTH, WIND, DIVINE) — for monsters only
-- Level/Rank (number) — for monsters only
-- ATK and DEF values — for monsters only
-- Monster type/race (e.g. Warrior, Spellcaster, Dragon)
-- Passcode (8-digit number, usually in the bottom-left corner)
-- Set Code (e.g., LOB-001, SDY-006, located below the image on the right)
-
-VISUAL CUES & OCR TIPS: 
-- Purple=Fusion, White=Synchro, Black=Xyz, Blue=Link, Dark Blue=Ritual
-- Split-tone (Monster/Green)=Pendulum
-- OCR CONFUSIONS: Look closely at small text. "0" can look like "8", "D" like "O", "1" like "I".
-- Bracketed text [Type / Subtype] is the MOST reliable source of truth.
-
-Respond with ONLY valid JSON: {"name": "...", "type": "...", "attribute": "...", "level": N, "atk": N, "def": N, "race": "...", "passcode": "...", "set_code": "...", "confidence": 0.0-1.0}
-If you detect it is NOT a Yu-Gi-Oh! card, still provide the identification in the JSON format above (e.g., name of the card) but set confidence lower.
-If you can identify multiple possible cards, return an array of objects.`,
-
-      onepiece: `You are a One Piece TCG card identifier. Given an image of a One Piece card, extract:
-- Card name (exactly as printed)
-- Card ID (e.g., OP01-001, ST01-001, printed on the card)
-- Card type (Leader, Character, Event, Stage, DON!!)
-- Color (Red, Blue, Green, Purple, Black, Yellow — can be multi-color)
-- Cost (DON!! cost number)
-- Power (number, for Characters and Leaders)
-- Counter value (number, if present: +1000 or +2000)
-
-VISUAL CUES:
-- Red border = Red, Blue border = Blue, Green border = Green, Purple border = Purple, Black border = Black, Yellow border = Yellow
-- Leaders have a unique wider card frame
-- Card ID is in the bottom-left corner (e.g., OP01-001)
-- Counter value is shown with a shield icon
-
-Respond with ONLY valid JSON: {"name": "...", "card_id": "...", "type": "...", "color": "...", "cost": N, "power": N, "counter": N, "confidence": 0.0-1.0}
-If you detect it is NOT a One Piece card, still provide the identification in the JSON format above (e.g., name of the card) but set confidence lower.
-If you can identify multiple possible cards, return an array of objects.`,
-    };
+If you cannot identify the card, set confidence to 0.`;
 
     const gameLabels: Record<string, string> = {
       mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!", onepiece: "One Piece TCG",
     };
 
-    console.log(`[scan-card] Dispatching AI identification request for ${game}...`);
+    console.log(`[scan-card] Dispatching UNIVERSAL AI identification request...`);
     const aiResponse = await fetchWithTimeout("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "google/gemini-2.0-flash",
         messages: [
-          { role: "system", content: systemPrompts[game] || systemPrompts.mtg },
+          { role: "system", content: UNIVERSAL_SYSTEM_PROMPT },
           {
             role: "user",
             content: [
-              { type: "text", text: `Identify this ${gameLabels[game] || "Magic: The Gathering"} card:` },
+              { type: "text", text: `Identify this trading card. It is likely from ${gameLabels[game] || "a TCG"}:` },
               { type: "image_url", image_url: { url: image } },
             ],
           },
@@ -213,6 +187,8 @@ If you can identify multiple possible cards, return an array of objects.`,
     const content = aiData.choices?.[0]?.message?.content || "";
 
     let identifications: Identification[];
+    let detectedGame: string = game;
+
     try {
       // Find JSON block if it exists
       let jsonString = content;
@@ -237,8 +213,15 @@ If you can identify multiple possible cards, return an array of objects.`,
 
       const cleaned = jsonString.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
       const parsed = JSON.parse(cleaned);
-      identifications = Array.isArray(parsed) ? parsed : [parsed];
-      console.log(`[scan-card] Parsed ${identifications.length} candidates from AI content`);
+
+      if (parsed.game && parsed.candidates) {
+        detectedGame = parsed.game;
+        identifications = parsed.candidates;
+      } else {
+        identifications = Array.isArray(parsed) ? parsed : [parsed];
+      }
+
+      console.log(`[scan-card] Parsed ${identifications.length} candidates from AI content. Detected game: ${detectedGame}`);
     } catch (e) {
       console.error(`[scan-card] JSON parse failed on AI content. Raw content (up to 500 chars): ${content.substring(0, 500)}`);
       return new Response(JSON.stringify({ error: "Could not identify card", candidates: [] }), {
@@ -248,7 +231,7 @@ If you can identify multiple possible cards, return an array of objects.`,
 
     const candidates = [];
 
-    if (game === "yugioh") {
+    if (detectedGame === "yugioh") {
       const getSpecificYgoType = (type: string = "") => {
         if (type.includes("Fusion")) return "Fusion Monster";
         if (type.includes("Synchro")) return "Synchro Monster";
@@ -333,7 +316,7 @@ If you can identify multiple possible cards, return an array of objects.`,
           console.error(`[scan-card] YGO lookup failed for ${id.name}:`, err);
         }
       }
-    } else if (game === "onepiece") {
+    } else if (detectedGame === "onepiece") {
       for (const rawId of identifications.slice(0, 3)) {
         const id = rawId as OnepieceCardIdentification;
         try {
@@ -391,7 +374,7 @@ If you can identify multiple possible cards, return an array of objects.`,
           await new Promise(r => setTimeout(r, 100));
         } catch { /* skip */ }
       }
-    } else if (game === "mtg") {
+    } else if (detectedGame === "mtg") {
       for (const rawId of identifications.slice(0, 3)) {
         const id = rawId as MtgCardIdentification;
         try {
@@ -448,27 +431,27 @@ If you can identify multiple possible cards, return an array of objects.`,
       const fallback: Record<string, unknown> = {
         card_id: `manual-${crypto.randomUUID()}`, card_name: id.name || "Unknown",
         card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
-        card_type: (id as any).type || (game === "mtg" ? "Creature" : game === "onepiece" ? "Character" : "Monster"),
+        card_type: (id as any).type || (detectedGame === "mtg" ? "Creature" : detectedGame === "onepiece" ? "Character" : "Monster"),
         energy_type: "",
         confidence: (id.confidence || 0.5) * 0.7,
       };
-      if (game === "yugioh") {
+      if (detectedGame === "yugioh") {
         const yid = id as YgoCardIdentification;
         fallback.atk = yid.atk; fallback.def = yid.def; fallback.level = yid.level; fallback.attribute = yid.attribute || ""; fallback.card_race = yid.race || "";
       }
-      if (game === "mtg") {
+      if (detectedGame === "mtg") {
         const mid = id as MtgCardIdentification;
         fallback.mana_cost = mid.mana_cost || ""; fallback.color_identity = mid.color_identity || []; fallback.cmc = 0; fallback.rarity = ""; fallback.oracle_text = "";
       }
-      if (game === "onepiece") {
+      if (detectedGame === "onepiece") {
         const oid = id as OnepieceCardIdentification;
         fallback.attribute = oid.color || ""; fallback.description = "";
       }
       candidates.push(fallback);
     }
 
-    console.log(`[scan-card] Returning ${candidates.length} candidates to client.`);
-    return new Response(JSON.stringify({ candidates }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    console.log(`[scan-card] Returning ${candidates.length} candidates to client. Detected game: ${detectedGame}`);
+    return new Response(JSON.stringify({ candidates, detectedGame }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     console.error("[scan-card] FINAL CRITICAL ERROR:", e);
     return new Response(JSON.stringify({

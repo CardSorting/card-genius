@@ -137,14 +137,17 @@ const Scanner = () => {
     }
   }, []);
 
-  const addCardToCollection = useCallback(async (card: ScanCandidate, capturedPhotoDataUrl?: string, price?: number) => {
+  const addCardToCollection = useCallback(async (card: ScanCandidate, capturedPhotoDataUrl?: string, price?: number, detectedGame?: string) => {
     let userPhotoUrl: string | null = null;
     if (capturedPhotoDataUrl) {
       userPhotoUrl = await uploadUserPhoto(capturedPhotoDataUrl);
     }
 
+    // Use the detected game from AI or fallback to current context
+    const finalGame = (detectedGame as any) || game;
+
     addCard.mutate({
-      game: game,
+      game: finalGame,
       card_id: card.card_id,
       card_name: card.card_name,
       card_image_url: card.card_image_url,
@@ -261,10 +264,12 @@ const Scanner = () => {
       let { data, error } = await supabase.functions.invoke("scan-card", { body: { image: processedUrl, game } });
       if (error) throw error;
 
+      const detectedGame = data.detectedGame;
+
       // 5. Sequential Retry (High Contrast) if confidence is marginal
       if (data.candidates?.length > 0 && data.candidates[0].confidence < 0.7 && data.candidates[0].confidence > 0.3) {
         const highContrastUrl = await applyHighContrastFilter(processedUrl);
-        const retryResult = await supabase.functions.invoke("scan-card", { body: { image: highContrastUrl, game } });
+        const retryResult = await supabase.functions.invoke("scan-card", { body: { image: highContrastUrl, game: detectedGame || game } });
         if (!retryResult.error && retryResult.data.candidates?.[0]?.confidence > data.candidates[0].confidence) {
           data = retryResult.data;
         }
@@ -273,11 +278,11 @@ const Scanner = () => {
       // 6. Final Processing
       lastScannedHash.current = currentHash;
       if (data.candidates?.length > 0 && data.candidates[0].confidence >= 0.85) {
-        setCachedScan(game, currentHash, data);
+        setCachedScan(detectedGame || game, currentHash, data);
         addToRingBuffer(currentHash);
       }
 
-      handleScanResults(data, originalDataUrl);
+      handleScanResults(data, originalDataUrl, detectedGame);
 
     } catch (error: any) {
       console.error("Scan error:", error);
@@ -301,19 +306,24 @@ const Scanner = () => {
     }
   }, [scanStatus, game, toast, addCardToCollection]);
 
-  const handleScanResults = useCallback((data: { candidates?: ScanCandidate[] }, capturedUrl: string) => {
+  const handleScanResults = useCallback((data: { candidates?: ScanCandidate[] }, capturedUrl: string, detectedGame?: string) => {
     if (data.candidates?.length > 0) {
       const top = data.candidates[0];
       if (top.confidence >= 0.85) {
         const marketPrice = top.prices?.usd || top.prices?.tcgplayer || top.prices?.eur || null;
         setLastAutoAddedMarketPrice(marketPrice);
         if (marketPrice) setLastAddedPrice(marketPrice);
-        addCardToCollection(top, capturedUrl);
+        addCardToCollection(top, capturedUrl, undefined, detectedGame);
         setFrozenFrame(null);
         setCapturedPhotoDataUrl(null);
         setScanStatus('idle');
       } else {
-        setCandidates(data.candidates);
+        // Store the detected game in each candidate for manual adding later
+        const enrichedCandidates = data.candidates.map(c => ({
+          ...c,
+          detectedGame: detectedGame
+        }));
+        setCandidates(enrichedCandidates);
         setScanStatus('candidates');
         triggerHaptic("success");
       }
@@ -339,9 +349,9 @@ const Scanner = () => {
     e.target.value = "";
   };
 
-  const handleManualAdd = (card: ScanCandidate) => {
+  const handleManualAdd = (card: ScanCandidate & { detectedGame?: string }) => {
     const price = manualPrice ? parseFloat(manualPrice) : undefined;
-    addCardToCollection(card, capturedPhotoDataUrl || undefined, isNaN(price as any) ? undefined : price);
+    addCardToCollection(card, capturedPhotoDataUrl || undefined, isNaN(price as any) ? undefined : price, card.detectedGame);
     setCandidates([]);
     setSelectedCard(null);
     setFrozenFrame(null);
