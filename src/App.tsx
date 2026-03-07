@@ -18,6 +18,7 @@ import Auth from "@/pages/Auth";
 import Collection from "@/pages/Collection";
 import Scanner from "@/pages/Scanner";
 import FeatureHub from "@/pages/FeatureHub";
+import DashboardMarketplace from "@/pages/DashboardMarketplace";
 import DeckBuilder from "@/pages/DeckBuilder";
 import SavedDecks from "@/pages/SavedDecks";
 import DeckCompare from "@/pages/DeckCompare";
@@ -102,6 +103,7 @@ const App = () => (
                 <Route path="/dashboard" element={<Collection />} />
                 <Route path="/dashboard/scanner" element={<Scanner />} />
                 <Route path="/dashboard/hub" element={<FeatureHub />} />
+                <Route path="/dashboard/marketplace" element={<DashboardMarketplace />} />
                 <Route path="/dashboard/deck-builder" element={<DeckBuilder />} />
                 <Route path="/dashboard/decks" element={<SavedDecks />} />
                 <Route path="/dashboard/compare" element={<DeckCompare />} />

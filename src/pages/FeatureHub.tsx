@@ -31,7 +31,7 @@ const FeatureHub = () => {
                     title: "Marketplace",
                     description: "Buy and sell cards with the community",
                     icon: ShoppingBag,
-                    to: "/marketplace",
+                    to: "/dashboard/marketplace",
                     color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
                 },
                 {
