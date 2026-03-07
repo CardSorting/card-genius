@@ -341,7 +341,7 @@ const Scanner = () => {
         const marketPrice = top.prices?.usd || top.prices?.tcgplayer || top.prices?.eur || null;
         setLastAutoAddedMarketPrice(marketPrice);
         if (marketPrice) setLastAddedPrice(marketPrice);
-        addCardToCollection(top, capturedUrl, undefined, detectedGame);
+        addCardToCollection(top, capturedUrl, marketPrice ? parseFloat(marketPrice) : undefined, detectedGame);
         setFrozenFrame(null);
         setCapturedPhotoDataUrl(null);
         setScanStatus('idle');
@@ -378,8 +378,15 @@ const Scanner = () => {
   };
 
   const handleManualAdd = (card: ScanCandidate & { detectedGame?: string }) => {
-    const price = manualPrice ? parseFloat(manualPrice) : undefined;
-    addCardToCollection(card, capturedPhotoDataUrl || undefined, isNaN(price as any) ? undefined : price, card.detectedGame);
+    let finalPrice: number | undefined = undefined;
+    if (manualPrice) {
+      finalPrice = parseFloat(manualPrice);
+    } else {
+      const marketPrice = card.prices?.usd || card.prices?.tcgplayer || card.prices?.eur;
+      if (marketPrice) finalPrice = parseFloat(marketPrice);
+    }
+
+    addCardToCollection(card, capturedPhotoDataUrl || undefined, isNaN(finalPrice as any) ? undefined : finalPrice, card.detectedGame);
     setCandidates([]);
     setSelectedCard(null);
     setFrozenFrame(null);

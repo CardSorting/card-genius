@@ -177,10 +177,13 @@ export const useCollection = () => {
         }
 
         if (existing) {
-          console.log("Existing card found, updating quantity:", existing);
+          console.log("Existing card found, updating quantity and metadata:", existing);
           const { error } = await supabase
             .from("collections")
-            .update({ quantity: existing.quantity + ((card.quantity as number) || 1) })
+            .update({
+              quantity: existing.quantity + ((card.quantity as number) || 1),
+              user_price: dbPayload.user_price ?? null
+            })
             .eq("id", existing.id);
           if (error) {
             console.error("Update error:", error);
