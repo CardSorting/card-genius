@@ -41,23 +41,8 @@ interface OnepieceCardIdentification {
 
 type Identification = YgoCardIdentification | MtgCardIdentification | OnepieceCardIdentification;
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-
-  try {
-    const { image, game = "mtg" } = await req.json();
-    if (!image) {
-      return new Response(JSON.stringify({ error: "No image provided" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
-
-    const systemPrompts: Record<string, string> = {
-
-      mtg: `You are a Magic: The Gathering card identifier. Given an image of an MTG card, extract:
+const systemPrompts: Record<string, string> = {
+  mtg: `You are a Magic: The Gathering card identifier. Given an image of an MTG card, extract:
 - Card name (exactly as printed)
 - Set name
 - Collector number
@@ -66,9 +51,10 @@ serve(async (req) => {
 - Color identity (array of W, U, B, R, G)
 
 Respond with ONLY valid JSON: {"name": "...", "set": "...", "number": "...", "type": "...", "mana_cost": "...", "color_identity": ["W"], "confidence": 0.0-1.0}
-If you can identify multiple possible cards, return an array of objects.`,
+If you can identify multiple possible cards, return an array of objects.
+IMPORTANT: Even if the image is blurry or partially obscured, do your best to identify the card. Provide your best guess with a lower confidence score rather than refusing.`,
 
-      yugioh: `You are a Yu-Gi-Oh! card identifier. Given an image of a Yu-Gi-Oh! card, extract:
+  yugioh: `You are a Yu-Gi-Oh! card identifier. Given an image of a Yu-Gi-Oh! card, extract:
 - Card name (exactly as printed)
 - Card type (Monster, Spell, Trap, or subtypes like Fusion Monster, Synchro Monster, Xyz Monster, Link Monster)
 - Attribute (DARK, LIGHT, WATER, FIRE, EARTH, WIND, DIVINE) — for monsters only
@@ -85,9 +71,10 @@ VISUAL CUES & OCR TIPS:
 - Bracketed text [Type / Subtype] is the MOST reliable source of truth.
 
 Respond with ONLY valid JSON: {"name": "...", "type": "...", "attribute": "...", "level": N, "atk": N, "def": N, "race": "...", "passcode": "...", "set_code": "...", "confidence": 0.0-1.0}
-If you can identify multiple possible cards, return an array of objects.`,
+If you can identify multiple possible cards, return an array of objects.
+IMPORTANT: Even if the image is blurry or partially obscured, do your best to identify the card. Provide your best guess with a lower confidence score rather than refusing.`,
 
-      onepiece: `You are a One Piece TCG card identifier. Given an image of a One Piece card, extract:
+  onepiece: `You are a One Piece TCG card identifier. Given an image of a One Piece card, extract:
 - Card name (exactly as printed)
 - Card ID (e.g., OP01-001, ST01-001, printed on the card)
 - Card type (Leader, Character, Event, Stage, DON!!)
@@ -103,24 +90,258 @@ VISUAL CUES:
 - Counter value is shown with a shield icon
 
 Respond with ONLY valid JSON: {"name": "...", "card_id": "...", "type": "...", "color": "...", "cost": N, "power": N, "counter": N, "confidence": 0.0-1.0}
-If you can identify multiple possible cards, return an array of objects.`,
-    };
+If you can identify multiple possible cards, return an array of objects.
+IMPORTANT: Even if the image is blurry or partially obscured, do your best to identify the card. Provide your best guess with a lower confidence score rather than refusing.`,
+};
 
-    const gameLabels: Record<string, string> = {
-      mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!", onepiece: "One Piece TCG",
-    };
+const gameLabels: Record<string, string> = {
+  mtg: "Magic: The Gathering",
+  yugioh: "Yu-Gi-Oh!",
+  onepiece: "One Piece TCG",
+};
+
+function getSpecificYgoType(type: string = ""): string {
+  if (type.includes("Fusion")) return "Fusion Monster";
+  if (type.includes("Synchro")) return "Synchro Monster";
+  if (type.includes("Xyz")) return "Xyz Monster";
+  if (type.includes("Link")) return "Link Monster";
+  if (type.includes("Ritual")) return "Ritual Monster";
+  if (type.includes("Pendulum")) {
+    if (type.includes("Fusion")) return "Fusion Pendulum Monster";
+    if (type.includes("Synchro")) return "Synchro Pendulum Monster";
+    if (type.includes("Xyz")) return "Xyz Pendulum Monster";
+    return "Pendulum Monster";
+  }
+  if (type.includes("Token")) return "Token";
+  if (type.includes("Skill")) return "Skill Card";
+  if (type.includes("Monster")) return type.includes("Normal") ? "Normal Monster" : "Effect Monster";
+  if (type.includes("Spell")) return "Spell Card";
+  if (type.includes("Trap")) return "Trap Card";
+  return type || "Monster";
+}
+
+async function lookupYugioh(identifications: YgoCardIdentification[]): Promise<Record<string, unknown>[]> {
+  const candidates: Record<string, unknown>[] = [];
+  for (const id of identifications.slice(0, 3)) {
+    try {
+      let ygoData: { data?: any[] } | null = null;
+      if (id.passcode && id.passcode.length === 8 && !id.passcode.startsWith("0000")) {
+        const passRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${id.passcode}`);
+        if (passRes.ok) ygoData = await passRes.json();
+        else await passRes.text();
+      }
+      if (!ygoData?.data?.[0]) {
+        const nameRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(id.name)}`);
+        if (nameRes.ok) {
+          const results = await nameRes.json();
+          const fullData = (results.data || []) as any[];
+          if (fullData.length === 1) {
+            ygoData = { data: [fullData[0]] };
+          } else if (fullData.length > 1) {
+            const scoredResults = fullData.map((a) => {
+              let score = 0;
+              if (a.atk === id.atk) score += 10;
+              if (a.def === id.def) score += 10;
+              if (id.set_code && a.card_sets?.some((s: any) => s.set_code?.toLowerCase().includes(id.set_code!.toLowerCase()))) score += 15;
+              if (a.attribute === id.attribute) score += 5;
+              if (a.race === id.race) score += 5;
+              if (a.level === id.level) score += 3;
+              return { card: a, score };
+            });
+            ygoData = { data: [scoredResults.sort((a, b) => b.score - a.score)[0].card] };
+          }
+        } else {
+          await nameRes.text();
+        }
+      }
+      const card = ygoData?.data?.[0];
+      if (card) {
+        const ygoPrice = card.card_prices?.[0];
+        candidates.push({
+          card_id: String(card.id), card_name: card.name,
+          card_image_url: card.card_images?.[0]?.image_url_small || "",
+          card_set: id.set_code || "", card_number: "",
+          card_type: getSpecificYgoType(card.type), energy_type: "",
+          atk: card.atk, def: card.def, level: card.level,
+          attribute: card.attribute || id.attribute || "",
+          card_race: card.race || id.race || "",
+          archetype: card.archetype || "", description: card.desc || "",
+          pendulum_scale: card.scale || null, pendulum_text: card.pend_desc || "",
+          link_value: card.linkval || null, link_markers: card.linkmarkers || [],
+          legalities: card.banlist_info || {}, raw_type: card.type || "",
+          frame_type: card.frameType || "", artist: card.misc_info?.[0]?.artist || "",
+          confidence: id.confidence || 0.5,
+          prices: ygoPrice ? {
+            tcgplayer: ygoPrice.tcgplayer_price || undefined,
+            cardmarket: ygoPrice.cardmarket_price || undefined,
+            ebay: ygoPrice.ebay_price || undefined,
+            amazon: ygoPrice.amazon_price || undefined,
+            coolstuffinc: ygoPrice.coolstuffinc_price || undefined,
+          } : undefined,
+        });
+      }
+    } catch (e) {
+      console.error("[scan-card] YGO lookup error:", e);
+    }
+  }
+  return candidates;
+}
+
+async function lookupOnepiece(identifications: OnepieceCardIdentification[]): Promise<Record<string, unknown>[]> {
+  const candidates: Record<string, unknown>[] = [];
+  for (const id of identifications.slice(0, 3)) {
+    try {
+      if (id.card_id) {
+        const optcgRes = await fetch(`https://optcgapi.com/api/sets/card/${encodeURIComponent(id.card_id)}/`);
+        if (optcgRes.ok) {
+          const card = await optcgRes.json();
+          if (card) {
+            candidates.push({
+              card_id: card.card_id || id.card_id,
+              card_name: card.card_name || id.name,
+              card_image_url: card.card_image || "",
+              card_set: card.card_set || "", card_number: card.card_id || "",
+              card_type: card.card_type || id.type || "Character",
+              energy_type: card.card_color || id.color || "",
+              attribute: card.card_color || id.color || "",
+              description: card.card_effect || "",
+              hp: card.card_power ? String(card.card_power) : null,
+              card_race: card.card_trait || "", rarity: card.card_rarity || "",
+              confidence: id.confidence || 0.5,
+              prices: { tcgplayer: card.inventory_price || card.market_price || undefined },
+            });
+          }
+        } else {
+          await optcgRes.text();
+        }
+      }
+      if (candidates.length === 0 && id.name) {
+        const searchRes = await fetch(`https://optcgapi.com/api/allSetCards/`);
+        if (searchRes.ok) {
+          const allCards = await searchRes.json();
+          const matches = (Array.isArray(allCards) ? allCards : []).filter(
+            (c: any) => c.card_name?.toLowerCase().includes(id.name.toLowerCase())
+          ).slice(0, 3);
+          for (const card of matches) {
+            candidates.push({
+              card_id: card.card_id || `op-${crypto.randomUUID()}`,
+              card_name: card.card_name || id.name,
+              card_image_url: card.card_image || "",
+              card_set: card.card_set || "", card_number: card.card_id || "",
+              card_type: card.card_type || id.type || "Character",
+              energy_type: card.card_color || id.color || "",
+              attribute: card.card_color || id.color || "",
+              description: card.card_effect || "",
+              hp: card.card_power ? String(card.card_power) : null,
+              card_race: card.card_trait || "", rarity: card.card_rarity || "",
+              confidence: (id.confidence || 0.5) * 0.8,
+              prices: { tcgplayer: card.inventory_price || card.market_price || undefined },
+            });
+          }
+        } else {
+          await searchRes.text();
+        }
+      }
+      await new Promise(r => setTimeout(r, 100));
+    } catch (e) {
+      console.error("[scan-card] One Piece lookup error:", e);
+    }
+  }
+  return candidates;
+}
+
+async function lookupMtg(identifications: MtgCardIdentification[]): Promise<Record<string, unknown>[]> {
+  const candidates: Record<string, unknown>[] = [];
+  for (const id of identifications.slice(0, 3)) {
+    try {
+      const scryfallRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(id.name)}`);
+      if (scryfallRes.ok) {
+        const card = await scryfallRes.json();
+        candidates.push({
+          card_id: card.id, card_name: card.name,
+          card_image_url: card.image_uris?.small || card.card_faces?.[0]?.image_uris?.small || "",
+          card_set: card.set_name || "", card_number: card.collector_number || "",
+          card_type: card.type_line?.split("—")[0]?.trim() || "", energy_type: "",
+          mana_cost: card.mana_cost || "", color_identity: card.color_identity || [],
+          cmc: card.cmc || 0, rarity: card.rarity || "", oracle_text: card.oracle_text || "",
+          power: card.power || "", toughness: card.toughness || "",
+          flavor_text: card.flavor_text || "", keywords: card.keywords || [],
+          produced_mana: card.produced_mana || [], full_type_line: card.type_line || "",
+          legalities: card.legalities || {},
+          loyalty: card.loyalty || null, defense_stats: card.defense || null,
+          watermark: card.watermark || "", artist: card.artist || "",
+          confidence: id.confidence || 0.5,
+          prices: card.prices ? {
+            usd: card.prices.usd || undefined,
+            usd_foil: card.prices.usd_foil || undefined,
+            eur: card.prices.eur || undefined,
+            eur_foil: card.prices.eur_foil || undefined,
+            tix: card.prices.tix || undefined,
+          } : undefined,
+        });
+      } else {
+        await scryfallRes.text();
+      }
+      await new Promise(r => setTimeout(r, 100));
+    } catch (e) {
+      console.error("[scan-card] MTG lookup error:", e);
+    }
+  }
+  return candidates;
+}
+
+function buildFallback(game: string, id: Identification): Record<string, unknown> {
+  const fallback: Record<string, unknown> = {
+    card_id: `manual-${crypto.randomUUID()}`, card_name: id.name || "Unknown",
+    card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
+    card_type: (id as any).type || (game === "mtg" ? "Creature" : game === "onepiece" ? "Character" : "Monster"),
+    energy_type: "",
+    confidence: (id.confidence || 0.5) * 0.7,
+  };
+  if (game === "yugioh") {
+    const yid = id as YgoCardIdentification;
+    fallback.atk = yid.atk; fallback.def = yid.def; fallback.level = yid.level;
+    fallback.attribute = yid.attribute || ""; fallback.card_race = yid.race || "";
+  }
+  if (game === "mtg") {
+    const mid = id as MtgCardIdentification;
+    fallback.mana_cost = mid.mana_cost || ""; fallback.color_identity = mid.color_identity || [];
+    fallback.cmc = 0; fallback.rarity = ""; fallback.oracle_text = "";
+  }
+  if (game === "onepiece") {
+    const oid = id as OnepieceCardIdentification;
+    fallback.attribute = oid.color || ""; fallback.description = "";
+  }
+  return fallback;
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const { image, game = "mtg" } = await req.json();
+    if (!image) {
+      return new Response(JSON.stringify({ error: "No image provided" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+
+    console.log(`[scan-card] Starting scan for game=${game}, image size=${image.length} chars`);
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-2.0-flash-exp",
+        model: "google/gemini-2.5-flash",
         messages: [
           { role: "system", content: systemPrompts[game] || systemPrompts.mtg },
           {
             role: "user",
             content: [
-              { type: "text", text: `Identify this ${gameLabels[game] || "Magic: The Gathering"} card:` },
+              { type: "text", text: `Identify this ${gameLabels[game] || "Magic: The Gathering"} card. Do your best even if the image quality is poor.` },
               { type: "image_url", image_url: { url: image } },
             ],
           },
@@ -129,230 +350,58 @@ If you can identify multiple possible cards, return an array of objects.`,
     });
 
     if (!aiResponse.ok) {
-      if (aiResponse.status === 429) return new Response(JSON.stringify({ error: "Rate limit exceeded." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      if (aiResponse.status === 402) return new Response(JSON.stringify({ error: "AI credits exhausted." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      throw new Error("AI identification failed");
+      const errorBody = await aiResponse.text();
+      console.error(`[scan-card] AI gateway error: status=${aiResponse.status}, body=${errorBody}`);
+      if (aiResponse.status === 429) {
+        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please wait a moment." }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (aiResponse.status === 402) {
+        return new Response(JSON.stringify({ error: "AI credits exhausted." }), {
+          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      throw new Error(`AI gateway returned ${aiResponse.status}: ${errorBody.slice(0, 200)}`);
     }
 
     const aiData = await aiResponse.json();
     const content = aiData.choices?.[0]?.message?.content || "";
+    console.log(`[scan-card] AI response length=${content.length}`);
 
     let identifications: Identification[];
     try {
       const cleaned = content.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
       const parsed = JSON.parse(cleaned);
       identifications = Array.isArray(parsed) ? parsed : [parsed];
+      console.log(`[scan-card] Parsed ${identifications.length} identification(s): ${identifications.map(i => i.name).join(", ")}`);
     } catch {
+      console.warn("[scan-card] Failed to parse AI response as JSON:", content.slice(0, 300));
       return new Response(JSON.stringify({ error: "Could not identify card", candidates: [] }), {
         status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const candidates = [];
+    let candidates: Record<string, unknown>[];
 
     if (game === "yugioh") {
-      const getSpecificYgoType = (type: string = "") => {
-        if (type.includes("Fusion")) return "Fusion Monster";
-        if (type.includes("Synchro")) return "Synchro Monster";
-        if (type.includes("Xyz")) return "Xyz Monster";
-        if (type.includes("Link")) return "Link Monster";
-        if (type.includes("Ritual")) return "Ritual Monster";
-        if (type.includes("Pendulum")) {
-          if (type.includes("Fusion")) return "Fusion Pendulum Monster";
-          if (type.includes("Synchro")) return "Synchro Pendulum Monster";
-          if (type.includes("Xyz")) return "Xyz Pendulum Monster";
-          return "Pendulum Monster";
-        }
-        if (type.includes("Token")) return "Token";
-        if (type.includes("Skill")) return "Skill Card";
-        if (type.includes("Monster")) return type.includes("Normal") ? "Normal Monster" : "Effect Monster";
-        if (type.includes("Spell")) return "Spell Card";
-        if (type.includes("Trap")) return "Trap Card";
-        return type || "Monster";
-      };
-
-      for (const rawId of identifications.slice(0, 3)) {
-        const id = rawId as YgoCardIdentification;
-        try {
-          let ygoData: { data?: any[] } | null = null;
-          if (id.passcode && id.passcode.length === 8 && !id.passcode.startsWith("0000")) {
-            const passRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${id.passcode}`);
-            if (passRes.ok) ygoData = await passRes.json();
-          }
-          if (!ygoData || !ygoData.data?.[0]) {
-            const searchName = encodeURIComponent(id.name);
-            const nameRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${searchName}`);
-            if (nameRes.ok) {
-              const results = await nameRes.json();
-              const fullData = (results.data || []) as any[];
-              if (fullData.length === 1) {
-                ygoData = { data: [fullData[0]] };
-              } else if (fullData.length > 1) {
-                const scoredResults = fullData.map((a) => {
-                  let score = 0;
-                  if (a.atk === id.atk) score += 10;
-                  if (a.def === id.def) score += 10;
-                  if (id.set_code && a.card_sets?.some((s: any) => s.set_code?.toLowerCase().includes(id.set_code!.toLowerCase()))) score += 15;
-                  if (a.attribute === id.attribute) score += 5;
-                  if (a.race === id.race) score += 5;
-                  if (a.level === id.level) score += 3;
-                  if (a.scale === id.level) score += 3;
-                  return { card: a, score };
-                });
-                const bestMatch = scoredResults.sort((a, b) => b.score - a.score)[0].card;
-                ygoData = { data: [bestMatch] };
-              }
-            }
-          }
-          const card = ygoData?.data?.[0];
-          if (card) {
-            const ygoPrice = card.card_prices?.[0];
-            candidates.push({
-              card_id: String(card.id), card_name: card.name,
-              card_image_url: card.card_images?.[0]?.image_url_small || "",
-              card_set: id.set_code || "", card_number: "",
-              card_type: getSpecificYgoType(card.type), energy_type: "",
-              atk: card.atk, def: card.def, level: card.level,
-              attribute: card.attribute || id.attribute || "",
-              card_race: card.race || id.race || "",
-              archetype: card.archetype || "", description: card.desc || "",
-              pendulum_scale: card.scale || null, pendulum_text: card.pend_desc || "",
-              link_value: card.linkval || null, link_markers: card.linkmarkers || [],
-              legalities: card.banlist_info || {}, raw_type: card.type || "",
-              frame_type: card.frameType || "", artist: card.misc_info?.[0]?.artist || "",
-              confidence: id.confidence || 0.5,
-              prices: ygoPrice ? {
-                tcgplayer: ygoPrice.tcgplayer_price || undefined,
-                cardmarket: ygoPrice.cardmarket_price || undefined,
-                ebay: ygoPrice.ebay_price || undefined,
-                amazon: ygoPrice.amazon_price || undefined,
-                coolstuffinc: ygoPrice.coolstuffinc_price || undefined,
-              } : undefined,
-            });
-          }
-        } catch { /* skip */ }
-      }
+      candidates = await lookupYugioh(identifications as YgoCardIdentification[]);
     } else if (game === "onepiece") {
-      for (const rawId of identifications.slice(0, 3)) {
-        const id = rawId as OnepieceCardIdentification;
-        try {
-          if (id.card_id) {
-            const optcgRes = await fetch(`https://optcgapi.com/api/sets/card/${encodeURIComponent(id.card_id)}/`);
-            if (optcgRes.ok) {
-              const card = await optcgRes.json();
-              if (card) {
-              candidates.push({
-                  card_id: card.card_id || id.card_id,
-                  card_name: card.card_name || id.name,
-                  card_image_url: card.card_image || "",
-                  card_set: card.card_set || "", card_number: card.card_id || "",
-                  card_type: card.card_type || id.type || "Character",
-                  energy_type: card.card_color || id.color || "",
-                  attribute: card.card_color || id.color || "",
-                  description: card.card_effect || "",
-                  hp: card.card_power ? String(card.card_power) : null,
-                  card_race: card.card_trait || "", rarity: card.card_rarity || "",
-                  confidence: id.confidence || 0.5,
-                  prices: {
-                    tcgplayer: card.inventory_price || card.market_price || undefined,
-                  },
-                });
-              }
-            }
-          }
-          if (candidates.length === 0 && id.name) {
-            const searchRes = await fetch(`https://optcgapi.com/api/allSetCards/`);
-            if (searchRes.ok) {
-              const allCards = await searchRes.json();
-              const matches = (Array.isArray(allCards) ? allCards : []).filter(
-                (c: any) => c.card_name?.toLowerCase().includes(id.name.toLowerCase())
-              ).slice(0, 3);
-              for (const card of matches) {
-                candidates.push({
-                  card_id: card.card_id || `op-${crypto.randomUUID()}`,
-                  card_name: card.card_name || id.name,
-                  card_image_url: card.card_image || "",
-                  card_set: card.card_set || "", card_number: card.card_id || "",
-                  card_type: card.card_type || id.type || "Character",
-                  energy_type: card.card_color || id.color || "",
-                  attribute: card.card_color || id.color || "",
-                  description: card.card_effect || "",
-                  hp: card.card_power ? String(card.card_power) : null,
-                  card_race: card.card_trait || "", rarity: card.card_rarity || "",
-                  confidence: (id.confidence || 0.5) * 0.8,
-                  prices: {
-                    tcgplayer: card.inventory_price || card.market_price || undefined,
-                  },
-                });
-              }
-            }
-          }
-          await new Promise(r => setTimeout(r, 100));
-        } catch { /* skip */ }
-      }
-    } else if (game === "mtg") {
-      for (const rawId of identifications.slice(0, 3)) {
-        const id = rawId as MtgCardIdentification;
-        try {
-          const scryfallRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(id.name)}`);
-          if (scryfallRes.ok) {
-            const card = await scryfallRes.json();
-            candidates.push({
-              card_id: card.id, card_name: card.name,
-              card_image_url: card.image_uris?.small || card.card_faces?.[0]?.image_uris?.small || "",
-              card_set: card.set_name || "", card_number: card.collector_number || "",
-              card_type: card.type_line?.split("—")[0]?.trim() || "", energy_type: "",
-              mana_cost: card.mana_cost || "", color_identity: card.color_identity || [],
-              cmc: card.cmc || 0, rarity: card.rarity || "", oracle_text: card.oracle_text || "",
-              power: card.power || "", toughness: card.toughness || "",
-              flavor_text: card.flavor_text || "", keywords: card.keywords || [],
-              produced_mana: card.produced_mana || [], full_type_line: card.type_line || "",
-              legalities: card.legalities || {},
-              loyalty: card.loyalty || null, defense_stats: card.defense || null,
-              watermark: card.watermark || "", artist: card.artist || "",
-              confidence: id.confidence || 0.5,
-              prices: card.prices ? {
-                usd: card.prices.usd || undefined,
-                usd_foil: card.prices.usd_foil || undefined,
-                eur: card.prices.eur || undefined,
-                eur_foil: card.prices.eur_foil || undefined,
-                tix: card.prices.tix || undefined,
-              } : undefined,
-            });
-          }
-          await new Promise(r => setTimeout(r, 100));
-        } catch { /* skip */ }
-      }
+      candidates = await lookupOnepiece(identifications as OnepieceCardIdentification[]);
+    } else {
+      candidates = await lookupMtg(identifications as MtgCardIdentification[]);
     }
 
-    // Fallback
+    // Fallback if no API matches found
     if (candidates.length === 0 && identifications.length > 0) {
-      const id = identifications[0];
-      const fallback: Record<string, unknown> = {
-        card_id: `manual-${crypto.randomUUID()}`, card_name: id.name || "Unknown",
-        card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
-        card_type: (id as any).type || (game === "mtg" ? "Creature" : game === "onepiece" ? "Character" : "Monster"),
-        energy_type: "",
-        confidence: (id.confidence || 0.5) * 0.7,
-      };
-      if (game === "yugioh") {
-        const yid = id as YgoCardIdentification;
-        fallback.atk = yid.atk; fallback.def = yid.def; fallback.level = yid.level; fallback.attribute = yid.attribute || ""; fallback.card_race = yid.race || "";
-      }
-      if (game === "mtg") {
-        const mid = id as MtgCardIdentification;
-        fallback.mana_cost = mid.mana_cost || ""; fallback.color_identity = mid.color_identity || []; fallback.cmc = 0; fallback.rarity = ""; fallback.oracle_text = "";
-      }
-      if (game === "onepiece") {
-        const oid = id as OnepieceCardIdentification;
-        fallback.attribute = oid.color || ""; fallback.description = "";
-      }
-      candidates.push(fallback);
+      console.log("[scan-card] No API matches, using fallback");
+      candidates.push(buildFallback(game, identifications[0]));
     }
 
+    console.log(`[scan-card] Returning ${candidates.length} candidate(s)`);
     return new Response(JSON.stringify({ candidates }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
-    console.error("scan-card error:", e);
+    console.error("[scan-card] error:", e);
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

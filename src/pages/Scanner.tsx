@@ -33,7 +33,7 @@ import { ScannerFooter } from "@/components/scanner/ScannerFooter";
 import { SuccessAnimation } from "@/components/scanner/SuccessAnimation";
 import { ScannerStyles } from "@/components/scanner/ScannerStyles";
 
-const AUTO_SCAN_COOLDOWN_MS = 6000;
+const AUTO_SCAN_COOLDOWN_MS = 4000;
 
 const Scanner = () => {
   const { addCard } = useCollection();
@@ -236,7 +236,7 @@ const Scanner = () => {
       if (lastAttemptHash.current) {
         const frameSimilarity = compareHashes(lastAttemptHash.current, currentHash);
         setFrameStability(frameSimilarity);
-        if (frameSimilarity < 0.50) {
+        if (frameSimilarity < 0.35) {
           console.log("Scan rejected: Excessive motion (Similarity:", frameSimilarity, ")");
           if (!autoScan) toast({ title: "Moving too fast", description: "Hold still for a moment.", variant: "destructive" });
           setFrozenFrame(null);
@@ -248,7 +248,7 @@ const Scanner = () => {
       lastAttemptHash.current = currentHash;
 
       const brightness = await getBrightness(imageDataUrl);
-      if (brightness < 15) {
+      if (brightness < 8) {
         if (!autoScan) toast({ title: "Too dark", description: "Try scanning in better lighting.", variant: "destructive" });
         setFrozenFrame(null);
         setScanning(false);
@@ -257,11 +257,7 @@ const Scanner = () => {
 
       const { blurry, score } = await isBlurry(imageDataUrl);
       if (blurry) {
-        console.log("Scan rejected: Too blurry (Score:", score, ")");
-        if (!autoScan) toast({ title: "Image blurry", description: "Hold still for a clearer scan.", variant: "destructive" });
-        setFrozenFrame(null);
-        setScanning(false);
-        return;
+        console.log("Image blurry (Score:", score, "), proceeding anyway for best-effort scan");
       }
 
       const { detected, score: edgeScore } = await detectCardShape(imageDataUrl);
@@ -269,7 +265,7 @@ const Scanner = () => {
         console.log("Card shape not detected (Score:", edgeScore, "), but proceeding anyway...");
       }
 
-      if (scanRingBuffer.current.some(h => compareHashes(h, currentHash) > 0.96)) {
+      if (scanRingBuffer.current.some(h => compareHashes(h, currentHash) > 0.98)) {
         console.log("Duplicate scan detected in ring buffer");
         toast({ title: "Already scanned", description: "This card is already indexed.", duration: 2000 });
         setFrozenFrame(null);
@@ -397,16 +393,16 @@ const Scanner = () => {
             const isGlarey = glareScore > 0.07;
             setGlareWarning(isGlarey);
 
-            if (stability < 0.45) hasMovedRef.current = true;
+            if (stability < 0.40) hasMovedRef.current = true;
 
             if (cooldownRemaining > 0) {
-              if (hasMovedRef.current && stability > 0.92 && !isTooFar && !isGlarey) {
+              if (hasMovedRef.current && stability > 0.85 && !isTooFar && !isGlarey) {
                 setCooldownRemaining(0);
                 lastAutoScanTime.current = 0;
               }
             }
 
-            if (stability > 0.92 && !isTooFar && !isGlarey && (cooldownRemaining === 0 && hasMovedRef.current)) {
+            if (stability > 0.85 && !isTooFar && (cooldownRemaining === 0 && hasMovedRef.current)) {
               setStableFrameCount(prev => {
                 const updated = prev + 1;
                 if (updated > 0 && updated < 3) triggerHaptic("click");
