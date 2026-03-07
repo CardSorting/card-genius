@@ -2,9 +2,10 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { type Game, useGameContext } from "@/hooks/useGameContext";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, Loader2, Gavel, RotateCcw, Sparkles, LayoutGrid, Info, ArrowRight, Paperclip, X, Copy, Check } from "lucide-react";
+import { Send, Loader2, Gavel, RotateCcw, Sparkles, LayoutGrid, Info, ArrowRight, Paperclip, X, Copy, Check, ChevronDown, ChevronLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
+import { useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,36 +30,36 @@ type Msg = { role: "user" | "assistant"; content: string; attachedCards?: Refere
 const JUDGE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/judge-ruling`;
 const STORAGE_KEY = "tcg-judge-history";
 
-const GAME_HINTS: Record<string, { question: string; emoji: string }[]> = {
+const GAME_HINTS: Record<string, { question: string; emoji: string; category: string }[]> = {
   all: [
-    { question: "Can I respond to a morph with removal?", emoji: "⚖️" },
-    { question: "Can Mirror Force activate during the Damage Step?", emoji: "🌀" },
-    { question: "Does weakness apply before or after resistance?", emoji: "⚡" },
-    { question: "When can I attach DON!! cards?", emoji: "🏴‍☠️" },
+    { category: "Ambiguity", question: "How does the stack differ between MTG and Yu-Gi-Oh?", emoji: "⚖️" },
+    { category: "Timing", question: "Can Mirror Force activate during the Damage Step?", emoji: "🌀" },
+    { category: "Mechanics", question: "Does weakness apply before or after resistance?", emoji: "⚡" },
+    { category: "Resources", question: "When can I attach DON!! cards in One Piece?", emoji: "🏴‍☠️" },
   ],
   mtg: [
-    { question: "How do layers work with Blood Moon and Urza's Saga?", emoji: "🌋" },
-    { question: "Can I use a fetch land while Opposition Agent is out?", emoji: "🕵️" },
-    { question: "Does trample work if the blocker is sacrificed?", emoji: "🐘" },
-    { question: "Explain the difference between 'dies' and 'exiled'.", emoji: "💀" },
+    { category: "Layers", question: "Explain Blood Moon vs Urza's Saga layers.", emoji: "🌋" },
+    { category: "Priority", question: "Can I respond to a land being played?", emoji: "🕵️" },
+    { category: "Combat", question: "Does trample work if the blocker is sacrificed?", emoji: "🐘" },
+    { category: "States", question: "Explain state-based actions for 0 toughness.", emoji: "💀" },
   ],
   yugioh: [
-    { question: "Does Ash Blossom stop Danger! monster effects?", emoji: "🌸" },
-    { question: "Can I activate Infinite Impermanence from my hand?", emoji: "🚫" },
-    { question: "Explain 'Missing the Timing' with optional 'When' effects.", emoji: "⏱️" },
-    { question: "How does Super Polymerization interact with unaffected cards?", emoji: "🌪️" },
+    { category: "Chains", question: "How does SEGOC work with multiple triggers?", emoji: "🌸" },
+    { category: "Timing", question: "Explain 'Missing the Timing' for 'When' effects.", emoji: "⏱️" },
+    { category: "Summoning", question: "Inherent summon vs Activated effect summon.", emoji: "🚫" },
+    { category: "Protection", question: "Unaffected by card effects vs Player effects.", emoji: "🌪️" },
   ],
   pokemon: [
-    { question: "Can I use a VSTAR Power and a GX attack in one game?", emoji: "🌟" },
-    { question: "How does Path to the Peak affect Rule Box abilities?", emoji: "🏔️" },
-    { question: "Does Tera Jewel damage apply to Benched Pokémon?", emoji: "💎" },
-    { question: "Can I retreat a Confused Pokémon?", emoji: "🌀" },
+    { category: "Powers", question: "Can I use VSTAR and GX in the same game?", emoji: "🌟" },
+    { category: "Stadiums", question: "How does Path to the Peak affect Rule Boxes?", emoji: "🏔️" },
+    { category: "Damage", question: "Bench damage vs Damage counters placement.", emoji: "💎" },
+    { category: "Conditions", question: "Retreating vs Evolving to clear Burn/Poison.", emoji: "🌀" },
   ],
   onepiece: [
-    { question: "Can I use [Blocker] if my Leader is being attacked?", emoji: "🛡️" },
-    { question: "Does [On Play] trigger if played via [Trigger]?", emoji: "⚡" },
-    { question: "How many DON!! cards can I attach to one character?", emoji: "🪙" },
-    { question: "Explain the timing of [End of Your Turn] effects.", emoji: "⌛" },
+    { category: "Defense", question: "Blocker timing during the Counter Step.", emoji: "🛡️" },
+    { category: "Triggers", question: "Do [On Play] effects fire from Life triggers?", emoji: "⚡" },
+    { category: "DON!!", question: "Optimizing DON!! x1 effects vs attached power.", emoji: "🪙" },
+    { category: "Phases", question: "Resolution order of 'End of Turn' effects.", emoji: "⌛" },
   ],
 };
 
@@ -69,8 +70,6 @@ async function streamChat(
   onDone: () => void,
   signal?: AbortSignal
 ) {
-  // Deep Audit: Sanitize messages for the API (remove attachedCards if we don't want to leak them in that specific format, 
-  // though we'll actually use them to build the prompt in the Edge Function later or prepend them here)
   const processedMessages = messages.map(m => {
     let content = m.content;
     if (m.attachedCards && m.attachedCards.length > 0) {
@@ -108,9 +107,7 @@ async function streamChat(
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
 
-    // Robust SSE parsing logic to prevent infinite loops on malformed JSON
     const lines = buffer.split('\n');
-    // Keep the last element in the buffer as it might be an incomplete line
     buffer = lines.pop() || "";
 
     for (let line of lines) {
@@ -129,7 +126,7 @@ async function streamChat(
         const content = parsed.choices?.[0]?.delta?.content;
         if (content) onDelta(content);
       } catch (e) {
-        console.warn("Judge Stream: Failed to parse SSE JSON chunk. Skipping.", json);
+        // Skip malformed chunks
       }
     }
   }
@@ -138,11 +135,11 @@ async function streamChat(
 
 /* ─── Typing indicator dots ─── */
 const TypingDots = () => (
-  <div className="flex items-center gap-1 px-1 py-0.5">
+  <div className="flex items-center gap-1.5 px-1 py-1">
     {[0, 1, 2].map((i) => (
       <span
         key={i}
-        className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60"
+        className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40"
         style={{
           animation: "judgeTyping 1.4s ease-in-out infinite",
           animationDelay: `${i * 0.2}s`,
@@ -152,7 +149,7 @@ const TypingDots = () => (
     <style>{`
       @keyframes judgeTyping {
         0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
-        30% { opacity: 1; transform: translateY(-3px); }
+        30% { opacity: 1; transform: translateY(-4px); }
       }
     `}</style>
   </div>
@@ -172,59 +169,73 @@ const ChatBubble = ({ msg }: { msg: Msg }) => {
   };
 
   return (
-    <div className={`flex gap-3 mb-6 group ${isUser ? "flex-row-reverse" : "flex-row animate-in fade-in slide-in-from-left-2"}`}>
-      {/* Avatar */}
-      <div
-        className={`shrink-0 h-8 w-8 rounded-full flex items-center justify-center text-xs shadow-sm transition-transform group-hover:scale-110 ${isUser
-          ? "bg-primary text-primary-foreground"
-          : "bg-gradient-to-br from-amber-500 to-orange-600 text-white"
-          }`}
-      >
-        {isUser ? "U" : <Gavel className="h-4 w-4" />}
-      </div>
-      {/* Content */}
-      <div className={cn("max-w-[85%] relative", isUser ? "flex flex-col items-end" : "flex flex-col items-start")}>
-        <div
-          className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm border ${isUser
-            ? "bg-primary text-primary-foreground border-primary rounded-tr-none"
-            : "bg-card text-foreground border-border rounded-tl-none"
-            }`}
-        >
+    <div className={cn(
+      "w-full py-8 first:pt-4 border-b border-border/40 last:border-0",
+      !isUser && "bg-muted/30"
+    )}>
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 flex gap-4 sm:gap-6 items-start group">
+        {/* Avatar */}
+        <div className={cn(
+          "shrink-0 h-8 w-8 rounded-sm flex items-center justify-center text-xs shadow-sm transition-all",
+          isUser 
+            ? "bg-slate-600 text-white" 
+            : "bg-[#10a37f] text-white" // ChatGPT green
+        )}>
+          {isUser ? "U" : <Gavel className="h-4 w-4" />}
+        </div>
+
+        {/* Content Container */}
+        <div className="flex-1 min-w-0 space-y-2 pt-0.5">
           {isUser ? (
-            <div className="flex flex-col gap-2">
+            <div className="space-y-3">
               {msg.attachedCards && msg.attachedCards.length > 0 && (
-                <div className="flex flex-wrap gap-1 mb-1">
+                <div className="flex flex-wrap gap-2">
                   {msg.attachedCards.map(c => (
-                    <Badge key={c.id} variant="secondary" className="bg-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/30 border-none text-[9px] py-0 h-4">
-                      {c.name}
+                    <Badge key={c.id} variant="outline" className="gap-1.5 h-6 bg-background/50 border-border/60 hover:border-primary/40 transition-colors cursor-default">
+                      {c.image && <img src={c.image} alt="" className="h-3.5 w-2.5 rounded-[1px] object-cover" />}
+                      <span className="text-[10px] font-semibold">{c.name}</span>
                     </Badge>
                   ))}
                 </div>
               )}
-              {msg.content}
+              <div className="text-[15px] text-foreground leading-relaxed whitespace-pre-wrap font-medium">
+                {msg.content}
+              </div>
             </div>
           ) : (
-            <div className="prose prose-sm dark:prose-invert max-w-none 
-              [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 
-              [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:text-xs [&_code]:font-mono
-              [&_strong]:text-amber-600 dark:[&_strong]:text-amber-400
-              [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4">
+            <div className="prose prose-slate dark:prose-invert max-w-none 
+              prose-p:leading-relaxed prose-p:text-[15px] prose-p:text-foreground/90 prose-p:mb-4
+              prose-strong:text-amber-600 dark:prose-strong:text-amber-400 prose-strong:font-bold
+              prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-[13px] prose-code:font-mono prose-code:before:content-none prose-code:after:content-none
+              prose-ul:list-disc prose-ul:pl-6 prose-ol:list-decimal prose-ol:pl-6 prose-li:mb-1
+              prose-headings:text-foreground prose-headings:font-bold prose-headings:mt-6 prose-headings:mb-2">
               <ReactMarkdown>{msg.content}</ReactMarkdown>
             </div>
           )}
+          
+          {/* Action Bar (Only for Assistant) */}
+          {!isUser && msg.content && (
+            <div className="flex items-center gap-2 pt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                onClick={copyToClipboard}
+                title="Copy ruling"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-amber-600"
+                title="Helpful"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          )}
         </div>
-        
-        {/* Copy Button */}
-        {!isUser && msg.content && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 absolute -right-8 top-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground"
-            onClick={copyToClipboard}
-          >
-            {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
-          </Button>
-        )}
       </div>
     </div>
   );
@@ -233,12 +244,12 @@ const ChatBubble = ({ msg }: { msg: Msg }) => {
 /* ─── Main component ─── */
 const Judge = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const { game: currentGlobalGame } = useGameContext();
   const [judgeGame, setJudgeGame] = useState<Game | "all">(() => {
     return currentGlobalGame || "all";
   });
   
-  // Persistence: Load from localStorage
   const [messages, setMessages] = useState<Msg[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     return saved ? JSON.parse(saved) : [];
@@ -253,7 +264,6 @@ const Judge = () => {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // Persistence: Save to localStorage
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
     if (messages.length > 0) {
@@ -261,11 +271,10 @@ const Judge = () => {
     }
   }, [messages]);
 
-  // Auto-resize textarea
   useEffect(() => {
     if (inputRef.current) {
       inputRef.current.style.height = "auto";
-      inputRef.current.style.height = Math.min(inputRef.current.scrollHeight, 150) + "px";
+      inputRef.current.style.height = Math.min(inputRef.current.scrollHeight, 200) + "px";
     }
   }, [input]);
 
@@ -344,217 +353,226 @@ const Judge = () => {
   const currentHints = GAME_HINTS[judgeGame] || GAME_HINTS.all;
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 bg-background">
+    <div className="flex flex-col flex-1 h-full bg-background relative overflow-hidden">
       <ReferenceCardDialog 
         isOpen={isCardDialogOpen} 
         onClose={() => setIsCardDialogOpen(false)}
-        onSelect={(card) => setAttachedCards(prev => [...prev, card])}
+        onSelect={(card) => setAttachedCards(prev => {
+          if (prev.some(c => c.id === card.id)) return prev;
+          return [...prev, card];
+        })}
         currentGame={judgeGame}
       />
 
-      {/* Header / Selector */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-b bg-card shadow-sm z-10">
+      {/* Header - Minimal & Floating-style */}
+      <header className="sticky top-0 z-30 w-full border-b border-border/40 bg-background/80 backdrop-blur-md px-4 py-2 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Gavel className="h-4 w-4 text-amber-600" />
-            <span className="text-sm font-semibold tracking-tight">AI Judge</span>
-          </div>
-          <div className="h-4 w-[1px] bg-border mx-1" />
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 rounded-lg" 
+            onClick={() => navigate("/dashboard/hub")}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <div className="h-4 w-px bg-border/40" />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2 h-8 px-2.5 font-medium border-dashed hover:border-primary/50 transition-colors">
-                <span className="text-base">{getGameEmoji(judgeGame)}</span>
-                <span className="text-xs">{getGameLabel(judgeGame)}</span>
+              <Button variant="ghost" size="sm" className="h-9 px-3 gap-2 font-semibold text-foreground/80 hover:text-foreground hover:bg-muted/50 rounded-lg transition-all">
+                <span className="text-base leading-none">{getGameEmoji(judgeGame)}</span>
+                <span className="text-sm tracking-tight">{getGameLabel(judgeGame)}</span>
+                <ChevronDown className="h-3.5 w-3.5 opacity-50" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56 p-1">
-              <DropdownMenuItem onClick={() => setJudgeGame("all")} className="gap-2 rounded-md">
-                <span className="text-lg">🌍</span> 
+            <DropdownMenuContent align="start" className="w-64 p-1.5 shadow-2xl rounded-xl border-border/60">
+              <DropdownMenuItem onClick={() => setJudgeGame("all")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
+                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">🌍</div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium">All Games</span>
-                  <span className="text-[10px] text-muted-foreground">Cross-game expert</span>
+                  <span className="text-sm font-bold">All Games</span>
+                  <span className="text-[10px] text-muted-foreground font-medium">Cross-engine rules expert</span>
                 </div>
               </DropdownMenuItem>
-              <div className="h-[1px] bg-border my-1 mx-1" />
-              <DropdownMenuItem onClick={() => setJudgeGame("mtg")} className="gap-2 rounded-md">
-                <span className="text-lg">⚖️</span>
+              <div className="h-px bg-border/40 my-1 mx-1" />
+              <DropdownMenuItem onClick={() => setJudgeGame("mtg")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
+                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">⚖️</div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium">Magic: The Gathering</span>
-                  <span className="text-[10px] text-muted-foreground">L3 Rules Knowledge</span>
+                  <span className="text-sm font-bold">Magic: The Gathering</span>
+                  <span className="text-[10px] text-muted-foreground font-medium">L3 Comprehensive Rules</span>
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setJudgeGame("yugioh")} className="gap-2 rounded-md">
-                <span className="text-lg">🌀</span>
+              <DropdownMenuItem onClick={() => setJudgeGame("yugioh")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
+                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">🌀</div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium">Yu-Gi-Oh!</span>
-                  <span className="text-[10px] text-muted-foreground">PSCT & Timing Expert</span>
+                  <span className="text-sm font-bold">Yu-Gi-Oh!</span>
+                  <span className="text-[10px] text-muted-foreground font-medium">PSCT & Fast Effect Timing</span>
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setJudgeGame("pokemon")} className="gap-2 rounded-md">
-                <span className="text-lg">⚡</span>
+              <DropdownMenuItem onClick={() => setJudgeGame("pokemon")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
+                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">⚡</div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium">Pokémon TCG</span>
-                  <span className="text-[10px] text-muted-foreground">Compendium specialist</span>
+                  <span className="text-sm font-bold">Pokémon TCG</span>
+                  <span className="text-[10px] text-muted-foreground font-medium">Attack Resolution & Compendium</span>
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setJudgeGame("onepiece")} className="gap-2 rounded-md">
-                <span className="text-lg">🏴‍☠️</span>
+              <DropdownMenuItem onClick={() => setJudgeGame("onepiece")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
+                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">🏴‍☠️</div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium">One Piece TCG</span>
-                  <span className="text-[10px] text-muted-foreground">Official FAQ Expert</span>
+                  <span className="text-sm font-bold">One Piece TCG</span>
+                  <span className="text-[10px] text-muted-foreground font-medium">Counter Step & Trigger Logic</span>
                 </div>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
         
-        {messages.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 gap-1.5 px-2"
-            onClick={clearHistory}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span className="text-[11px] font-medium">Reset</span>
-          </Button>
-        )}
-      </div>
+        <div className="flex items-center gap-2">
+          {messages.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 gap-1.5 px-2 rounded-lg"
+              onClick={clearHistory}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="text-[11px] font-bold tracking-tight">Clear Chat</span>
+            </Button>
+          )}
+        </div>
+      </header>
 
-      {/* Messages area */}
-      <ScrollArea className="flex-1">
-        <div className="flex flex-col p-4 pb-24 max-w-3xl mx-auto w-full min-h-full">
-          {/* Empty state */}
+      {/* Main Content */}
+      <ScrollArea className="flex-1 w-full h-full">
+        <div className="w-full min-h-full flex flex-col">
+          {/* Empty State - ChatGPT Style */}
           {messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 sm:py-24 gap-8 text-center animate-in fade-in slide-in-from-bottom-4 duration-700">
-              <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl blur opacity-25 group-hover:opacity-40 transition duration-1000"></div>
-                <div className="relative h-20 w-20 rounded-2xl bg-card border flex items-center justify-center shadow-xl">
-                  <Gavel className="h-10 w-10 text-amber-600 dark:text-amber-400 animate-pulse" />
-                </div>
-                <div className="absolute -top-2 -right-2 h-7 w-7 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 border-2 border-background flex items-center justify-center shadow-lg">
-                  <Sparkles className="h-4 w-4 text-white" />
+            <div className="flex-1 flex flex-col items-center justify-center py-20 animate-in fade-in duration-1000">
+              <div className="mb-8 relative">
+                <div className="absolute -inset-4 bg-primary/5 blur-3xl rounded-full animate-pulse"></div>
+                <div className="relative h-16 w-16 bg-background border-2 border-border/60 rounded-2xl flex items-center justify-center shadow-sm">
+                  <Gavel className="h-8 w-8 text-primary" />
                 </div>
               </div>
               
-              <div className="space-y-3 px-6">
-                <h2 className="text-2xl font-bold tracking-tight bg-gradient-to-br from-foreground to-foreground/70 bg-clip-text text-transparent">
-                  TCG Rules Authority
-                </h2>
-                <p className="text-sm text-muted-foreground max-w-[320px] mx-auto leading-relaxed">
-                  I am acting as a specialized judge for <span className="font-semibold text-foreground">{getGameLabel(judgeGame)}</span>. Ask me anything about rules, timing, or card interactions.
-                </p>
-              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-10 text-center px-6">
+                How can I assist your <span className="text-primary">TCG ruling</span> today?
+              </h1>
 
-              {/* Dynamic Starter hints */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-md px-4">
+              {/* Action Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl px-6">
                 {currentHints.map((hint, i) => (
                   <button
                     key={i}
-                    className="group flex items-start gap-3 text-left p-3.5 rounded-xl border bg-card/50 hover:bg-accent/50 hover:border-primary/30 transition-all text-muted-foreground hover:text-foreground"
+                    className="flex flex-col items-start gap-1 p-4 rounded-2xl border border-border/60 bg-card hover:bg-muted/50 hover:border-border transition-all text-left group"
                     onClick={() => send(hint.question)}
                   >
-                    <span className="text-xl shrink-0 mt-0.5">{hint.emoji}</span>
-                    <div className="flex flex-col gap-1">
-                      <span className="text-[12px] leading-snug font-medium">{hint.question}</span>
-                      <span className="text-[10px] text-primary/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-                        Ask Now <ArrowRight className="h-2.5 w-2.5" />
-                      </span>
-                    </div>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground/60 mb-1 group-hover:text-primary/60 transition-colors">
+                      {hint.category}
+                    </span>
+                    <p className="text-sm font-semibold text-foreground/90 leading-snug">
+                      {hint.question}
+                    </p>
                   </button>
                 ))}
               </div>
               
-              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60 mt-4">
-                <Info className="h-3 w-3" />
-                Switch games anytime using the selector above
+              <div className="mt-12 flex items-center gap-2 text-[11px] text-muted-foreground/50 font-medium">
+                <Badge variant="outline" className="h-5 px-1.5 text-[9px] border-border/40 font-black uppercase tracking-tighter">AI AGENT</Badge>
+                Specialized in {getGameLabel(judgeGame)} Rules
               </div>
             </div>
           )}
 
-          {/* Chat messages */}
-          {messages.map((msg, i) => (
-            <ChatBubble key={i} msg={msg} />
-          ))}
-
-          {/* Typing indicator */}
-          {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
-            <div className="flex gap-3 mb-6">
-              <div className="shrink-0 h-8 w-8 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-sm">
-                <Gavel className="h-4 w-4" />
+          {/* Chat Messages */}
+          <div className="flex flex-col">
+            {messages.map((msg, i) => (
+              <ChatBubble key={i} msg={msg} />
+            ))}
+            
+            {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
+              <div className="w-full py-8 bg-muted/30 border-b border-border/40">
+                <div className="max-w-3xl mx-auto px-4 sm:px-6 flex gap-4 sm:gap-6 items-start">
+                  <div className="shrink-0 h-8 w-8 rounded-sm bg-[#10a37f] text-white flex items-center justify-center shadow-sm">
+                    <Gavel className="h-4 w-4" />
+                  </div>
+                  <div className="pt-1">
+                    <TypingDots />
+                  </div>
+                </div>
               </div>
-              <div className="bg-card border border-border rounded-2xl rounded-tl-none px-4 py-3 shadow-sm">
-                <TypingDots />
-              </div>
-            </div>
-          )}
-          <div ref={scrollRef} className="h-4" />
+            )}
+          </div>
+          
+          <div ref={scrollRef} className="h-32" />
         </div>
       </ScrollArea>
 
-      {/* Input area */}
-      <div className="shrink-0 border-t bg-card/50 backdrop-blur-sm px-4 py-4 sm:px-6">
-        <div className="max-w-3xl mx-auto w-full space-y-3">
+      {/* Input Area - ChatGPT Floating Capsule Style */}
+      <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-background via-background to-transparent pt-10 pb-6 px-4">
+        <div className="max-w-3xl mx-auto w-full">
           {/* Attached Cards Chips */}
           {attachedCards.length > 0 && (
-            <div className="flex flex-wrap gap-2 animate-in slide-in-from-bottom-2 duration-300">
+            <div className="flex flex-wrap gap-2 mb-3 px-2 animate-in slide-in-from-bottom-2 duration-300">
               {attachedCards.map((card, idx) => (
-                <Badge key={idx} variant="secondary" className="pl-1 pr-1 gap-1 h-7 border border-primary/20 bg-primary/5">
-                  <img src={card.image} alt="" className="h-5 w-4 rounded-[2px] object-cover" />
-                  <span className="text-[10px] font-medium max-w-[100px] truncate">{card.name}</span>
-                  <button onClick={() => setAttachedCards(prev => prev.filter((_, i) => i !== idx))} className="hover:text-destructive transition-colors">
-                    <X className="h-3 w-3" />
+                <div key={idx} className="flex items-center gap-1.5 h-8 pl-1.5 pr-2 rounded-xl bg-card border border-border shadow-sm">
+                  {card.image && <img src={card.image} alt="" className="h-5 w-4 rounded-[2px] object-cover" />}
+                  <span className="text-xs font-bold truncate max-w-[120px]">{card.name}</span>
+                  <button 
+                    onClick={() => setAttachedCards(prev => prev.filter((_, i) => i !== idx))}
+                    className="h-4 w-4 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground transition-colors"
+                  >
+                    <X className="h-2.5 w-2.5" />
                   </button>
-                </Badge>
+                </div>
               ))}
             </div>
           )}
 
-          <div className="flex items-end gap-3 relative">
-            <div className="flex-1 relative group">
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={`Ask ${judgeGame === 'all' ? 'a general' : 'a ' + getGameLabel(judgeGame)} ruling…`}
-                disabled={isLoading}
-                rows={1}
-                className="w-full resize-none rounded-2xl border bg-background px-4 py-3 pr-24 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 disabled:opacity-50 transition-all shadow-sm"
-                style={{ minHeight: "46px", maxHeight: "150px" }}
-              />
-              <div className="absolute right-3 bottom-2.5 flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-muted-foreground hover:text-primary transition-colors"
-                  onClick={() => setIsCardDialogOpen(true)}
-                  disabled={isLoading}
-                  title="Attach card context"
-                >
-                  <Paperclip className="h-4 w-4" />
-                </Button>
-                <div className="h-4 w-[1px] bg-border mx-0.5" />
-                <div className="text-[10px] text-muted-foreground/40 font-mono hidden sm:block">
-                  ↵
-                </div>
-              </div>
-            </div>
-            
+          {/* Capsule Container */}
+          <div className="relative flex items-end w-full bg-card border border-border/80 rounded-[26px] shadow-lg ring-1 ring-black/5 focus-within:ring-primary/20 focus-within:border-primary/40 transition-all p-1.5 group">
+            {/* Attachment Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-10 w-10 shrink-0 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted mb-0.5 ml-0.5"
+              onClick={() => setIsCardDialogOpen(true)}
+              disabled={isLoading}
+            >
+              <Paperclip className="h-5 w-5" />
+            </Button>
+
+            {/* Input */}
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={`Message Judge (${judgeGame === 'all' ? 'All Games' : getGameLabel(judgeGame)})`}
+              disabled={isLoading}
+              rows={1}
+              className="flex-1 bg-transparent border-0 focus:ring-0 focus-visible:ring-0 resize-none py-3 px-2 text-[15px] max-h-[200px] font-medium placeholder:text-muted-foreground/50 overflow-y-auto"
+              style={{ minHeight: "44px" }}
+            />
+
+            {/* Send Button */}
             <Button
               onClick={() => send(input)}
               size="icon"
               disabled={isLoading || !input.trim()}
-              className="h-[46px] w-[46px] shrink-0 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white shadow-md disabled:opacity-40 transition-all hover:scale-105 active:scale-95"
+              className={cn(
+                "h-9 w-9 shrink-0 rounded-full mb-1 mr-1 transition-all duration-300",
+                input.trim() 
+                  ? "bg-foreground text-background hover:bg-foreground/90 shadow-md scale-100" 
+                  : "bg-muted text-muted-foreground scale-95 opacity-50"
+              )}
             >
-              {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </Button>
           </div>
+          
+          <p className="text-[11px] text-center mt-3 text-muted-foreground/40 font-medium tracking-tight">
+            AI can make mistakes. Check important info with official rulebooks.
+          </p>
         </div>
-        <p className="text-[10px] text-muted-foreground/40 text-center mt-3 max-w-2xl mx-auto leading-tight">
-          Official rulings for <span className="font-medium">Magic, Yu-Gi-Oh!, Pokémon & One Piece</span>. 
-          Results are AI-generated; always consult official tournament resources for sanctioned play.
-        </p>
       </div>
     </div>
   );
