@@ -424,8 +424,7 @@ const Scanner = () => {
               setStableFrameCount(prev => {
                 const updated = prev + 1;
                 if (updated > 0 && updated < 3) triggerHaptic("click");
-                if (updated === 1 && !scanning) captureAndScan(true);
-                if (updated >= 3) {
+                if (updated >= 3 && !scanInFlightRef.current && !captureInProgressRef.current) {
                   lastAutoScanTime.current = Date.now();
                   captureAndScan(true);
                   return 0;
