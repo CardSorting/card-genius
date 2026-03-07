@@ -366,7 +366,7 @@ const Cart = () => {
                                             />
                                         </div>
                                         <p className="text-[10px] font-medium text-muted-foreground/70 leading-relaxed italic">
-                                            Thermal units operating at <span className="text-foreground font-black uppercase">{forgeLoad.status}</span> capacity. {forgeLoad.prioritySlot ? "Priority slots available." : "Queues are currently extended."}
+                                            Thermal units operating at <span className="text-foreground font-black uppercase">{forgeLoad.status}</span> capacity. {forgeLoad.percentage < 70 ? "Priority slots available." : "Queues are currently extended."}
                                         </p>
                                     </div>
                                 </Card>

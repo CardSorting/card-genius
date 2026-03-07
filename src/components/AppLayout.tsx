@@ -51,7 +51,7 @@ const AppLayout = () => {
       )}
 
       <main className={cn(
-        "flex-1 flex flex-col min-h-0 overflow-hidden",
+        "flex-1 flex flex-col min-h-0 overflow-y-auto",
         !isJudgePage && "px-3 py-4 sm:px-6 sm:py-6"
       )}>
         <Outlet />
