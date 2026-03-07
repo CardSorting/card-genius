@@ -108,22 +108,28 @@ async function streamChat(
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
 
-    let idx: number;
-    while ((idx = buffer.indexOf("\n")) !== -1) {
-      let line = buffer.slice(0, idx);
-      buffer = buffer.slice(idx + 1);
+    // Robust SSE parsing logic to prevent infinite loops on malformed JSON
+    const lines = buffer.split('\n');
+    // Keep the last element in the buffer as it might be an incomplete line
+    buffer = lines.pop() || "";
+
+    for (let line of lines) {
       if (line.endsWith("\r")) line = line.slice(0, -1);
       if (!line.startsWith("data: ")) continue;
+      
       const json = line.slice(6).trim();
-      if (json === "[DONE]") { onDone(); return; }
+      if (json === "[DONE]") { 
+        onDone(); 
+        return; 
+      }
+      if (!json) continue;
+
       try {
         const parsed = JSON.parse(json);
         const content = parsed.choices?.[0]?.delta?.content;
         if (content) onDelta(content);
-      } catch {
-        // Handle partial JSON or chunking issues
-        buffer = line + "\n" + buffer;
-        break;
+      } catch (e) {
+        console.warn("Judge Stream: Failed to parse SSE JSON chunk. Skipping.", json);
       }
     }
   }
