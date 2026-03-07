@@ -412,6 +412,15 @@ serve(async (req) => {
         });
       }
 
+      if (aiResult.status === 400) {
+        return new Response(JSON.stringify({
+          warning: "image_unreadable",
+          candidates: [buildNonBlockingFallback(game, "Image could not be read clearly. You can retake or manually confirm this card.")],
+        }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       throw new Error(`AI gateway returned ${aiResult.status}: ${aiResult.body.slice(0, 200)}`);
     }
 
