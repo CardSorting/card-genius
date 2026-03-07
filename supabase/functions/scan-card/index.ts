@@ -15,6 +15,7 @@ interface YgoCardIdentification {
   race?: string;
   passcode?: string;
   set_code?: string;
+  rarity?: string;
   confidence: number;
 }
 
@@ -25,6 +26,7 @@ interface MtgCardIdentification {
   type: string;
   mana_cost: string;
   color_identity: string[];
+  rarity?: string;
   confidence: number;
 }
 
@@ -36,6 +38,7 @@ interface OnepieceCardIdentification {
   cost?: number;
   power?: number;
   counter?: number;
+  rarity?: string;
   confidence: number;
 }
 
@@ -49,8 +52,9 @@ const systemPrompts: Record<string, string> = {
 - Card type (Creature, Instant, Sorcery, Enchantment, Artifact, Planeswalker, Land)
 - Mana cost (e.g. "{2}{W}{U}")
 - Color identity (array of W, U, B, R, G)
+- Rarity (Mythic Rare, Rare, Uncommon, Common)
 
-Respond with ONLY valid JSON: {"name": "...", "set": "...", "number": "...", "type": "...", "mana_cost": "...", "color_identity": ["W"], "confidence": 0.0-1.0}
+Respond with ONLY valid JSON: {"name": "...", "set": "...", "number": "...", "type": "...", "mana_cost": "...", "color_identity": ["W"], "rarity": "...", "confidence": 0.0-1.0}
 If you can identify multiple possible cards, return an array of objects.
 IMPORTANT: Even if the image is blurry or partially obscured, do your best to identify the card. Provide your best guess with a lower confidence score rather than refusing.`,
 
@@ -63,6 +67,7 @@ IMPORTANT: Even if the image is blurry or partially obscured, do your best to id
 - Monster type/race (e.g. Warrior, Spellcaster, Dragon)
 - Passcode (8-digit number, usually in the bottom-left corner)
 - Set Code (e.g., LOB-001, SDY-006, located below the image on the right)
+- Rarity (Common, Rare, Super Rare, Ultra Rare, Secret Rare, etc.)
 
 VISUAL CUES & OCR TIPS: 
 - Purple=Fusion, White=Synchro, Black=Xyz, Blue=Link, Dark Blue=Ritual
@@ -70,7 +75,7 @@ VISUAL CUES & OCR TIPS:
 - OCR CONFUSIONS: Look closely at small text. "0" can look like "8", "D" like "O", "1" like "I".
 - Bracketed text [Type / Subtype] is the MOST reliable source of truth.
 
-Respond with ONLY valid JSON: {"name": "...", "type": "...", "attribute": "...", "level": N, "atk": N, "def": N, "race": "...", "passcode": "...", "set_code": "...", "confidence": 0.0-1.0}
+Respond with ONLY valid JSON: {"name": "...", "type": "...", "attribute": "...", "level": N, "atk": N, "def": N, "race": "...", "passcode": "...", "set_code": "...", "rarity": "...", "confidence": 0.0-1.0}
 If you can identify multiple possible cards, return an array of objects.
 IMPORTANT: Even if the image is blurry or partially obscured, do your best to identify the card. Provide your best guess with a lower confidence score rather than refusing.`,
 
@@ -82,6 +87,7 @@ IMPORTANT: Even if the image is blurry or partially obscured, do your best to id
 - Cost (DON!! cost number)
 - Power (number, for Characters and Leaders)
 - Counter value (number, if present: +1000 or +2000)
+- Rarity (L, SR, R, UC, C)
 
 VISUAL CUES:
 - Red border = Red, Blue border = Blue, Green border = Green, Purple border = Purple, Black border = Black, Yellow border = Yellow
@@ -89,7 +95,7 @@ VISUAL CUES:
 - Card ID is in the bottom-left corner (e.g., OP01-001)
 - Counter value is shown with a shield icon
 
-Respond with ONLY valid JSON: {"name": "...", "card_id": "...", "type": "...", "color": "...", "cost": N, "power": N, "counter": N, "confidence": 0.0-1.0}
+Respond with ONLY valid JSON: {"name": "...", "card_id": "...", "type": "...", "color": "...", "cost": N, "power": N, "counter": N, "rarity": "...", "confidence": 0.0-1.0}
 If you can identify multiple possible cards, return an array of objects.
 IMPORTANT: Even if the image is blurry or partially obscured, do your best to identify the card. Provide your best guess with a lower confidence score rather than refusing.`,
 };
@@ -204,10 +210,14 @@ async function lookupYugioh(identifications: YgoCardIdentification[]): Promise<R
       const card = ygoData?.data?.[0];
       if (card) {
         const ygoPrice = card.card_prices?.[0];
+        const matchedSet = id.set_code
+          ? card.card_sets?.find((s: any) => s.set_code?.toLowerCase().includes(id.set_code!.toLowerCase()))
+          : card.card_sets?.[0];
+
         candidates.push({
           card_id: String(card.id), card_name: card.name,
           card_image_url: card.card_images?.[0]?.image_url_small || "",
-          card_set: id.set_code || "", card_number: "",
+          card_set: id.set_code || (matchedSet?.set_code ?? ""), card_number: "",
           card_type: getSpecificYgoType(card.type), energy_type: "",
           atk: card.atk, def: card.def, level: card.level,
           attribute: card.attribute || id.attribute || "",
@@ -218,6 +228,7 @@ async function lookupYugioh(identifications: YgoCardIdentification[]): Promise<R
           legalities: card.banlist_info || {}, raw_type: card.type || "",
           frame_type: card.frameType || "", artist: card.misc_info?.[0]?.artist || "",
           confidence: id.confidence || 0.5,
+          rarity: matchedSet?.set_rarity || "",
           prices: ygoPrice ? {
             tcgplayer: ygoPrice.tcgplayer_price || undefined,
             cardmarket: ygoPrice.cardmarket_price || undefined,
@@ -343,6 +354,7 @@ function buildFallback(game: string, id: Identification): Record<string, unknown
     card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
     card_type: (id as any).type || (game === "mtg" ? "Creature" : game === "onepiece" ? "Character" : "Monster"),
     energy_type: "",
+    rarity: (id as any).rarity || "",
     confidence: (id.confidence || 0.5) * 0.7,
   };
   if (game === "yugioh") {
@@ -379,7 +391,7 @@ serve(async (req) => {
     console.log(`[scan-card] Starting scan for game=${game}, image size=${image.length} chars`);
 
     const aiPayload = {
-      model: "google/gemini-2.5-flash",
+      model: "google/gemini-2.0-flash",
       messages: [
         { role: "system", content: systemPrompts[game] || systemPrompts.mtg },
         {
@@ -444,7 +456,7 @@ serve(async (req) => {
       });
     }
 
-    let candidates: Record<string, unknown>[];
+    let candidates: Record<string, unknown>[] = [];
 
     if (game === "yugioh") {
       candidates = await lookupYugioh(identifications as YgoCardIdentification[]);
@@ -464,7 +476,10 @@ serve(async (req) => {
     return new Response(JSON.stringify({ candidates }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     console.error("[scan-card] error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+    return new Response(JSON.stringify({
+      error: e instanceof Error ? e.message : "Unknown error",
+      details: e instanceof Error ? e.stack : undefined
+    }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

@@ -3,7 +3,6 @@ import { Loader2, Upload } from "lucide-react";
 
 interface ScannerFooterProps {
   scanning: boolean;
-  isRetrying: boolean;
   candidatesCount: number;
   cameraActive: boolean;
   captureAndScan: () => void;
@@ -12,7 +11,6 @@ interface ScannerFooterProps {
 
 export const ScannerFooter = ({
   scanning,
-  isRetrying,
   candidatesCount,
   cameraActive,
   captureAndScan,
@@ -23,7 +21,7 @@ export const ScannerFooter = ({
       {scanning ? (
         <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/10 shadow-lg animate-pulse">
           <Loader2 className="h-4 w-4 animate-spin text-primary" />
-          <span className="text-sm font-medium">{isRetrying ? "Refining shot..." : "Identifying..."}</span>
+          <span className="text-sm font-medium">Identifying...</span>
         </div>
       ) : (
         candidatesCount === 0 && cameraActive && (
