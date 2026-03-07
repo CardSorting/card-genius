@@ -6,13 +6,15 @@ interface LastAddedFlashProps {
   lastAddedPrice: string;
   setLastAddedPrice: (value: string) => void;
   marketPrice?: string | null;
+  destination?: string;
 }
 
 export const LastAddedFlash = ({
   lastAdded,
   lastAddedPrice,
   setLastAddedPrice,
-  marketPrice
+  marketPrice,
+  destination = "Vault"
 }: LastAddedFlashProps) => {
   return (
     <div className="absolute top-14 left-4 right-4 z-40 flex flex-col gap-2 rounded-xl border border-primary/30 bg-background/90 backdrop-blur-md shadow-xl px-3.5 py-2.5 animate-in fade-in slide-in-from-top-2 duration-300">
@@ -23,7 +25,7 @@ export const LastAddedFlash = ({
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold truncate">{lastAdded}</p>
           <div className="flex items-center gap-2">
-            <p className="text-[10px] text-muted-foreground">Added to collection</p>
+            <p className="text-[10px] text-muted-foreground italic font-medium">Added to {destination}</p>
             {marketPrice && (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-500">
                 <TrendingUp className="h-2.5 w-2.5" />${marketPrice}

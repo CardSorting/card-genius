@@ -318,58 +318,163 @@ export type Database = {
       }
       deck_cards: {
         Row: {
+          abilities: Json | null
+          ancient_trait: Json | null
+          archetype: string | null
+          artist: string | null
           atk: number | null
+          attacks: Json | null
           attribute: string | null
           card_id: string
           card_image_url: string | null
           card_name: string
+          card_number: string | null
           card_race: string | null
+          card_set: string | null
           card_type: string | null
+          cmc: number | null
           color_identity: string[] | null
           created_at: string
           deck_id: string
           def: number | null
+          defense_stats: string | null
+          description: string | null
+          energy_type: string | null
+          evolves_from: string | null
+          flavor_text: string | null
+          frame_type: string | null
           game: string
+          hp: string | null
           id: string
+          keywords: string[] | null
+          legalities: Json | null
           level: number | null
+          link_markers: string[] | null
+          link_value: number | null
+          loyalty: string | null
           mana_cost: string | null
+          oracle_text: string | null
+          pendulum_scale: number | null
+          pendulum_text: string | null
+          power: string | null
+          produced_mana: string[] | null
           quantity: number
+          rarity: string | null
+          raw_type: string | null
+          regulation_mark: string | null
+          resistances: Json | null
+          retreat_cost: number | null
+          rules: string[] | null
+          subtypes: string[] | null
+          toughness: string | null
+          watermark: string | null
+          weaknesses: Json | null
         }
         Insert: {
+          abilities?: Json | null
+          ancient_trait?: Json | null
+          archetype?: string | null
+          artist?: string | null
           atk?: number | null
+          attacks?: Json | null
           attribute?: string | null
           card_id: string
           card_image_url?: string | null
           card_name: string
+          card_number?: string | null
           card_race?: string | null
+          card_set?: string | null
           card_type?: string | null
+          cmc?: number | null
           color_identity?: string[] | null
           created_at?: string
           deck_id: string
           def?: number | null
+          defense_stats?: string | null
+          description?: string | null
+          energy_type?: string | null
+          evolves_from?: string | null
+          flavor_text?: string | null
+          frame_type?: string | null
           game?: string
+          hp?: string | null
           id?: string
+          keywords?: string[] | null
+          legalities?: Json | null
           level?: number | null
+          link_markers?: string[] | null
+          link_value?: number | null
+          loyalty?: string | null
           mana_cost?: string | null
+          oracle_text?: string | null
+          pendulum_scale?: number | null
+          pendulum_text?: string | null
+          power?: string | null
+          produced_mana?: string[] | null
           quantity?: number
+          rarity?: string | null
+          raw_type?: string | null
+          regulation_mark?: string | null
+          resistances?: Json | null
+          retreat_cost?: number | null
+          rules?: string[] | null
+          subtypes?: string[] | null
+          toughness?: string | null
+          watermark?: string | null
+          weaknesses?: Json | null
         }
         Update: {
+          abilities?: Json | null
+          ancient_trait?: Json | null
+          archetype?: string | null
+          artist?: string | null
           atk?: number | null
+          attacks?: Json | null
           attribute?: string | null
           card_id?: string
           card_image_url?: string | null
           card_name?: string
+          card_number?: string | null
           card_race?: string | null
+          card_set?: string | null
           card_type?: string | null
+          cmc?: number | null
           color_identity?: string[] | null
           created_at?: string
           deck_id?: string
           def?: number | null
+          defense_stats?: string | null
+          description?: string | null
+          energy_type?: string | null
+          evolves_from?: string | null
+          flavor_text?: string | null
+          frame_type?: string | null
           game?: string
+          hp?: string | null
           id?: string
+          keywords?: string[] | null
+          legalities?: Json | null
           level?: number | null
+          link_markers?: string[] | null
+          link_value?: number | null
+          loyalty?: string | null
           mana_cost?: string | null
+          oracle_text?: string | null
+          pendulum_scale?: number | null
+          pendulum_text?: string | null
+          power?: string | null
+          produced_mana?: string[] | null
           quantity?: number
+          rarity?: string | null
+          raw_type?: string | null
+          regulation_mark?: string | null
+          resistances?: Json | null
+          retreat_cost?: number | null
+          rules?: string[] | null
+          subtypes?: string[] | null
+          toughness?: string | null
+          watermark?: string | null
+          weaknesses?: Json | null
         }
         Relationships: [
           {
