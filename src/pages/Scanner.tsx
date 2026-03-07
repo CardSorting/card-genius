@@ -282,6 +282,18 @@ const Scanner = () => {
     } catch (error: any) {
       console.error("Scan error:", error);
       let errorMessage = error.message || "An unexpected error occurred.";
+
+      // Map common error codes to user-friendly messages
+      if (errorMessage.includes("429") || errorMessage.toLowerCase().includes("rate limit")) {
+        errorMessage = "Slow down! You're scanning too fast. Please wait a minute.";
+      } else if (errorMessage.includes("402") || errorMessage.toLowerCase().includes("credits")) {
+        errorMessage = "Daily AI scan limit reached. Please try again tomorrow.";
+      } else if (errorMessage.includes("413") || errorMessage.toLowerCase().includes("too large")) {
+        errorMessage = "Image file is too large. Try taking a closer photo.";
+      } else if (errorMessage.includes("401") || errorMessage.toLowerCase().includes("unauthorized")) {
+        errorMessage = "Session expired. Please log in again.";
+      }
+
       toast({ title: "Scan failed", description: errorMessage, variant: "destructive" });
       triggerHaptic("error");
       setScanStatus('error');
@@ -337,13 +349,22 @@ const Scanner = () => {
     setManualPrice("");
   };
 
-  const resetScan = () => {
+  const resetScan = useCallback(() => {
     setCandidates([]);
     setSelectedCard(null);
     setFrozenFrame(null);
     setCapturedPhotoDataUrl(null);
     setScanStatus('idle');
-  };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      // Clear all image data on unmount to free memory
+      setFrozenFrame(null);
+      setCapturedPhotoDataUrl(null);
+      setCandidates([]);
+    };
+  }, []);
 
   return (
     <div className="mx-auto max-w-lg space-y-3 pb-2 flex-1 flex flex-col relative w-full h-full min-h-0">
@@ -352,8 +373,6 @@ const Scanner = () => {
       <ScannerHeader
         gameLabel={gameLabel}
         scanHistoryCount={scanHistory.length}
-        autoScan={false}
-        setAutoScan={() => { }}
       />
 
       {/* Subcollection Picker */}
@@ -403,13 +422,7 @@ const Scanner = () => {
         <ScannerViewfinder
           cameraActive={cameraActive}
           candidatesCount={candidates.length}
-          cooldownRemaining={0}
-          AUTO_SCAN_COOLDOWN_MS={AUTO_SCAN_COOLDOWN_MS}
           scanning={scanStatus === 'scanning' || scanStatus === 'processing'}
-          stableFrameCount={0}
-          hasMoved={false}
-          proximityWarning={false}
-          glareWarning={false}
         />
 
         {(scanStatus === 'scanning' || scanStatus === 'processing') && <div className="scan-animation" />}
@@ -427,7 +440,6 @@ const Scanner = () => {
 
         <ScannerFooter
           scanning={scanStatus === 'preparing' || scanStatus === 'scanning' || scanStatus === 'processing'}
-          isRetrying={false}
           candidatesCount={candidates.length}
           cameraActive={cameraActive}
           captureAndScan={() => executeScan('manual')}

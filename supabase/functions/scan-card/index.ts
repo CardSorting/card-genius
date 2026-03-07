@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,13 +42,75 @@ interface OnepieceCardIdentification {
 
 type Identification = YgoCardIdentification | MtgCardIdentification | OnepieceCardIdentification;
 
+// Simple in-memory rate limiting (per function instance)
+const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
+const MAX_SCANS_PER_WINDOW = 15;
+const scanTracker = new Map<string, { count: number; lastReset: number }>();
+
+async function fetchWithTimeout(url: string, options: any, timeoutMs = 25000) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    return response;
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { image, game = "mtg" } = await req.json();
-    console.log(`[scan-card] Request received. Game: ${game}, Image size: ${image ? image.length : 0} chars`);
-    
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "No authorization header" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const supabaseClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Invalid token" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Rate limiting check
+    const now = Date.now();
+    const userTrack = scanTracker.get(user.id) || { count: 0, lastReset: now };
+    if (now - userTrack.lastReset > RATE_LIMIT_WINDOW) {
+      userTrack.count = 0;
+      userTrack.lastReset = now;
+    }
+    userTrack.count++;
+    scanTracker.set(user.id, userTrack);
+
+    if (userTrack.count > MAX_SCANS_PER_WINDOW) {
+      console.warn(`[scan-card] Rate limit exceeded for user ${user.id}`);
+      return new Response(JSON.stringify({ error: "Rate limit exceeded. Please wait a minute." }), {
+        status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const body = await req.json();
+    const { image, game = "mtg" } = body;
+
+    // Payload size validation (approx 5MB base64)
+    if (image && image.length > 5 * 1024 * 1024) {
+      return new Response(JSON.stringify({ error: "Image too large (max 5MB)" }), {
+        status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    console.log(`[scan-card] Request from ${user.id}. Game: ${game}, Image size: ${image ? image.length : 0} chars`);
+
     if (!image) {
       console.error("[scan-card] No image provided in request body");
       return new Response(JSON.stringify({ error: "No image provided" }), {
@@ -69,6 +132,7 @@ serve(async (req) => {
 - Color identity (array of W, U, B, R, G)
 
 Respond with ONLY valid JSON: {"name": "...", "set": "...", "number": "...", "type": "...", "mana_cost": "...", "color_identity": ["W"], "confidence": 0.0-1.0}
+If you detect it is NOT an MTG card, still provide the identification in the JSON format above (e.g., name of the card) but set confidence lower. 
 If you can identify multiple possible cards, return an array of objects.`,
 
       yugioh: `You are a Yu-Gi-Oh! card identifier. Given an image of a Yu-Gi-Oh! card, extract:
@@ -88,6 +152,7 @@ VISUAL CUES & OCR TIPS:
 - Bracketed text [Type / Subtype] is the MOST reliable source of truth.
 
 Respond with ONLY valid JSON: {"name": "...", "type": "...", "attribute": "...", "level": N, "atk": N, "def": N, "race": "...", "passcode": "...", "set_code": "...", "confidence": 0.0-1.0}
+If you detect it is NOT a Yu-Gi-Oh! card, still provide the identification in the JSON format above (e.g., name of the card) but set confidence lower.
 If you can identify multiple possible cards, return an array of objects.`,
 
       onepiece: `You are a One Piece TCG card identifier. Given an image of a One Piece card, extract:
@@ -106,6 +171,7 @@ VISUAL CUES:
 - Counter value is shown with a shield icon
 
 Respond with ONLY valid JSON: {"name": "...", "card_id": "...", "type": "...", "color": "...", "cost": N, "power": N, "counter": N, "confidence": 0.0-1.0}
+If you detect it is NOT a One Piece card, still provide the identification in the JSON format above (e.g., name of the card) but set confidence lower.
 If you can identify multiple possible cards, return an array of objects.`,
     };
 
@@ -114,7 +180,7 @@ If you can identify multiple possible cards, return an array of objects.`,
     };
 
     console.log(`[scan-card] Dispatching AI identification request for ${game}...`);
-    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const aiResponse = await fetchWithTimeout("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -135,7 +201,8 @@ If you can identify multiple possible cards, return an array of objects.`,
     if (!aiResponse.ok) {
       console.error(`[scan-card] AI Gateway error: ${aiResponse.status} ${aiResponse.statusText}`);
       const errorText = await aiResponse.text();
-      console.error(`[scan-card] AI Gateway error details: ${errorText}`);
+      // SECURITY: Don't log full error if it contains image data
+      console.error(`[scan-card] AI Gateway error details: ${errorText.substring(0, 1000)}`);
 
       if (aiResponse.status === 429) return new Response(JSON.stringify({ error: "Rate limit exceeded." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       if (aiResponse.status === 402) return new Response(JSON.stringify({ error: "AI credits exhausted." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -147,12 +214,33 @@ If you can identify multiple possible cards, return an array of objects.`,
 
     let identifications: Identification[];
     try {
-      const cleaned = content.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
+      // Find JSON block if it exists
+      let jsonString = content;
+      const jsonStart = content.indexOf('{');
+      const arrayStart = content.indexOf('[');
+
+      let startIdx = -1;
+      let endIdx = -1;
+
+      if (jsonStart !== -1 && (arrayStart === -1 || jsonStart < arrayStart)) {
+        startIdx = jsonStart;
+        endIdx = content.lastIndexOf('}');
+      } else if (arrayStart !== -1) {
+        startIdx = arrayStart;
+        endIdx = content.lastIndexOf(']');
+      }
+
+      if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+        jsonString = content.substring(startIdx, endIdx + 1);
+        console.log(`[scan-card] Extracted JSON block starting at ${startIdx}`);
+      }
+
+      const cleaned = jsonString.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
       const parsed = JSON.parse(cleaned);
       identifications = Array.isArray(parsed) ? parsed : [parsed];
       console.log(`[scan-card] Parsed ${identifications.length} candidates from AI content`);
     } catch (e) {
-      console.error(`[scan-card] JSON parse failed on AI content: ${content.substring(0, 200)}...`);
+      console.error(`[scan-card] JSON parse failed on AI content. Raw content (up to 500 chars): ${content.substring(0, 500)}`);
       return new Response(JSON.stringify({ error: "Could not identify card", candidates: [] }), {
         status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -186,12 +274,12 @@ If you can identify multiple possible cards, return an array of objects.`,
         try {
           let ygoData: { data?: any[] } | null = null;
           if (id.passcode && id.passcode.length === 8 && !id.passcode.startsWith("0000")) {
-            const passRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${id.passcode}`);
+            const passRes = await fetchWithTimeout(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${id.passcode}`, {}, 10000);
             if (passRes.ok) ygoData = await passRes.json();
           }
           if (!ygoData || !ygoData.data?.[0]) {
             const searchName = encodeURIComponent(id.name);
-            const nameRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${searchName}`);
+            const nameRes = await fetchWithTimeout(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${searchName}`, {}, 10000);
             if (nameRes.ok) {
               const results = await nameRes.json();
               const fullData = (results.data || []) as any[];
@@ -241,8 +329,8 @@ If you can identify multiple possible cards, return an array of objects.`,
               } : undefined,
             });
           }
-        } catch (err) { 
-            console.error(`[scan-card] YGO lookup failed for ${id.name}:`, err);
+        } catch (err) {
+          console.error(`[scan-card] YGO lookup failed for ${id.name}:`, err);
         }
       }
     } else if (game === "onepiece") {
@@ -250,11 +338,11 @@ If you can identify multiple possible cards, return an array of objects.`,
         const id = rawId as OnepieceCardIdentification;
         try {
           if (id.card_id) {
-            const optcgRes = await fetch(`https://optcgapi.com/api/sets/card/${encodeURIComponent(id.card_id)}/`);
+            const optcgRes = await fetchWithTimeout(`https://optcgapi.com/api/sets/card/${encodeURIComponent(id.card_id)}/`, {}, 10000);
             if (optcgRes.ok) {
               const card = await optcgRes.json();
               if (card) {
-              candidates.push({
+                candidates.push({
                   card_id: card.card_id || id.card_id,
                   card_name: card.card_name || id.name,
                   card_image_url: card.card_image || "",
@@ -274,7 +362,7 @@ If you can identify multiple possible cards, return an array of objects.`,
             }
           }
           if (candidates.length === 0 && id.name) {
-            const searchRes = await fetch(`https://optcgapi.com/api/allSetCards/`);
+            const searchRes = await fetchWithTimeout(`https://optcgapi.com/api/allSetCards/`, {}, 15000);
             if (searchRes.ok) {
               const allCards = await searchRes.json();
               const matches = (Array.isArray(allCards) ? allCards : []).filter(
@@ -307,38 +395,49 @@ If you can identify multiple possible cards, return an array of objects.`,
       for (const rawId of identifications.slice(0, 3)) {
         const id = rawId as MtgCardIdentification;
         try {
-          const scryfallRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(id.name)}`);
+          let scryfallRes = await fetchWithTimeout(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(id.name)}`, {}, 15000);
+
+          // Fallback: search by name if fuzzy fails
+          if (!scryfallRes.ok && id.name) {
+            console.log(`[scan-card] MTG fuzzy search failed for ${id.name}, trying search API...`);
+            scryfallRes = await fetchWithTimeout(`https://api.scryfall.com/cards/search?q=name:"${encodeURIComponent(id.name)}"`, {}, 15000);
+          }
+
           if (scryfallRes.ok) {
-            const card = await scryfallRes.json();
-            console.log(`[scan-card] MTG Match found: ${card.name} (Set: ${card.set_name})`);
-            candidates.push({
-              card_id: card.id, card_name: card.name,
-              card_image_url: card.image_uris?.small || card.card_faces?.[0]?.image_uris?.small || "",
-              card_set: card.set_name || "", card_number: card.collector_number || "",
-              card_type: card.type_line?.split("—")[0]?.trim() || "", energy_type: "",
-              mana_cost: card.mana_cost || "", color_identity: card.color_identity || [],
-              cmc: card.cmc || 0, rarity: card.rarity || "", oracle_text: card.oracle_text || "",
-              power: card.power || "", toughness: card.toughness || "",
-              flavor_text: card.flavor_text || "", keywords: card.keywords || [],
-              produced_mana: card.produced_mana || [], full_type_line: card.type_line || "",
-              legalities: card.legalities || {},
-              loyalty: card.loyalty || null, defense_stats: card.defense || null,
-              watermark: card.watermark || "", artist: card.artist || "",
-              confidence: id.confidence || 0.5,
-              prices: card.prices ? {
-                usd: card.prices.usd || undefined,
-                usd_foil: card.prices.usd_foil || undefined,
-                eur: card.prices.eur || undefined,
-                eur_foil: card.prices.eur_foil || undefined,
-                tix: card.prices.tix || undefined,
-              } : undefined,
-            });
+            const scryData = await scryfallRes.json();
+            const card = scryData.object === "list" ? scryData.data[0] : scryData;
+
+            if (card) {
+              console.log(`[scan-card] MTG Match found: ${card.name} (Set: ${card.set_name})`);
+              candidates.push({
+                card_id: card.id, card_name: card.name,
+                card_image_url: card.image_uris?.small || card.card_faces?.[0]?.image_uris?.small || "",
+                card_set: card.set_name || "", card_number: card.collector_number || "",
+                card_type: card.type_line?.split("—")[0]?.trim() || "", energy_type: "",
+                mana_cost: card.mana_cost || "", color_identity: card.color_identity || [],
+                cmc: card.cmc || 0, rarity: card.rarity || "", oracle_text: card.oracle_text || "",
+                power: card.power || "", toughness: card.toughness || "",
+                flavor_text: card.flavor_text || "", keywords: card.keywords || [],
+                produced_mana: card.produced_mana || [], full_type_line: card.type_line || "",
+                legalities: card.legalities || {},
+                loyalty: card.loyalty || null, defense_stats: card.defense || null,
+                watermark: card.watermark || "", artist: card.artist || "",
+                confidence: id.confidence || 0.5,
+                prices: card.prices ? {
+                  usd: card.prices.usd || undefined,
+                  usd_foil: card.prices.usd_foil || undefined,
+                  eur: card.prices.eur || undefined,
+                  eur_foil: card.prices.eur_foil || undefined,
+                  tix: card.prices.tix || undefined,
+                } : undefined,
+              });
+            }
           } else {
-             console.warn(`[scan-card] MTG lookup failed at Scryfall (Status: ${scryfallRes.status}) for ${id.name}`);
+            console.warn(`[scan-card] MTG lookup failed at Scryfall (Status: ${scryfallRes.status}) for ${id.name}`);
           }
           await new Promise(r => setTimeout(r, 100));
-        } catch (err) { 
-           console.error(`[scan-card] MTG process failed for ${id.name}:`, err);
+        } catch (err) {
+          console.error(`[scan-card] MTG process failed for ${id.name}:`, err);
         }
       }
     }
@@ -372,7 +471,7 @@ If you can identify multiple possible cards, return an array of objects.`,
     return new Response(JSON.stringify({ candidates }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     console.error("[scan-card] FINAL CRITICAL ERROR:", e);
-    return new Response(JSON.stringify({ 
+    return new Response(JSON.stringify({
       error: e instanceof Error ? e.message : "Unknown error",
       details: e instanceof Error ? e.stack : undefined
     }), {

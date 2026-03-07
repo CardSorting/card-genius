@@ -14,6 +14,72 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_emails: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      art_submissions: {
+        Row: {
+          admin_notes: string | null
+          assigned_to: string | null
+          created_at: string
+          customer_email: string | null
+          id: string
+          image_url: string
+          notes: string | null
+          playmat_size: string
+          playmat_stitching: string | null
+          playmat_thickness: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          assigned_to?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          image_url: string
+          notes?: string | null
+          playmat_size?: string
+          playmat_stitching?: string | null
+          playmat_thickness?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          assigned_to?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          image_url?: string
+          notes?: string | null
+          playmat_size?: string
+          playmat_stitching?: string | null
+          playmat_thickness?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       collections: {
         Row: {
           abilities: Json | null
@@ -412,44 +478,104 @@ export type Database = {
           },
         ]
       }
+      order_items: {
+        Row: {
+          created_at: string
+          id: string
+          listing_id: string | null
+          order_id: string
+          product_name: string
+          product_type: string
+          quantity: number
+          unit_price: number
+          variant_options: Json | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          listing_id?: string | null
+          order_id: string
+          product_name: string
+          product_type: string
+          quantity?: number
+          unit_price: number
+          variant_options?: Json | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          listing_id?: string | null
+          order_id?: string
+          product_name?: string
+          product_type?: string
+          quantity?: number
+          unit_price?: number
+          variant_options?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "shop_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           amount: number
           buyer_id: string
           created_at: string
+          currency: string | null
           id: string
-          listing_id: string
+          listing_id: string | null
           seller_id: string
           shipping_address: Json | null
+          shipping_amount: number | null
           status: string
           stripe_payment_intent_id: string | null
           stripe_session_id: string | null
+          tax_amount: number | null
           updated_at: string
         }
         Insert: {
           amount: number
           buyer_id: string
           created_at?: string
+          currency?: string | null
           id?: string
-          listing_id: string
+          listing_id?: string | null
           seller_id: string
           shipping_address?: Json | null
+          shipping_amount?: number | null
           status?: string
           stripe_payment_intent_id?: string | null
           stripe_session_id?: string | null
+          tax_amount?: number | null
           updated_at?: string
         }
         Update: {
           amount?: number
           buyer_id?: string
           created_at?: string
+          currency?: string | null
           id?: string
-          listing_id?: string
+          listing_id?: string | null
           seller_id?: string
           shipping_address?: Json | null
+          shipping_amount?: number | null
           status?: string
           stripe_payment_intent_id?: string | null
           stripe_session_id?: string | null
+          tax_amount?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -510,6 +636,54 @@ export type Database = {
           token?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      shipping_profiles: {
+        Row: {
+          address: string | null
+          apartment: string | null
+          city: string | null
+          country: string | null
+          created_at: string
+          email: string | null
+          first_name: string | null
+          id: string
+          last_name: string | null
+          state: string | null
+          updated_at: string
+          user_id: string
+          zip: string | null
+        }
+        Insert: {
+          address?: string | null
+          apartment?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          email?: string | null
+          first_name?: string | null
+          id?: string
+          last_name?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id: string
+          zip?: string | null
+        }
+        Update: {
+          address?: string | null
+          apartment?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          email?: string | null
+          first_name?: string | null
+          id?: string
+          last_name?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id?: string
+          zip?: string | null
         }
         Relationships: []
       }
@@ -648,12 +822,36 @@ export type Database = {
         }
         Relationships: []
       }
+      user_carts: {
+        Row: {
+          created_at: string
+          id: string
+          items: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          items?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          items?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
