@@ -100,6 +100,53 @@ const gameLabels: Record<string, string> = {
   onepiece: "One Piece TCG",
 };
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function buildNonBlockingFallback(game: string, reason: string): Record<string, unknown> {
+  return {
+    card_id: `pending-${crypto.randomUUID()}`,
+    card_name: "Unknown Card",
+    card_image_url: "",
+    card_set: "",
+    card_number: "",
+    card_type: game === "mtg" ? "Creature" : game === "onepiece" ? "Character" : "Monster",
+    energy_type: "",
+    description: reason,
+    confidence: 0.2,
+  };
+}
+
+async function requestAiIdentification(payload: unknown, apiKey: string) {
+  let lastStatus = 500;
+  let lastBody = "Unknown AI gateway error";
+
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (aiResponse.ok) {
+      return { ok: true as const, data: await aiResponse.json() };
+    }
+
+    const errorBody = await aiResponse.text();
+    lastStatus = aiResponse.status;
+    lastBody = errorBody;
+    console.error(`[scan-card] AI gateway error: attempt=${attempt}, status=${lastStatus}, body=${errorBody}`);
+
+    if ((lastStatus === 429 || lastStatus >= 500) && attempt < 3) {
+      await sleep(350 * attempt);
+      continue;
+    }
+
+    break;
+  }
+
+  return { ok: false as const, status: lastStatus, body: lastBody };
+}
+
 function getSpecificYgoType(type: string = ""): string {
   if (type.includes("Fusion")) return "Fusion Monster";
   if (type.includes("Synchro")) return "Synchro Monster";
