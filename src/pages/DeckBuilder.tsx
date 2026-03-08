@@ -72,34 +72,11 @@ const DeckBuilder = () => {
     );
   }
 
-  // --- EMPTY COLLECTION STATE ---
-  if (!collection || collection.length === 0) {
-    return (
-      <div className="mx-auto max-w-md flex flex-col items-center justify-center py-16 px-4 text-center space-y-6">
-        <div className="p-6 rounded-full bg-muted/50">
-          <PackageOpen className="h-16 w-16 text-muted-foreground" />
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-xl font-bold">No Cards in Collection</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Add cards to your collection first, then come back here to build powerful decks with AI assistance.
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full">
-          <Button asChild className="flex-1 gap-2">
-            <Link to="/dashboard/scanner">
-              <ScanLine className="h-4 w-4" />
-              Scan Cards
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="flex-1">
-            <Link to="/dashboard/collection">
-              View Collection
-            </Link>
-          </Button>
-        </div>
-      </div>
-    );
+  // --- EMPTY COLLECTION: default to manual tab for API search ---
+  const hasCollection = collection && collection.length > 0;
+  const effectiveBuildTab = !hasCollection && buildTab !== "manual" ? "manual" : buildTab;
+  if (!hasCollection && buildTab !== "manual") {
+    setBuildTab("manual");
   }
 
   // --- BUILDING/ANALYZING STATES ---
