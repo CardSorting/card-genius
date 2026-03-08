@@ -194,7 +194,7 @@ export function BuildSelection({
 
             {/* Manual Builder link */}
             <button
-                onClick={() => navigate("/dashboard/manual-builder")}
+                onClick={() => navigate("/dashboard/decks/manual-builder")}
                 className="w-full flex items-center gap-3 p-3 sm:p-4 rounded-xl border border-dashed border-border hover:border-primary/50 transition-all text-left active:scale-[0.98] bg-card/30"
             >
                 <div className="p-2 rounded-lg bg-muted shrink-0">
