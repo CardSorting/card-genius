@@ -308,6 +308,8 @@ export function ManualBuildView({
                     )}
                 </ScrollArea>
             </div>
+                </>
+                )}
 
             {/* Mobile: Sticky bottom bar */}
             <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-lg border-t border-white/10 p-2 safe-area-bottom">
