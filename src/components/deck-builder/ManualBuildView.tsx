@@ -120,7 +120,7 @@ export function ManualBuildView({
 
     return (
         <div className="flex flex-col h-[calc(100vh-320px)] sm:h-[calc(100vh-280px)] lg:grid lg:grid-cols-4 gap-3 sm:gap-6 overflow-hidden">
-            {/* Card Source Toggle + Search/Results */}
+            {/* Left panel: Card Source Toggle + Search/Results */}
             <div className="lg:col-span-3 flex flex-col gap-2 sm:gap-3 flex-1 min-h-0 overflow-hidden">
                 {/* Source toggle */}
                 <div className="flex gap-1.5 glass-panel p-1 rounded-lg">
@@ -196,21 +196,21 @@ export function ManualBuildView({
                 {showFilters && (
                     <div className="glass-panel p-2 sm:p-3 rounded-xl grid grid-cols-3 sm:grid-cols-4 gap-2 animate-in fade-in slide-in-from-top-2">
                         <select
-                            className="w-full bg-background/50 border border-white/10 rounded-lg text-[10px] sm:text-xs p-1.5 sm:p-2 outline-none"
+                            className="w-full bg-background/50 border border-border rounded-lg text-[10px] sm:text-xs p-1.5 sm:p-2 outline-none"
                             value={selectedType}
                             onChange={(e) => setSelectedType(e.target.value)}
                         >
                             {types.map(t => <option key={t} value={t}>{t === "all" ? "Type" : t.slice(0, 10)}</option>)}
                         </select>
                         <select
-                            className="w-full bg-background/50 border border-white/10 rounded-lg text-[10px] sm:text-xs p-1.5 sm:p-2 outline-none"
+                            className="w-full bg-background/50 border border-border rounded-lg text-[10px] sm:text-xs p-1.5 sm:p-2 outline-none"
                             value={selectedRarity}
                             onChange={(e) => setSelectedRarity(e.target.value)}
                         >
                             {rarities.map(r => <option key={r} value={r}>{r === "all" ? "Rarity" : r.slice(0, 8)}</option>)}
                         </select>
                         <select
-                            className="w-full bg-background/50 border border-white/10 rounded-lg text-[10px] sm:text-xs p-1.5 sm:p-2 outline-none"
+                            className="w-full bg-background/50 border border-border rounded-lg text-[10px] sm:text-xs p-1.5 sm:p-2 outline-none"
                             value={selectedSet}
                             onChange={(e) => setSelectedSet(e.target.value)}
                         >
@@ -239,14 +239,20 @@ export function ManualBuildView({
                                     </div>
                                     <div className="space-y-1">
                                         <p className="text-sm font-bold">No cards yet</p>
-                                        <p className="text-xs text-muted-foreground">Scan some cards to start building</p>
+                                        <p className="text-xs text-muted-foreground">Switch to "Search All Cards" or scan some cards first</p>
                                     </div>
-                                    <Button asChild size="sm" variant="outline" className="gap-2">
-                                        <Link to="/dashboard/scanner">
-                                            <ScanLine className="h-4 w-4" />
-                                            Scan Cards
-                                        </Link>
-                                    </Button>
+                                    <div className="flex gap-2">
+                                        <Button size="sm" variant="default" className="gap-2" onClick={() => setCardSource("api")}>
+                                            <Globe className="h-4 w-4" />
+                                            Search Cards
+                                        </Button>
+                                        <Button asChild size="sm" variant="outline" className="gap-2">
+                                            <Link to="/dashboard/scanner">
+                                                <ScanLine className="h-4 w-4" />
+                                                Scan
+                                            </Link>
+                                        </Button>
+                                    </div>
                                 </>
                             ) : (
                                 <>
@@ -305,12 +311,12 @@ export function ManualBuildView({
                         </div>
                     )}
                 </ScrollArea>
-            </div>
                 </>
                 )}
+            </div>
 
             {/* Mobile: Sticky bottom bar */}
-            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-lg border-t border-white/10 p-2 safe-area-bottom">
+            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-lg border-t border-border p-2 safe-area-bottom">
                 <div className="flex items-center gap-2">
                     <Button
                         variant="outline"
@@ -339,7 +345,7 @@ export function ManualBuildView({
                         className="absolute bottom-0 left-0 right-0 bg-background rounded-t-2xl max-h-[70vh] flex flex-col safe-area-bottom"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between p-3 border-b border-white/10">
+                        <div className="flex items-center justify-between p-3 border-b border-border">
                             <div className="flex items-center gap-2">
                                 <Layers className="h-5 w-5 text-primary" />
                                 <span className="font-bold">{totalCount} Cards</span>
@@ -349,7 +355,7 @@ export function ManualBuildView({
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        className="h-8 text-xs text-red-400 gap-1"
+                                        className="h-8 text-xs text-destructive gap-1"
                                         onClick={clearManualDeck}
                                     >
                                         <Trash2 className="h-3 w-3" /> Clear
@@ -419,16 +425,16 @@ export function ManualBuildView({
                     </div>
 
                     {totalCount > 0 && (
-                        <div className="space-y-3 pt-2 border-t border-white/5">
+                        <div className="space-y-3 pt-2 border-t border-border/50">
                             <div className="flex flex-wrap gap-1">
                                 {stats.map(s => (
-                                    <Badge key={s.name} variant="outline" className="text-[9px] font-bold py-0 h-4 gap-1 border-white/10">
+                                    <Badge key={s.name} variant="outline" className="text-[9px] font-bold py-0 h-4 gap-1 border-border">
                                         <span className={cn("w-1.5 h-1.5 rounded-full", s.color)} />
                                         {s.name}: {s.count}
                                     </Badge>
                                 ))}
                             </div>
-                            <div className="h-1.5 w-full bg-white/5 rounded-full flex overflow-hidden">
+                            <div className="h-1.5 w-full bg-muted rounded-full flex overflow-hidden">
                                 {stats.map(s => (
                                     <div
                                         key={s.name}
@@ -458,13 +464,13 @@ export function ManualBuildView({
                 </div>
 
                 <div className="flex-1 glass-panel rounded-xl overflow-hidden flex flex-col">
-                    <div className="flex items-center justify-between p-2 border-b border-white/5">
+                    <div className="flex items-center justify-between p-2 border-b border-border/50">
                         <span className="text-[10px] font-bold text-muted-foreground uppercase ml-1">Card List</span>
                         {manualDeck.length > 0 && (
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 text-[10px] text-red-400 hover:text-red-300 gap-1 px-2"
+                                className="h-6 text-[10px] text-destructive hover:text-destructive/80 gap-1 px-2"
                                 onClick={clearManualDeck}
                             >
                                 <Trash2 className="h-3 w-3" />
@@ -477,7 +483,7 @@ export function ManualBuildView({
                         {manualDeck.length === 0 ? (
                             <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-4 opacity-50">
                                 <Plus className="h-12 w-12 text-muted-foreground animate-pulse" />
-                                <p className="text-xs font-medium">Add cards from your collection</p>
+                                <p className="text-xs font-medium">Add cards to build your deck</p>
                             </div>
                         ) : (
                             <div className="space-y-4">
@@ -494,7 +500,7 @@ export function ManualBuildView({
                                                 {cards.map(card => {
                                                     const isMaxed = !canAddCard(card.card_id);
                                                     return (
-                                                        <div key={card.card_id} className="group flex items-center justify-between p-2 rounded-lg hover:bg-white/5 transition-colors border border-transparent hover:border-white/10">
+                                                        <div key={card.card_id} className="group flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border">
                                                             <div className="flex-1 min-w-0 pr-2">
                                                                 <p className="text-[11px] font-bold truncate leading-tight">{card.card_name}</p>
                                                                 <p className="text-[8px] text-muted-foreground truncate uppercase tracking-tighter">
@@ -505,7 +511,7 @@ export function ManualBuildView({
                                                                 <Button
                                                                     size="icon"
                                                                     variant="ghost"
-                                                                    className="h-6 w-6 rounded-full hover:bg-red-500/20 hover:text-red-500"
+                                                                    className="h-6 w-6 rounded-full hover:bg-destructive/20 hover:text-destructive"
                                                                     onClick={() => removeFromManualDeck(card.card_id)}
                                                                 >
                                                                     <Minus className="h-3 w-3" />
@@ -538,7 +544,7 @@ export function ManualBuildView({
                         )}
                     </ScrollArea>
 
-                    <div className="p-4 border-t border-white/10 bg-black/20">
+                    <div className="p-4 border-t border-border bg-muted/20">
                         <Button
                             className="w-full font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all gap-2"
                             disabled={manualDeck.length === 0}
