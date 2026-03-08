@@ -284,9 +284,9 @@ const Collection = () => {
         <div className="relative bg-muted/20 p-1.5 rounded-[2rem] border border-white/5 shadow-inner overflow-hidden">
           <div className="flex gap-1 overflow-x-auto scrollbar-none no-scrollbar">
             {[
-              { id: "all", label: "All Cards", icon: "⚡" },
-              { id: "unsorted", label: "Inbox", icon: "📥" },
-              ...(subcollections || []).map(s => ({ id: s.id, label: s.name, icon: "📁", isUser: true }))
+              { id: "all", label: "All Cards", icon: "⚡", count: cards?.length ?? 0 },
+              { id: "unsorted", label: "Inbox", icon: "📥", count: cards?.filter(c => !c.subcollection_id).length ?? 0 },
+              ...(subcollections || []).map(s => ({ id: s.id, label: s.name, icon: "📁", isUser: true, count: cards?.filter(c => c.subcollection_id === s.id).length ?? 0 }))
             ].map((item) => (
               <div key={item.id} className="relative group flex items-center">
                 <button
@@ -300,6 +300,14 @@ const Collection = () => {
                 >
                   <span className="text-sm">{item.icon}</span>
                   {item.label}
+                  <span className={cn(
+                    "ml-1 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-black flex items-center justify-center",
+                    activeSubcollection === item.id
+                      ? "bg-primary/15 text-primary"
+                      : "bg-muted-foreground/10 text-muted-foreground/50"
+                  )}>
+                    {item.count}
+                  </span>
                 </button>
                 {(item as any).isUser && (
                   <button 
