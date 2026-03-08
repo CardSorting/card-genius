@@ -95,13 +95,13 @@ export function BuildSelection({
                         <Rocket className="h-3.5 w-3.5 hidden sm:block" />
                         Auto
                     </TabsTrigger>
-                    <TabsTrigger value="manual" className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                        <LayoutDashboard className="h-3.5 w-3.5 hidden sm:block" />
-                        Manual
-                    </TabsTrigger>
                     <TabsTrigger value="beginner" className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
                         <Compass className="h-3.5 w-3.5 hidden sm:block" />
                         Beginner
+                    </TabsTrigger>
+                    <TabsTrigger value="manual" onClick={() => navigate("/dashboard/manual-builder")} className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                        <LayoutDashboard className="h-3.5 w-3.5 hidden sm:block" />
+                        Manual
                     </TabsTrigger>
                 </TabsList>
 
