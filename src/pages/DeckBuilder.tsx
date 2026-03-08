@@ -157,11 +157,6 @@ const DeckBuilder = () => {
         ygoExtraDeckFocus={ygoExtraDeckFocus}
         setYgoExtraDeckFocus={setYgoExtraDeckFocus}
         collection={collection || []}
-        manualDeck={manualDeck}
-        addToManualDeck={addToManualDeck}
-        removeFromManualDeck={removeFromManualDeck}
-        clearManualDeck={clearManualDeck}
-        confirmManualDeck={confirmManualDeck}
       />
     </div>
   );
