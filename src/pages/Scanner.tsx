@@ -64,7 +64,7 @@ const Scanner = () => {
   const [lastAddedPrice, setLastAddedPrice] = useState<string>("");
   const [manualPrice, setManualPrice] = useState<string>("");
   const [scanToSubcollection, setScanToSubcollection] = useState<string | null>(null);
-  const [scannerMode, setScannerMode] = useState<'camera' | 'search'>('camera');
+  
   const [quantity, setQuantity] = useState(1);
 
 
