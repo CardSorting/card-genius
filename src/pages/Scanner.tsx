@@ -231,16 +231,8 @@ const Scanner = () => {
       userPhotoUrl = await uploadUserPhoto(capturedPhotoDataUrl);
     }
 
-    // Use the detected game from AI or fallback to current context
-    const finalGame = activeTab === "vault" ? ((detectedGame as any) || game) : activeTab;
-
-    if (activeTab !== "vault" && scanToDeck) {
-      addCardToDeck.mutate({ deckId: scanToDeck, card, qty });
-    }
-
-    const destinationName = activeTab !== "vault" && scanToDeck
-      ? decks?.find(d => d.id === scanToDeck)?.name || "Deck"
-      : subcollections?.find(s => s.id === scanToSubcollection)?.name || "Vault";
+    const finalGame = (detectedGame as any) || game;
+    const destinationName = subcollections?.find(s => s.id === scanToSubcollection)?.name || "Vault";
 
     addCard.mutate({
       game: finalGame,
@@ -274,7 +266,7 @@ const Scanner = () => {
     hasMovedRef.current = false;
     triggerHaptic("success");
     if (successSound.current) successSound.current.play().catch(() => { });
-  }, [addCard, game, uploadUserPhoto, toast, activeTab, scanToDeck, addCardToDeck, scanToSubcollection, decks, subcollections]);
+  }, [addCard, game, uploadUserPhoto, toast, scanToSubcollection, subcollections]);
 
   const addToRingBuffer = (hash: string) => {
     const buffer = scanRingBuffer.current;
