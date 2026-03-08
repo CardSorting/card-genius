@@ -429,8 +429,6 @@ const Scanner = () => {
       <ScannerHeader
         gameLabel={gameLabel}
         scanHistoryCount={scanHistory.length}
-        mode={scannerMode}
-        setMode={setScannerMode}
       />
 
       {/* Subcollection Picker */}
