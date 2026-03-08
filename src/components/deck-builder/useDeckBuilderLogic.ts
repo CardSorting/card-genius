@@ -11,7 +11,7 @@ import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, 
 import { CollectionCard } from "@/hooks/useCollection";
 
 export function useDeckBuilderLogic() {
-    const { data: collection } = useCollection();
+    const { data: collection, isLoading: collectionLoading } = useCollection();
     const { game } = useGameContext();
     const { user } = useAuth();
     const { toast } = useToast();
