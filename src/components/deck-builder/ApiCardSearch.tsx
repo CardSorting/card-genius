@@ -135,11 +135,9 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
-  const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const maxCopies = game === "yugioh" ? 3 : 4;
-  const isExpanded = focused || searched || query.length > 0;
 
   const handleSearch = useCallback(async () => {
     if (!query.trim()) return;
@@ -195,28 +193,6 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
     inputRef.current?.focus();
   };
 
-  // Compact idle state — just a search prompt
-  if (!isExpanded) {
-    return (
-      <button
-        onClick={() => {
-          setFocused(true);
-          setTimeout(() => inputRef.current?.focus(), 50);
-        }}
-        className="glass-panel rounded-xl p-4 flex items-center gap-3 text-left w-full hover:border-primary/30 transition-all active:scale-[0.99]"
-      >
-        <div className="p-2 rounded-full bg-primary/10">
-          <Search className="h-5 w-5 text-primary" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold">Search {gameLabels[game] || "cards"}</p>
-          <p className="text-[10px] text-muted-foreground">Tap to find and add cards to your deck</p>
-        </div>
-        <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
-      </button>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-2">
       {/* Search bar */}
@@ -228,8 +204,6 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setTimeout(() => setFocused(false), 200)}
           className="bg-transparent border-none focus-visible:ring-0 text-sm p-0 h-9 sm:h-8"
           autoComplete="off"
           autoCorrect="off"
