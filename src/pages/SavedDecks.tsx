@@ -7,8 +7,9 @@ import { useGameContext } from "@/hooks/useGameContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Copy, ChevronDown, ChevronUp, Trash2, Globe, Lock, GitCompare } from "lucide-react";
+import { Copy, ChevronDown, ChevronUp, Trash2, Globe, Lock, GitCompare, Layers, Sparkles, PackageOpen } from "lucide-react";
 import { format } from "date-fns";
 
 type DeckCard = {
