@@ -236,7 +236,7 @@ export const CollectionFilters = ({
                                 </SelectTrigger>
                                 <SelectContent>
                                     <Label className="text-[9px] uppercase tracking-widest text-muted-foreground px-2 py-1">Move to</Label>
-                                    <SelectItem value="unsorted">Unsorted</SelectItem>
+                                    <SelectItem value="unsorted">Inbox</SelectItem>
                                     {subcollections.map((sub) => (
                                         <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
                                     ))}
