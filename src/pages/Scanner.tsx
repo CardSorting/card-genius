@@ -72,8 +72,6 @@ const Scanner = () => {
   const [quantity, setQuantity] = useState(1);
 
 
-  const totalDeckCards = deckCards?.reduce((sum, card) => sum + (card.quantity || 1), 0) || 0;
-  const targetDeckSize = game === "mtg" ? 60 : game === "yugioh" ? 40 : game === "pokemon" ? 60 : 50;
 
   const addCardToDeck = useMutation({
     mutationFn: async ({ deckId, card, qty = 1 }: { deckId: string; card: ScanCandidate; qty?: number }) => {
