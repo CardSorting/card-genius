@@ -26,6 +26,44 @@ const ManualDeckBuilder = () => {
   const [result, setResult] = useState<DeckResult | null>(null);
   const [isRefineDialogOpen, setIsRefineDialogOpen] = useState(false);
 
+  const importCards = useCallback((cards: any[]) => {
+    setManualDeck(prev => {
+      let updated = [...prev];
+      for (const card of cards) {
+        const existing = updated.find(c => c.card_id === card.card_id);
+        if (existing) {
+          existing.quantity = Math.min(existing.quantity + card.quantity, game === "yugioh" ? 3 : 4);
+        } else {
+          updated.push({
+            card_id: card.card_id,
+            card_name: card.card_name,
+            card_image_url: card.card_image_url || "",
+            card_type: card.card_type || "Unknown",
+            quantity: Math.min(card.quantity, game === "yugioh" ? 3 : 4),
+            rarity: card.rarity,
+            set_name: card.card_set,
+            collector_number: card.card_number,
+            mana_cost: card.mana_cost,
+            color_identity: card.color_identity,
+            cmc: card.cmc,
+            oracle_text: card.oracle_text,
+            power: card.power,
+            toughness: card.toughness,
+            atk: card.atk,
+            def: card.def,
+            level: card.level,
+            attribute: card.attribute,
+            card_race: card.card_race,
+            hp: card.hp,
+            energy_type: card.energy_type,
+          } as DeckCard);
+        }
+      }
+      return updated;
+    });
+    toast({ title: "Deck imported!", description: `${cards.length} unique cards added.` });
+  }, [game, toast]);
+
   const targetSize = game === "yugioh" ? 40 : game === "onepiece" ? 50 : 60;
 
   const addToManualDeck = useCallback((card: CollectionCard | any) => {
