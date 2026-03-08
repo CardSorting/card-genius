@@ -378,5 +378,6 @@ export function useDeckBuilderLogic() {
         removeFromManualDeck,
         clearManualDeck,
         confirmManualDeck,
+        collectionLoading,
     };
 }
