@@ -1,11 +1,12 @@
-import { useState, useCallback } from "react";
-import { Search, Plus, Minus, Loader2, Globe } from "lucide-react";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { Search, Loader2, Globe, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DeckCard } from "./types";
+import { cn } from "@/lib/utils";
 
 interface ApiCardSearchProps {
   game: string;
@@ -112,8 +113,6 @@ async function searchPokemon(query: string): Promise<SearchResult[]> {
 }
 
 async function searchOnePiece(query: string): Promise<SearchResult[]> {
-  // One Piece TCG doesn't have a reliable public API, fallback to empty
-  // Users can still manually type card names
   return [];
 }
 
@@ -136,6 +135,8 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [lastAdded, setLastAdded] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const maxCopies = game === "yugioh" ? 3 : 4;
 
@@ -159,6 +160,8 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
   const handleAdd = (card: SearchResult) => {
     const inDeck = getInDeckCount(card.card_id);
     if (inDeck >= maxCopies) return;
+    setLastAdded(card.card_id);
+    setTimeout(() => setLastAdded(null), 600);
     addToManualDeck({
       card_id: card.card_id,
       card_name: card.card_name,
@@ -184,71 +187,113 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
     });
   };
 
+  const clearSearch = () => {
+    setQuery("");
+    setResults([]);
+    setSearched(false);
+    inputRef.current?.focus();
+  };
+
   return (
     <div className="flex flex-col gap-2 h-full">
-      {/* Search bar */}
-      <div className="flex items-center gap-2 glass-panel p-2 sm:p-3 rounded-xl">
-        <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+      {/* Search bar — full width, tall touch target on mobile */}
+      <div className="flex items-center gap-1.5 sm:gap-2 glass-panel p-1.5 sm:p-3 rounded-xl">
+        <Search className="h-4 w-4 text-muted-foreground shrink-0 ml-1" />
         <Input
+          ref={inputRef}
           placeholder={`Search ${gameLabels[game] || "cards"}...`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          className="bg-transparent border-none focus-visible:ring-0 text-sm p-0 h-8"
+          className="bg-transparent border-none focus-visible:ring-0 text-sm p-0 h-9 sm:h-8"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
         />
+        {query && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 shrink-0"
+            onClick={clearSearch}
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        )}
         <Button
           size="sm"
           onClick={handleSearch}
           disabled={searching || !query.trim()}
-          className="h-7 px-3 text-xs gap-1.5"
+          className="h-9 sm:h-7 px-3 sm:px-3 text-xs gap-1.5 shrink-0"
         >
           {searching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe className="h-3.5 w-3.5" />}
-          Search
+          <span className="hidden xs:inline">Search</span>
         </Button>
       </div>
 
+      {/* Results count bar when we have results */}
+      {searched && !searching && results.length > 0 && (
+        <div className="flex items-center justify-between px-1">
+          <p className="text-[10px] text-muted-foreground">
+            {results.length} results · tap to add
+          </p>
+          <button onClick={clearSearch} className="text-[10px] text-primary font-bold">
+            Clear
+          </button>
+        </div>
+      )}
+
       {/* Results */}
-      <ScrollArea className="flex-1 rounded-xl glass-panel p-2 sm:p-3">
+      <ScrollArea className="flex-1 rounded-xl glass-panel p-1.5 sm:p-3">
         {!searched && results.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 text-center space-y-3 opacity-60">
-            <Globe className="h-10 w-10 text-muted-foreground" />
-            <div className="space-y-1">
-              <p className="text-sm font-bold">Search any card</p>
-              <p className="text-xs text-muted-foreground">
-                Search from {gameLabels[game]} to add cards directly to your deck
+          <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center space-y-2 opacity-60">
+            <Globe className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />
+            <div className="space-y-0.5">
+              <p className="text-xs sm:text-sm font-bold">Search any card</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground max-w-[200px] mx-auto">
+                Search from {gameLabels[game]} to add cards to your deck
               </p>
             </div>
           </div>
         )}
 
         {searching && (
-          <div className="flex flex-col items-center justify-center py-12 gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-xs text-muted-foreground">Searching {gameLabels[game]}...</p>
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-3">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div key={i} className="space-y-1">
+                <Skeleton className="aspect-[2.5/3.5] w-full rounded-lg" />
+                <Skeleton className="h-3 w-3/4" />
+              </div>
+            ))}
           </div>
         )}
 
         {searched && !searching && results.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 text-center space-y-2">
-            <Search className="h-8 w-8 text-muted-foreground opacity-40" />
-            <p className="text-sm font-bold">No results</p>
-            <p className="text-xs text-muted-foreground">Try a different search term</p>
+          <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center space-y-2">
+            <Search className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground opacity-40" />
+            <p className="text-xs sm:text-sm font-bold">No results</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground">Try a different search term</p>
           </div>
         )}
 
         {!searching && results.length > 0 && (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-3">
             {results.map((card) => {
               const inDeck = getInDeckCount(card.card_id);
               const isMaxed = inDeck >= maxCopies;
+              const justAdded = lastAdded === card.card_id;
 
               return (
-                <Card
+                <button
                   key={card.card_id}
-                  className={`overflow-hidden group hover:border-primary/50 transition-all bg-card/50 ${
-                    isMaxed ? "opacity-60 cursor-not-allowed" : "cursor-pointer active:scale-95"
-                  }`}
-                  onClick={() => !isMaxed && handleAdd(card)}
+                  disabled={isMaxed}
+                  onClick={() => handleAdd(card)}
+                  className={cn(
+                    "relative rounded-lg overflow-hidden border border-border bg-card/50 text-left transition-all",
+                    "active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring",
+                    isMaxed && "opacity-50 cursor-not-allowed",
+                    justAdded && "ring-2 ring-primary"
+                  )}
                 >
                   <div className="aspect-[2.5/3.5] relative overflow-hidden">
                     {card.card_image_url ? (
@@ -264,18 +309,23 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
                       </div>
                     )}
                     {inDeck > 0 && (
-                      <Badge className="absolute top-1 right-1 text-[10px] px-1.5 py-0 h-5" variant="default">
+                      <Badge className="absolute top-0.5 right-0.5 text-[9px] sm:text-[10px] px-1 py-0 h-4 sm:h-5" variant="default">
                         {inDeck}x
                       </Badge>
                     )}
-                  </div>
-                  <CardContent className="p-1.5 sm:p-2">
-                    <p className="text-[8px] sm:text-[10px] font-bold truncate">{card.card_name}</p>
-                    {card.subtitle && (
-                      <p className="text-[7px] sm:text-[8px] text-muted-foreground truncate">{card.subtitle}</p>
+                    {justAdded && (
+                      <div className="absolute inset-0 bg-primary/20 flex items-center justify-center animate-in fade-in zoom-in duration-200">
+                        <span className="text-primary font-black text-lg">+1</span>
+                      </div>
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                  <div className="p-1 sm:p-1.5">
+                    <p className="text-[7px] sm:text-[10px] font-bold truncate leading-tight">{card.card_name}</p>
+                    {card.subtitle && (
+                      <p className="text-[6px] sm:text-[8px] text-muted-foreground truncate leading-tight">{card.subtitle}</p>
+                    )}
+                  </div>
+                </button>
               );
             })}
           </div>
