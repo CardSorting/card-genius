@@ -300,6 +300,14 @@ const Collection = () => {
                 >
                   <span className="text-sm">{item.icon}</span>
                   {item.label}
+                  <span className={cn(
+                    "ml-1 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-black flex items-center justify-center",
+                    activeSubcollection === item.id
+                      ? "bg-primary/15 text-primary"
+                      : "bg-muted-foreground/10 text-muted-foreground/50"
+                  )}>
+                    {item.count}
+                  </span>
                 </button>
                 {(item as any).isUser && (
                   <button 
