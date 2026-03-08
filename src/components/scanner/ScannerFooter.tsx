@@ -13,7 +13,6 @@ export const ScannerFooter = ({
   candidatesCount,
   cameraActive,
   captureAndScan,
-  onUploadClick
 }: ScannerFooterProps) => {
   return (
     <div className="absolute inset-x-0 bottom-8 flex flex-col items-center gap-4 z-20 pointer-events-none">
