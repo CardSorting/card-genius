@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useDeckBuilderLogic } from "@/components/deck-builder/useDeckBuilderLogic";
 import { useDeckBuilderLogic } from "@/components/deck-builder/useDeckBuilderLogic";
 import { ResultView } from "@/components/deck-builder/ResultView";
 import { SuggestionsView } from "@/components/deck-builder/SuggestionsView";
