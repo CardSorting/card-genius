@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers, PackageOpen, ScanLine } from "lucide-react";
+import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers, PackageOpen, ScanLine, Globe, Library } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTypeGroup, groupOrder, barColors, DeckCard } from "./types";
 import { CollectionCard } from "@/hooks/useCollection";
+import { ApiCardSearch } from "./ApiCardSearch";
 import { cn } from "@/lib/utils";
 
 interface ManualBuildViewProps {
