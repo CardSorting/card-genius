@@ -27,6 +27,42 @@ const ManualDeckBuilder = () => {
   const [manualDeck, setManualDeck] = useState<DeckCard[]>([]);
   const [result, setResult] = useState<DeckResult | null>(null);
   const [isRefineDialogOpen, setIsRefineDialogOpen] = useState(false);
+  const [scanMode, setScanMode] = useState(false);
+
+  const onCardScanned = useCallback((card: ScanCandidate) => {
+    const maxCopies = game === "yugioh" ? 3 : 4;
+    setManualDeck(prev => {
+      const existing = prev.find(c => c.card_id === card.card_id);
+      if (existing) {
+        if (existing.quantity >= maxCopies) return prev;
+        return prev.map(c => c.card_id === card.card_id ? { ...c, quantity: c.quantity + 1 } : c);
+      }
+      return [...prev, {
+        card_id: card.card_id,
+        card_name: card.card_name,
+        card_image_url: card.card_image_url || "",
+        card_type: card.card_type || "Unknown",
+        quantity: 1,
+        rarity: card.rarity,
+        set_name: card.card_set,
+        collector_number: card.card_number,
+        mana_cost: card.mana_cost,
+        color_identity: card.color_identity,
+        cmc: card.cmc,
+        oracle_text: card.oracle_text,
+        power: card.power,
+        toughness: card.toughness,
+        atk: card.atk,
+        def: card.def,
+        level: card.level,
+        attribute: card.attribute,
+        card_race: card.card_race,
+        hp: card.hp,
+        energy_type: card.energy_type,
+      } as DeckCard];
+    });
+    toast({ title: "Scanned to deck", description: `${card.card_name} added.` });
+  }, [game, toast]);
 
   const importCards = useCallback((cards: any[]) => {
     setManualDeck(prev => {
