@@ -1,52 +1,65 @@
 
+# AI Judge -- Rulings Assistant for Tournament Play
 
-## Plan: Consolidate Visual Deck Scanner into Manual Builder
+## Overview
+Add a chat-based "AI Judge" feature where users can ask game-specific ruling questions and get accurate, sourced answers. This acts as a portable rules reference for all four supported TCGs (Pokemon, MTG, Yu-Gi-Oh!, One Piece).
 
-### Goal
-When a user does a "visual deck scan" (camera/upload scan), instead of adding cards to the collection vault, it produces a new manual deck entry with the scanned cards. The scanner's deck-building mode gets merged into the Manual Builder page as an additional input method.
+## How It Works
+- Users open a dedicated **Judge** tab from the bottom navigation bar (replacing or alongside existing tabs)
+- A chat interface lets them type ruling questions (e.g., "Can I activate Mirror Force during the Damage Step?")
+- The AI responds with the ruling, citing the relevant game rules section
+- Conversation history persists per session so users can ask follow-ups
+- The AI automatically adapts its knowledge base to the currently selected game
 
-### Changes
+## Architecture
 
-**1. Add a "Scan" tab/mode to Manual Builder (`src/pages/ManualDeckBuilder.tsx`)**
-- Add a camera/scan mode toggle (Camera icon) alongside the existing Import button in the header
-- When activated, embed a lightweight scanner UI (camera viewfinder + upload button) inline within the manual builder
-- Scanned cards get added directly to `manualDeck` state via `addToManualDeck` — same as API search results
+### 1. New Edge Function: `supabase/functions/judge-ruling/index.ts`
+- Accepts `{ game, messages }` from the client
+- Prepends a game-specific system prompt with comprehensive ruling knowledge:
+  - **MTG**: Comprehensive Rules reference, stack/priority, layers, state-based actions, tournament shortcuts
+  - **Yu-Gi-Oh!**: Chains, SEGOC, damage step timing, PSCT conjunctions, missing timing, fast effect chart
+  - **Pokemon**: attack resolution, ability timing, Supporter rules, Prize mechanics, VSTAR/ex rules
+  - **One Piece**: DON!! attachment timing, Counter steps, trigger resolution, blocker rules, Leader effects
+- Streams response via SSE using the Lovable AI gateway (`google/gemini-3-flash-preview`)
+- Handles 429/402 rate limit errors gracefully
 
-**2. Create a lightweight scanner component (`src/components/deck-builder/DeckScanner.tsx`)**
-- Extract the core scanning logic from `Scanner.tsx`: camera capture, image processing, `scan-card` edge function invocation, candidate selection
-- Strip out all collection/vault/subcollection/deck-picker logic — scanned cards simply fire an `onCardScanned(card: ScanCandidate)` callback
-- Reuse existing scanner sub-components: `ScannerViewfinder`, `ScannerFooter`, `ScannerCandidates`, `SuccessAnimation`, `ScannerStyles`
-- Keep the camera hook (`useScannerCamera`), image processing utils, retry/caching logic
+### 2. New Page: `src/pages/Judge.tsx`
+- Clean chat UI with message bubbles (user on right, AI judge on left)
+- Game-aware header showing the current game's judge persona (e.g., "MTG Head Judge", "OPTCG Judge")
+- Text input with send button at the bottom
+- Streaming token-by-token rendering using `react-markdown` for formatted rulings
+- Session-scoped message history (no database persistence needed -- keeps it lightweight)
+- Loading indicator while AI responds
 
-**3. Wire the callback in ManualDeckBuilder**
-- `onCardScanned` maps the `ScanCandidate` to a `DeckCard` and calls `addToManualDeck`
-- The deck list updates in real-time as cards are scanned, giving instant visual feedback
+### 3. Navigation Update
+- Add a new nav item in `AppLayout.tsx`: `{ to: "/dashboard/judge", icon: Gavel, label: "Judge" }`
+- Add route in `App.tsx`: `<Route path="/dashboard/judge" element={<Judge />} />`
 
-**4. Update Feature Hub navigation (`src/pages/FeatureHub.tsx`)**
-- Update the Scanner entry description to mention it's now part of the Manual Builder, or redirect its "deck scan" action to `/dashboard/decks/manual-builder`
-- Keep the standalone scanner route (`/dashboard/scanner`) for collection-only scanning (vault mode)
+### 4. Game-Specific System Prompts
+Each game gets a tailored system prompt stored in the edge function that instructs the AI to:
+- Always cite the specific rule number or document section
+- Distinguish between official rulings and interpretive guidance
+- Flag when a ruling may vary by tournament policy (REL levels for MTG, etc.)
+- Respond concisely in a "judge call" format suitable for mid-tournament use
 
-**5. Route and Scanner page cleanup**
-- The standalone `Scanner.tsx` remains for vault/collection scanning
-- Remove the deck-specific tabs (MTG/YGO/PKM deck picker) from the standalone scanner since deck building is now handled in Manual Builder
-- Alternatively, add a quick link from Scanner's deck tabs → Manual Builder
+## Technical Details
 
-### Architecture
-
-```text
-ManualDeckBuilder
-├── Header (Back, Title, Import, Scan toggle)
-├── [Scan Mode ON] → <DeckScanner onCardScanned={addToManualDeck} />
-│   ├── ScannerViewfinder (camera)
-│   ├── ScannerCandidates (pick card)
-│   └── ScannerFooter (capture/upload)
-├── [Scan Mode OFF] → <ManualBuildView /> (API search + deck list)
-└── ResultView (on confirm)
+### Edge Function Structure
 ```
+supabase/functions/judge-ruling/index.ts
+```
+- CORS headers for browser access
+- `verify_jwt = false` in config.toml with manual auth check
+- Uses `LOVABLE_API_KEY` (already configured) with streaming enabled
+- Model: `google/gemini-3-flash-preview` for fast, accurate responses
 
-### Files to Create/Modify
-- **Create**: `src/components/deck-builder/DeckScanner.tsx` — extracted scan logic with `onCardScanned` callback
-- **Modify**: `src/pages/ManualDeckBuilder.tsx` — add scan mode toggle, integrate `DeckScanner`
-- **Modify**: `src/pages/FeatureHub.tsx` — update deck scan navigation/description
-- **Modify**: `src/pages/Scanner.tsx` — remove deck-specific picker UI (simplify to vault-only)
+### Files to Create
+- `src/pages/Judge.tsx` -- Chat UI page
+- `supabase/functions/judge-ruling/index.ts` -- Backend AI function
 
+### Files to Modify
+- `src/App.tsx` -- Add Judge route
+- `src/components/AppLayout.tsx` -- Add Judge nav item (6 tabs total)
+
+### No Database Changes Required
+Conversations are session-only (in React state). No new tables needed.

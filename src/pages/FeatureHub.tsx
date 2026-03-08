@@ -77,7 +77,7 @@ const FeatureHub = () => {
                 },
                 {
                     title: "Manual Builder",
-                    description: "Search any card and build by hand",
+                    description: "Search, scan, or import cards to build by hand",
                     icon: Layers,
                     to: "/dashboard/decks/manual-builder",
                     color: "bg-violet-500/10 text-violet-500 border-violet-500/20",
