@@ -462,75 +462,51 @@ const Scanner = () => {
         className="flex-1 relative overflow-hidden rounded-2xl glass-panel shadow-2xl bg-black w-full min-h-0 flex flex-col"
         id="camera-preview-container"
       >
-        {scannerMode === 'camera' ? (
-          <>
-            <video
-              ref={videoRef}
-              className={cn(
-                "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
-                cameraActive && !Capacitor.isNativePlatform() ? "opacity-100" : "opacity-0"
-              )}
-              playsInline
-              muted
-            />
+        <video
+          ref={videoRef}
+          className={cn(
+            "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
+            cameraActive && !Capacitor.isNativePlatform() ? "opacity-100" : "opacity-0"
+          )}
+          playsInline
+          muted
+        />
 
-            {frozenFrame && (
-              <img src={frozenFrame} className="absolute inset-0 w-full h-full object-cover z-10" alt="Captured frame" />
-            )}
-
-            <ScannerViewfinder
-              cameraActive={cameraActive}
-              candidatesCount={candidates.length}
-              scanning={scanStatus === 'scanning' || scanStatus === 'processing'}
-              stability={frameStability}
-              proximityWarning={proximityWarning}
-              glareWarning={glareWarning}
-            />
-
-            {(scanStatus === 'scanning' || scanStatus === 'processing') && <div className="scan-animation" />}
-
-            <ScannerCandidates
-              candidates={candidates}
-              selectedCard={selectedCard}
-              setSelectedCard={setSelectedCard}
-              resetScan={resetScan}
-              manualPrice={manualPrice}
-              setManualPrice={setManualPrice}
-              handleManualAdd={handleManualAdd}
-              isAddingCard={addCard.isPending}
-              quantity={quantity}
-              setQuantity={setQuantity}
-            />
-
-            <ScannerFooter
-              scanning={scanStatus === 'preparing' || scanStatus === 'scanning' || scanStatus === 'processing'}
-              candidatesCount={candidates.length}
-              cameraActive={cameraActive}
-              captureAndScan={() => executeScan('manual')}
-              onUploadClick={() => fileInputRef.current?.click()}
-            />
-          </>
-        ) : (
-          <ScannerSearch
-            game={game}
-            onSelect={(candidate) => {
-              setCandidates([candidate]);
-              setScanStatus('candidates');
-              setSelectedCard(candidate);
-              triggerHaptic("click");
-            }}
-            onQuickAdd={(candidate) => {
-              const marketPrice = candidate.prices?.usd || candidate.prices?.tcgplayer || candidate.prices?.eur;
-              addCardToCollection(
-                candidate,
-                undefined,
-                marketPrice ? parseFloat(marketPrice) : undefined,
-                undefined,
-                1
-              );
-            }}
-          />
+        {frozenFrame && (
+          <img src={frozenFrame} className="absolute inset-0 w-full h-full object-cover z-10" alt="Captured frame" />
         )}
+
+        <ScannerViewfinder
+          cameraActive={cameraActive}
+          candidatesCount={candidates.length}
+          scanning={scanStatus === 'scanning' || scanStatus === 'processing'}
+          stability={frameStability}
+          proximityWarning={proximityWarning}
+          glareWarning={glareWarning}
+        />
+
+        {(scanStatus === 'scanning' || scanStatus === 'processing') && <div className="scan-animation" />}
+
+        <ScannerCandidates
+          candidates={candidates}
+          selectedCard={selectedCard}
+          setSelectedCard={setSelectedCard}
+          resetScan={resetScan}
+          manualPrice={manualPrice}
+          setManualPrice={setManualPrice}
+          handleManualAdd={handleManualAdd}
+          isAddingCard={addCard.isPending}
+          quantity={quantity}
+          setQuantity={setQuantity}
+        />
+
+        <ScannerFooter
+          scanning={scanStatus === 'preparing' || scanStatus === 'scanning' || scanStatus === 'processing'}
+          candidatesCount={candidates.length}
+          cameraActive={cameraActive}
+          captureAndScan={() => executeScan('manual')}
+          onUploadClick={() => fileInputRef.current?.click()}
+        />
       </div>
 
       <SuccessAnimation flyOffCard={flyOffCard} tip={aiTip} />
