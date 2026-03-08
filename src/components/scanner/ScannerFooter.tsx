@@ -31,17 +31,6 @@ export const ScannerFooter = ({
         )
       )}
 
-      {/* Upload Button (Small, Corner) */}
-      {!scanning && candidatesCount === 0 && (
-        <Button
-          variant="secondary"
-          size="icon"
-          className="absolute bottom-6 right-6 z-20 h-10 w-10 rounded-full bg-black/40 hover:bg-black/60 text-white border border-white/10 backdrop-blur-md shadow-lg pointer-events-auto"
-          onClick={onUploadClick}
-        >
-          <Upload className="h-4 w-4" />
-        </Button>
-      )}
     </div>
   );
 };
