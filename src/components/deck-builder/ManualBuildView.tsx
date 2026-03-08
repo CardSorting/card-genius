@@ -120,7 +120,48 @@ export function ManualBuildView({
 
     return (
         <div className="flex flex-col h-[calc(100vh-320px)] sm:h-[calc(100vh-280px)] lg:grid lg:grid-cols-4 gap-3 sm:gap-6 overflow-hidden">
-            {/* Search & Results */}
+            {/* Card Source Toggle + Search/Results */}
+            <div className="lg:col-span-3 flex flex-col gap-2 sm:gap-3 flex-1 min-h-0 overflow-hidden">
+                {/* Source toggle */}
+                <div className="flex gap-1.5 glass-panel p-1 rounded-lg">
+                    <button
+                        onClick={() => setCardSource("collection")}
+                        className={cn(
+                            "flex-1 flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] sm:text-xs font-bold transition-all",
+                            cardSource === "collection"
+                                ? "bg-primary text-primary-foreground shadow-sm"
+                                : "text-muted-foreground hover:text-foreground"
+                        )}
+                    >
+                        <Library className="h-3.5 w-3.5" />
+                        My Collection
+                        {collection.length > 0 && (
+                            <Badge variant="secondary" className="text-[9px] h-4 px-1 ml-0.5">{collection.length}</Badge>
+                        )}
+                    </button>
+                    <button
+                        onClick={() => setCardSource("api")}
+                        className={cn(
+                            "flex-1 flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] sm:text-xs font-bold transition-all",
+                            cardSource === "api"
+                                ? "bg-primary text-primary-foreground shadow-sm"
+                                : "text-muted-foreground hover:text-foreground"
+                        )}
+                    >
+                        <Globe className="h-3.5 w-3.5" />
+                        Search All Cards
+                    </button>
+                </div>
+
+                {cardSource === "api" ? (
+                    <ApiCardSearch
+                        game={game}
+                        manualDeck={manualDeck}
+                        addToManualDeck={addToManualDeck}
+                    />
+                ) : (
+                <>
+            {/* Collection source content */}
             <div className="lg:col-span-3 flex flex-col gap-2 sm:gap-4 flex-1 min-h-0 overflow-hidden">
                 {/* Compact search bar */}
                 <div className="flex items-center gap-2 glass-panel p-2 sm:p-4 rounded-xl">
