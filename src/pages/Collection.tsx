@@ -284,8 +284,8 @@ const Collection = () => {
         <div className="relative bg-muted/20 p-1.5 rounded-[2rem] border border-white/5 shadow-inner overflow-hidden">
           <div className="flex gap-1 overflow-x-auto scrollbar-none no-scrollbar">
             {[
-              { id: "all", label: "All", icon: "🌐" },
-              { id: "unsorted", label: "Unsorted", icon: "📦" },
+              { id: "all", label: "All Cards", icon: "⚡" },
+              { id: "unsorted", label: "Inbox", icon: "📥" },
               ...(subcollections || []).map(s => ({ id: s.id, label: s.name, icon: "📁", isUser: true }))
             ].map((item) => (
               <div key={item.id} className="relative group flex items-center">
