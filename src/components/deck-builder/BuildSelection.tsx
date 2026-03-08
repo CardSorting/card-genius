@@ -74,12 +74,8 @@ export function BuildSelection({
     ygoExtraDeckFocus,
     setYgoExtraDeckFocus,
     collection,
-    manualDeck,
-    addToManualDeck,
-    removeFromManualDeck,
-    clearManualDeck,
-    confirmManualDeck,
 }: BuildSelectionProps) {
+    const navigate = useNavigate();
     const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : game === "yugioh" ? YGO_BEGINNER_STRATEGIES : game === "onepiece" ? ONEPIECE_BEGINNER_STRATEGIES : POKEMON_BEGINNER_STRATEGIES;
 
     return (
