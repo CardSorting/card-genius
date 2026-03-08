@@ -1,15 +1,13 @@
-import { format } from "date-fns";
-import { Loader2, GitCompare, Clock } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Loader2, PackageOpen, ScanLine } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useDeckBuilderLogic } from "@/components/deck-builder/useDeckBuilderLogic";
 import { ResultView } from "@/components/deck-builder/ResultView";
 import { SuggestionsView } from "@/components/deck-builder/SuggestionsView";
 import { BuildSelection } from "@/components/deck-builder/BuildSelection";
 
 const DeckBuilder = () => {
-  const navigate = useNavigate();
   const {
     game,
     collection,
@@ -50,11 +48,61 @@ const DeckBuilder = () => {
     removeFromManualDeck,
     clearManualDeck,
     confirmManualDeck,
+    collectionLoading,
   } = useDeckBuilderLogic();
 
-  // (Pokémon deck building is now supported)
+  // --- LOADING SKELETON ---
+  if (collectionLoading) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+        <Skeleton className="h-10 w-full rounded-lg" />
+        <div className="space-y-4">
+          <Skeleton className="h-48 w-full rounded-xl" />
+          <div className="grid grid-cols-2 gap-3">
+            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-24 rounded-xl" />
+          </div>
+          <Skeleton className="h-12 w-full rounded-lg" />
+        </div>
+      </div>
+    );
+  }
 
-  // --- LOADING STATES ---
+  // --- EMPTY COLLECTION STATE ---
+  if (!collection || collection.length === 0) {
+    return (
+      <div className="mx-auto max-w-md flex flex-col items-center justify-center py-16 px-4 text-center space-y-6">
+        <div className="p-6 rounded-full bg-muted/50">
+          <PackageOpen className="h-16 w-16 text-muted-foreground" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-xl font-bold">No Cards in Collection</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Add cards to your collection first, then come back here to build powerful decks with AI assistance.
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3 w-full">
+          <Button asChild className="flex-1 gap-2">
+            <Link to="/dashboard/scanner">
+              <ScanLine className="h-4 w-4" />
+              Scan Cards
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="flex-1">
+            <Link to="/dashboard/collection">
+              View Collection
+            </Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // --- BUILDING/ANALYZING STATES ---
   if (building || analyzing || autoBuilding) {
     return (
       <div className="mx-auto max-w-3xl">
@@ -120,7 +168,7 @@ const DeckBuilder = () => {
 
   // --- MAIN SELECTION VIEW ---
   return (
-    <div className="space-y-12">
+    <div className="space-y-8 pb-24 lg:pb-8">
       <BuildSelection
         game={game}
         targetSize={targetSize}

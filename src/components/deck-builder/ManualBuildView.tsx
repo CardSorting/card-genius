@@ -1,10 +1,12 @@
 import React, { useState, useMemo } from "react";
-import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers } from "lucide-react";
+import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers, PackageOpen, ScanLine } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getTypeGroup, groupOrder, barColors, DeckCard } from "./types";
 import { CollectionCard } from "@/hooks/useCollection";
 import { cn } from "@/lib/utils";
@@ -187,44 +189,80 @@ export function ManualBuildView({
 
                 {/* Card grid */}
                 <ScrollArea className="flex-1 rounded-xl glass-panel p-2 sm:p-4">
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-4">
-                        {filteredCollection.map((card) => {
-                            const isMaxed = !canAddCard(card.card_id);
-                            const inDeckCount = manualDeck.find(c => c.card_id === card.card_id)?.quantity || 0;
-
-                            return (
-                                <Card
-                                    key={card.card_id}
-                                    className={cn(
-                                        "overflow-hidden group hover:border-primary/50 transition-all bg-card/50",
-                                        isMaxed ? "opacity-60 cursor-not-allowed" : "cursor-pointer active:scale-95"
-                                    )}
-                                    onClick={() => !isMaxed && addToManualDeck(card)}
-                                >
-                                    <div className="aspect-[2.5/3.5] relative overflow-hidden">
-                                        <img
-                                            src={card.card_image_url || "/placeholder.svg"}
-                                            alt={card.card_name}
-                                            className="object-cover w-full h-full"
-                                        />
-                                        {inDeckCount > 0 && (
-                                            <Badge className="absolute top-1 right-1 text-[10px] px-1.5 py-0 h-5" variant="default">
-                                                {inDeckCount}x
-                                            </Badge>
-                                        )}
-                                        {card.market_price && (
-                                            <div className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-[8px] sm:text-[10px] font-mono font-bold text-green-400">
-                                                ${card.market_price.toFixed(0)}
-                                            </div>
-                                        )}
+                    {filteredCollection.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-12 px-4 text-center space-y-4">
+                            {collection.length === 0 ? (
+                                <>
+                                    <div className="p-4 rounded-full bg-muted/30">
+                                        <PackageOpen className="h-10 w-10 text-muted-foreground" />
                                     </div>
-                                    <CardContent className="p-1.5 sm:p-2">
-                                        <p className="text-[8px] sm:text-[10px] font-bold truncate">{card.card_name}</p>
-                                    </CardContent>
-                                </Card>
-                            );
-                        })}
-                    </div>
+                                    <div className="space-y-1">
+                                        <p className="text-sm font-bold">No cards yet</p>
+                                        <p className="text-xs text-muted-foreground">Scan some cards to start building</p>
+                                    </div>
+                                    <Button asChild size="sm" variant="outline" className="gap-2">
+                                        <Link to="/dashboard/scanner">
+                                            <ScanLine className="h-4 w-4" />
+                                            Scan Cards
+                                        </Link>
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="p-4 rounded-full bg-muted/30">
+                                        <Search className="h-10 w-10 text-muted-foreground" />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="text-sm font-bold">No matches</p>
+                                        <p className="text-xs text-muted-foreground">Try adjusting your filters</p>
+                                    </div>
+                                    <Button size="sm" variant="ghost" onClick={clearFilters} className="gap-2">
+                                        <X className="h-3 w-3" />
+                                        Clear Filters
+                                    </Button>
+                                </>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-4">
+                            {filteredCollection.map((card) => {
+                                const isMaxed = !canAddCard(card.card_id);
+                                const inDeckCount = manualDeck.find(c => c.card_id === card.card_id)?.quantity || 0;
+
+                                return (
+                                    <Card
+                                        key={card.card_id}
+                                        className={cn(
+                                            "overflow-hidden group hover:border-primary/50 transition-all bg-card/50",
+                                            isMaxed ? "opacity-60 cursor-not-allowed" : "cursor-pointer active:scale-95"
+                                        )}
+                                        onClick={() => !isMaxed && addToManualDeck(card)}
+                                    >
+                                        <div className="aspect-[2.5/3.5] relative overflow-hidden">
+                                            <img
+                                                src={card.card_image_url || "/placeholder.svg"}
+                                                alt={card.card_name}
+                                                className="object-cover w-full h-full"
+                                            />
+                                            {inDeckCount > 0 && (
+                                                <Badge className="absolute top-1 right-1 text-[10px] px-1.5 py-0 h-5" variant="default">
+                                                    {inDeckCount}x
+                                                </Badge>
+                                            )}
+                                            {card.market_price && (
+                                                <div className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-[8px] sm:text-[10px] font-mono font-bold text-green-400">
+                                                    ${card.market_price.toFixed(0)}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <CardContent className="p-1.5 sm:p-2">
+                                            <p className="text-[8px] sm:text-[10px] font-bold truncate">{card.card_name}</p>
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
+                        </div>
+                    )}
                 </ScrollArea>
             </div>
 
