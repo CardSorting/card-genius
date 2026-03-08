@@ -1,9 +1,8 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef } from "react";
 import { Search, Loader2, Globe, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeckCard } from "./types";
 import { cn } from "@/lib/utils";
@@ -136,9 +135,11 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const maxCopies = game === "yugioh" ? 3 : 4;
+  const isExpanded = focused || searched || query.length > 0;
 
   const handleSearch = useCallback(async () => {
     if (!query.trim()) return;
@@ -194,9 +195,31 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
     inputRef.current?.focus();
   };
 
+  // Compact idle state — just a search prompt
+  if (!isExpanded) {
+    return (
+      <button
+        onClick={() => {
+          setFocused(true);
+          setTimeout(() => inputRef.current?.focus(), 50);
+        }}
+        className="glass-panel rounded-xl p-4 flex items-center gap-3 text-left w-full hover:border-primary/30 transition-all active:scale-[0.99]"
+      >
+        <div className="p-2 rounded-full bg-primary/10">
+          <Search className="h-5 w-5 text-primary" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold">Search {gameLabels[game] || "cards"}</p>
+          <p className="text-[10px] text-muted-foreground">Tap to find and add cards to your deck</p>
+        </div>
+        <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
+      </button>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-2 h-full">
-      {/* Search bar — full width, tall touch target on mobile */}
+    <div className="flex flex-col gap-2">
+      {/* Search bar */}
       <div className="flex items-center gap-1.5 sm:gap-2 glass-panel p-1.5 sm:p-3 rounded-xl">
         <Search className="h-4 w-4 text-muted-foreground shrink-0 ml-1" />
         <Input
@@ -205,18 +228,15 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setTimeout(() => setFocused(false), 200)}
           className="bg-transparent border-none focus-visible:ring-0 text-sm p-0 h-9 sm:h-8"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
         />
         {query && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0"
-            onClick={clearSearch}
-          >
+          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={clearSearch}>
             <X className="h-3.5 w-3.5" />
           </Button>
         )}
@@ -224,40 +244,26 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
           size="sm"
           onClick={handleSearch}
           disabled={searching || !query.trim()}
-          className="h-9 sm:h-7 px-3 sm:px-3 text-xs gap-1.5 shrink-0"
+          className="h-9 sm:h-7 px-3 text-xs gap-1.5 shrink-0"
         >
           {searching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe className="h-3.5 w-3.5" />}
           <span className="hidden xs:inline">Search</span>
         </Button>
       </div>
 
-      {/* Results count bar when we have results */}
+      {/* Results count bar */}
       {searched && !searching && results.length > 0 && (
         <div className="flex items-center justify-between px-1">
           <p className="text-[10px] text-muted-foreground">
             {results.length} results · tap to add
           </p>
-          <button onClick={clearSearch} className="text-[10px] text-primary font-bold">
-            Clear
-          </button>
+          <button onClick={clearSearch} className="text-[10px] text-primary font-bold">Clear</button>
         </div>
       )}
 
-      {/* Results */}
-      <ScrollArea className="flex-1 rounded-xl glass-panel p-1.5 sm:p-3">
-        {!searched && results.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center space-y-2 opacity-60">
-            <Globe className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />
-            <div className="space-y-0.5">
-              <p className="text-xs sm:text-sm font-bold">Search any card</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground max-w-[200px] mx-auto">
-                Search from {gameLabels[game]} to add cards to your deck
-              </p>
-            </div>
-          </div>
-        )}
-
-        {searching && (
+      {/* Results area */}
+      {searching && (
+        <div className="rounded-xl glass-panel p-1.5 sm:p-3">
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-3">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="space-y-1">
@@ -266,17 +272,19 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
               </div>
             ))}
           </div>
-        )}
+        </div>
+      )}
 
-        {searched && !searching && results.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center space-y-2">
-            <Search className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground opacity-40" />
-            <p className="text-xs sm:text-sm font-bold">No results</p>
-            <p className="text-[10px] sm:text-xs text-muted-foreground">Try a different search term</p>
-          </div>
-        )}
+      {searched && !searching && results.length === 0 && (
+        <div className="rounded-xl glass-panel p-6 flex flex-col items-center text-center space-y-2">
+          <Search className="h-7 w-7 text-muted-foreground opacity-40" />
+          <p className="text-xs font-bold">No results</p>
+          <p className="text-[10px] text-muted-foreground">Try a different search term</p>
+        </div>
+      )}
 
-        {!searching && results.length > 0 && (
+      {!searching && results.length > 0 && (
+        <div className="rounded-xl glass-panel p-1.5 sm:p-3">
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-3">
             {results.map((card) => {
               const inDeck = getInDeckCount(card.card_id);
@@ -297,12 +305,7 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
                 >
                   <div className="aspect-[2.5/3.5] relative overflow-hidden">
                     {card.card_image_url ? (
-                      <img
-                        src={card.card_image_url}
-                        alt={card.card_name}
-                        className="object-cover w-full h-full"
-                        loading="lazy"
-                      />
+                      <img src={card.card_image_url} alt={card.card_name} className="object-cover w-full h-full" loading="lazy" />
                     ) : (
                       <div className="w-full h-full bg-muted/30 flex items-center justify-center">
                         <span className="text-[8px] text-muted-foreground">No image</span>
@@ -329,8 +332,19 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
               );
             })}
           </div>
-        )}
-      </ScrollArea>
+        </div>
+      )}
+
+      {/* Idle prompt when focused but no search yet */}
+      {!searched && !searching && results.length === 0 && (
+        <div className="rounded-xl glass-panel p-6 flex flex-col items-center text-center space-y-2 opacity-60">
+          <Globe className="h-8 w-8 text-muted-foreground" />
+          <p className="text-xs font-bold">Type a card name and press Search</p>
+          <p className="text-[10px] text-muted-foreground max-w-[200px] mx-auto">
+            Results from {gameLabels[game]}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
