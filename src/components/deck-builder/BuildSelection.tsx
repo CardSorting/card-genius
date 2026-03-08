@@ -191,6 +191,21 @@ export function BuildSelection({
                     </div>
                 </TabsContent>
             </Tabs>
+
+            {/* Manual Builder link */}
+            <button
+                onClick={() => navigate("/dashboard/manual-builder")}
+                className="w-full flex items-center gap-3 p-3 sm:p-4 rounded-xl border border-dashed border-border hover:border-primary/50 transition-all text-left active:scale-[0.98] bg-card/30"
+            >
+                <div className="p-2 rounded-lg bg-muted shrink-0">
+                    <LayoutDashboard className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                    <p className="text-xs sm:text-base font-bold">Manual Builder</p>
+                    <p className="text-[10px] sm:text-xs text-muted-foreground">Search any card and build your deck by hand</p>
+                </div>
+                <span className="text-muted-foreground text-xs">→</span>
+            </button>
         </div>
     );
 }
