@@ -254,19 +254,44 @@ const ManualDeckBuilder = () => {
         </Button>
         <div className="flex-1">
           <h1 className="text-base sm:text-2xl font-bold tracking-tight">Manual Builder</h1>
-          <p className="text-[10px] sm:text-xs text-muted-foreground">Search and add cards to build your deck by hand</p>
+          <p className="text-[10px] sm:text-xs text-muted-foreground">Search, scan, or import cards to build your deck</p>
         </div>
+        <Button
+          variant={scanMode ? "default" : "outline"}
+          size="icon"
+          className="h-8 w-8 shrink-0 rounded-lg"
+          onClick={() => setScanMode(!scanMode)}
+        >
+          <Camera className="h-4 w-4" />
+        </Button>
         <ImportDeckDialog game={game} onImport={importCards} />
       </div>
-      <ManualBuildView
-        game={game}
-        collection={collection || []}
-        manualDeck={manualDeck}
-        addToManualDeck={addToManualDeck}
-        removeFromManualDeck={removeFromManualDeck}
-        clearManualDeck={clearManualDeck}
-        confirmManualDeck={confirmManualDeck}
-      />
+
+      {scanMode ? (
+        <DeckScanner onCardScanned={onCardScanned} onClose={() => setScanMode(false)} />
+      ) : (
+        <ManualBuildView
+          game={game}
+          collection={collection || []}
+          manualDeck={manualDeck}
+          addToManualDeck={addToManualDeck}
+          removeFromManualDeck={removeFromManualDeck}
+          clearManualDeck={clearManualDeck}
+          confirmManualDeck={confirmManualDeck}
+        />
+      )}
+
+      {/* Show deck count even in scan mode */}
+      {scanMode && manualDeck.length > 0 && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 px-4 py-2 rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/30 animate-in fade-in slide-in-from-bottom-4">
+          <span className="text-xs font-black uppercase tracking-wider">
+            {manualDeck.reduce((s, c) => s + c.quantity, 0)} / {targetSize} cards
+          </span>
+          <Button size="sm" variant="secondary" className="h-7 rounded-full text-[10px] font-black" onClick={() => setScanMode(false)}>
+            View Deck
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
