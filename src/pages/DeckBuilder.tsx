@@ -72,10 +72,6 @@ const DeckBuilder = () => {
 
   // --- EMPTY COLLECTION: default to manual tab for API search ---
   const hasCollection = collection && collection.length > 0;
-  const effectiveBuildTab = !hasCollection && buildTab !== "manual" ? "manual" : buildTab;
-  if (!hasCollection && buildTab !== "manual") {
-    setBuildTab("manual");
-  }
 
   // --- BUILDING/ANALYZING STATES ---
   if (building || analyzing || autoBuilding) {
