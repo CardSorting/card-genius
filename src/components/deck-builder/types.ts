@@ -75,6 +75,9 @@ export type DeckCard = {
     level?: number;
     attribute?: string;
     card_race?: string;
+    // Pokémon specific
+    hp?: string;
+    energy_type?: string;
     // General
     rarity?: string;
     expansion?: string;

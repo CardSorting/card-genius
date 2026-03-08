@@ -235,21 +235,35 @@ export function useDeckBuilderLogic() {
         } catch (error) { toast({ title: "Save failed", description: (error as Error).message, variant: "destructive" }); }
     };
 
-    const addToManualDeck = useCallback((card: CollectionCard) => {
+    const addToManualDeck = useCallback((card: CollectionCard | any) => {
         setManualDeck(prev => {
-            const existing = prev.find(c => c.card_id === card.card_id);
+            const cardId = card.card_id;
+            const existing = prev.find(c => c.card_id === cardId);
             if (existing) {
-                return prev.map(c => c.card_id === card.card_id ? { ...c, quantity: c.quantity + 1 } : c);
+                return prev.map(c => c.card_id === cardId ? { ...c, quantity: c.quantity + 1 } : c);
             }
             return [...prev, {
-                card_id: card.card_id,
+                card_id: cardId,
                 card_name: card.card_name,
                 card_image_url: card.card_image_url || "",
                 card_type: card.card_type || "Unknown",
                 quantity: 1,
                 rarity: card.rarity || undefined,
-                set_name: card.card_set || undefined,
-                collector_number: card.card_number || undefined
+                set_name: card.card_set || card.set_name || undefined,
+                collector_number: card.card_number || card.collector_number || undefined,
+                mana_cost: card.mana_cost || undefined,
+                color_identity: card.color_identity || undefined,
+                cmc: card.cmc || undefined,
+                oracle_text: card.oracle_text || undefined,
+                power: card.power || undefined,
+                toughness: card.toughness || undefined,
+                atk: card.atk ?? undefined,
+                def: card.def ?? undefined,
+                level: card.level ?? undefined,
+                attribute: card.attribute || undefined,
+                card_race: card.card_race || undefined,
+                hp: card.hp || undefined,
+                energy_type: card.energy_type || undefined,
             } as DeckCard];
         });
         toast({ title: "Added to deck", description: `${card.card_name} added.` });
