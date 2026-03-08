@@ -106,6 +106,7 @@ const App = () => (
                 <Route path="/dashboard/hub" element={<FeatureHub />} />
                 <Route path="/dashboard/marketplace" element={<DashboardMarketplace />} />
                 <Route path="/dashboard/deck-builder" element={<DeckBuilder />} />
+                <Route path="/dashboard/manual-builder" element={<ManualDeckBuilder />} />
                 <Route path="/dashboard/decks" element={<SavedDecks />} />
                 <Route path="/dashboard/compare" element={<DeckCompare />} />
                 <Route path="/dashboard/community" element={<CommunityDecks />} />
