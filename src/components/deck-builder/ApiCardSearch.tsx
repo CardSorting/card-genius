@@ -1,0 +1,286 @@
+import { useState, useCallback } from "react";
+import { Search, Plus, Minus, Loader2, Globe } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { DeckCard } from "./types";
+
+interface ApiCardSearchProps {
+  game: string;
+  manualDeck: DeckCard[];
+  addToManualDeck: (card: any) => void;
+}
+
+type SearchResult = {
+  card_id: string;
+  card_name: string;
+  card_image_url: string;
+  card_type: string;
+  rarity?: string;
+  card_set?: string;
+  card_number?: string;
+  mana_cost?: string;
+  color_identity?: string[];
+  cmc?: number;
+  oracle_text?: string;
+  power?: string;
+  toughness?: string;
+  atk?: number;
+  def?: number;
+  level?: number;
+  attribute?: string;
+  card_race?: string;
+  hp?: string;
+  energy_type?: string;
+  subtitle?: string;
+};
+
+async function searchMtg(query: string): Promise<SearchResult[]> {
+  const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&order=name&unique=cards`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.data || []).slice(0, 30).map((c: any) => ({
+    card_id: c.id,
+    card_name: c.name,
+    card_image_url: c.image_uris?.small || c.card_faces?.[0]?.image_uris?.small || "",
+    card_type: c.type_line?.includes("Creature") ? "Creature" :
+      c.type_line?.includes("Instant") ? "Instant" :
+      c.type_line?.includes("Sorcery") ? "Sorcery" :
+      c.type_line?.includes("Enchantment") ? "Enchantment" :
+      c.type_line?.includes("Artifact") ? "Artifact" :
+      c.type_line?.includes("Planeswalker") ? "Planeswalker" :
+      c.type_line?.includes("Land") ? "Land" : "Other",
+    rarity: c.rarity,
+    card_set: c.set_name,
+    card_number: c.collector_number,
+    mana_cost: c.mana_cost,
+    color_identity: c.color_identity,
+    cmc: c.cmc,
+    oracle_text: c.oracle_text || c.card_faces?.[0]?.oracle_text,
+    power: c.power || c.card_faces?.[0]?.power,
+    toughness: c.toughness || c.card_faces?.[0]?.toughness,
+    subtitle: `${c.set_name} · ${c.rarity}`,
+  }));
+}
+
+async function searchYgo(query: string): Promise<SearchResult[]> {
+  const res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(query)}&num=30&offset=0`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.data || []).slice(0, 30).map((c: any) => {
+    const t = c.type || "";
+    let cardType = "Monster";
+    if (t.includes("Fusion") || t.includes("Synchro") || t.includes("Xyz") || t.includes("Link")) cardType = t;
+    else if (t.includes("Spell")) cardType = "Spell Card";
+    else if (t.includes("Trap")) cardType = "Trap Card";
+    else if (t.includes("Monster")) cardType = t.includes("Normal") ? "Normal Monster" : "Effect Monster";
+
+    return {
+      card_id: String(c.id),
+      card_name: c.name,
+      card_image_url: c.card_images?.[0]?.image_url_small || "",
+      card_type: cardType,
+      atk: c.atk,
+      def: c.def,
+      level: c.level,
+      attribute: c.attribute,
+      card_race: c.race,
+      oracle_text: c.desc,
+      subtitle: `${c.attribute || ""} ${c.atk !== undefined ? `ATK ${c.atk}` : ""} ${c.def !== undefined ? `DEF ${c.def}` : ""}`.trim(),
+    };
+  });
+}
+
+async function searchPokemon(query: string): Promise<SearchResult[]> {
+  const res = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:${encodeURIComponent(query)}*&pageSize=30`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.data || []).slice(0, 30).map((c: any) => ({
+    card_id: c.id,
+    card_name: c.name,
+    card_image_url: c.images?.small || "",
+    card_type: c.supertype || "Pokémon",
+    rarity: c.rarity,
+    card_set: c.set?.name,
+    card_number: c.number,
+    hp: c.hp,
+    energy_type: c.types?.[0],
+    subtitle: `${c.set?.name || ""} · ${c.rarity || ""}`,
+  }));
+}
+
+async function searchOnePiece(query: string): Promise<SearchResult[]> {
+  // One Piece TCG doesn't have a reliable public API, fallback to empty
+  // Users can still manually type card names
+  return [];
+}
+
+const searchFns: Record<string, (q: string) => Promise<SearchResult[]>> = {
+  mtg: searchMtg,
+  yugioh: searchYgo,
+  pokemon: searchPokemon,
+  onepiece: searchOnePiece,
+};
+
+const gameLabels: Record<string, string> = {
+  mtg: "Scryfall",
+  yugioh: "YGOPRODeck",
+  pokemon: "pokemontcg.io",
+  onepiece: "Card Database",
+};
+
+export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSearchProps) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
+
+  const maxCopies = game === "yugioh" ? 3 : 4;
+
+  const handleSearch = useCallback(async () => {
+    if (!query.trim()) return;
+    setSearching(true);
+    setSearched(true);
+    try {
+      const fn = searchFns[game] || searchMtg;
+      const data = await fn(query);
+      setResults(data);
+    } catch {
+      setResults([]);
+    } finally {
+      setSearching(false);
+    }
+  }, [query, game]);
+
+  const getInDeckCount = (cardId: string) => manualDeck.find(c => c.card_id === cardId)?.quantity || 0;
+
+  const handleAdd = (card: SearchResult) => {
+    const inDeck = getInDeckCount(card.card_id);
+    if (inDeck >= maxCopies) return;
+    addToManualDeck({
+      card_id: card.card_id,
+      card_name: card.card_name,
+      card_image_url: card.card_image_url,
+      card_type: card.card_type,
+      rarity: card.rarity,
+      card_set: card.card_set,
+      card_number: card.card_number,
+      mana_cost: card.mana_cost,
+      color_identity: card.color_identity,
+      cmc: card.cmc,
+      oracle_text: card.oracle_text,
+      power: card.power,
+      toughness: card.toughness,
+      atk: card.atk,
+      def: card.def,
+      level: card.level,
+      attribute: card.attribute,
+      card_race: card.card_race,
+      hp: card.hp,
+      energy_type: card.energy_type,
+      quantity: 1,
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-2 h-full">
+      {/* Search bar */}
+      <div className="flex items-center gap-2 glass-panel p-2 sm:p-3 rounded-xl">
+        <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+        <Input
+          placeholder={`Search ${gameLabels[game] || "cards"}...`}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          className="bg-transparent border-none focus-visible:ring-0 text-sm p-0 h-8"
+        />
+        <Button
+          size="sm"
+          onClick={handleSearch}
+          disabled={searching || !query.trim()}
+          className="h-7 px-3 text-xs gap-1.5"
+        >
+          {searching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe className="h-3.5 w-3.5" />}
+          Search
+        </Button>
+      </div>
+
+      {/* Results */}
+      <ScrollArea className="flex-1 rounded-xl glass-panel p-2 sm:p-3">
+        {!searched && results.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-12 text-center space-y-3 opacity-60">
+            <Globe className="h-10 w-10 text-muted-foreground" />
+            <div className="space-y-1">
+              <p className="text-sm font-bold">Search any card</p>
+              <p className="text-xs text-muted-foreground">
+                Search from {gameLabels[game]} to add cards directly to your deck
+              </p>
+            </div>
+          </div>
+        )}
+
+        {searching && (
+          <div className="flex flex-col items-center justify-center py-12 gap-3">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <p className="text-xs text-muted-foreground">Searching {gameLabels[game]}...</p>
+          </div>
+        )}
+
+        {searched && !searching && results.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-12 text-center space-y-2">
+            <Search className="h-8 w-8 text-muted-foreground opacity-40" />
+            <p className="text-sm font-bold">No results</p>
+            <p className="text-xs text-muted-foreground">Try a different search term</p>
+          </div>
+        )}
+
+        {!searching && results.length > 0 && (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
+            {results.map((card) => {
+              const inDeck = getInDeckCount(card.card_id);
+              const isMaxed = inDeck >= maxCopies;
+
+              return (
+                <Card
+                  key={card.card_id}
+                  className={`overflow-hidden group hover:border-primary/50 transition-all bg-card/50 ${
+                    isMaxed ? "opacity-60 cursor-not-allowed" : "cursor-pointer active:scale-95"
+                  }`}
+                  onClick={() => !isMaxed && handleAdd(card)}
+                >
+                  <div className="aspect-[2.5/3.5] relative overflow-hidden">
+                    {card.card_image_url ? (
+                      <img
+                        src={card.card_image_url}
+                        alt={card.card_name}
+                        className="object-cover w-full h-full"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-muted/30 flex items-center justify-center">
+                        <span className="text-[8px] text-muted-foreground">No image</span>
+                      </div>
+                    )}
+                    {inDeck > 0 && (
+                      <Badge className="absolute top-1 right-1 text-[10px] px-1.5 py-0 h-5" variant="default">
+                        {inDeck}x
+                      </Badge>
+                    )}
+                  </div>
+                  <CardContent className="p-1.5 sm:p-2">
+                    <p className="text-[8px] sm:text-[10px] font-bold truncate">{card.card_name}</p>
+                    {card.subtitle && (
+                      <p className="text-[7px] sm:text-[8px] text-muted-foreground truncate">{card.subtitle}</p>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </ScrollArea>
+    </div>
+  );
+}
