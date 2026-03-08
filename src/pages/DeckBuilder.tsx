@@ -48,6 +48,7 @@ const DeckBuilder = () => {
     manualDeck,
     addToManualDeck,
     removeFromManualDeck,
+    clearManualDeck,
     confirmManualDeck,
   } = useDeckBuilderLogic();
 
@@ -140,6 +141,7 @@ const DeckBuilder = () => {
         manualDeck={manualDeck}
         addToManualDeck={addToManualDeck}
         removeFromManualDeck={removeFromManualDeck}
+        clearManualDeck={clearManualDeck}
         confirmManualDeck={confirmManualDeck}
       />
     </div>

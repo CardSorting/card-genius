@@ -31,6 +31,7 @@ interface BuildSelectionProps {
     manualDeck: DeckCard[];
     addToManualDeck: (card: any) => void;
     removeFromManualDeck: (cardId: string) => void;
+    clearManualDeck: () => void;
     confirmManualDeck: () => void;
 }
 
@@ -82,6 +83,7 @@ export function BuildSelection({
     manualDeck,
     addToManualDeck,
     removeFromManualDeck,
+    clearManualDeck,
     confirmManualDeck,
 }: BuildSelectionProps) {
     const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : game === "yugioh" ? YGO_BEGINNER_STRATEGIES : game === "onepiece" ? ONEPIECE_BEGINNER_STRATEGIES : POKEMON_BEGINNER_STRATEGIES;
@@ -186,6 +188,7 @@ export function BuildSelection({
                         manualDeck={manualDeck}
                         addToManualDeck={addToManualDeck}
                         removeFromManualDeck={removeFromManualDeck}
+                        clearManualDeck={clearManualDeck}
                         confirmManualDeck={confirmManualDeck}
                     />
                 </TabsContent>

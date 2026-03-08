@@ -258,6 +258,11 @@ export function useDeckBuilderLogic() {
         });
     }, []);
 
+    const clearManualDeck = useCallback(() => {
+        setManualDeck([]);
+        toast({ title: "Deck cleared", description: "All cards removed from manual builder." });
+    }, [toast]);
+
     const confirmManualDeck = useCallback(() => {
         if (manualDeck.length === 0) {
             toast({ title: "Deck is empty", description: "Add some cards first!", variant: "destructive" });
@@ -371,6 +376,7 @@ export function useDeckBuilderLogic() {
         manualDeck,
         addToManualDeck,
         removeFromManualDeck,
+        clearManualDeck,
         confirmManualDeck,
     };
 }
