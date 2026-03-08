@@ -108,7 +108,7 @@ const SavedDecks = () => {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">Saved Decks</h1>
         {decks && decks.length >= 2 && (
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate("/dashboard/compare")}>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate("/dashboard/decks/compare")}>
             <GitCompare className="h-3.5 w-3.5" /> Compare
           </Button>
         )}

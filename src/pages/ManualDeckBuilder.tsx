@@ -172,7 +172,7 @@ const ManualDeckBuilder = () => {
   return (
     <div className="space-y-4 pb-24 lg:pb-8">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/dashboard/deck-builder")}>
+        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/dashboard/decks")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
