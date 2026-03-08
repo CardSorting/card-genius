@@ -20,6 +20,7 @@ import Scanner from "@/pages/Scanner";
 import FeatureHub from "@/pages/FeatureHub";
 import DashboardMarketplace from "@/pages/DashboardMarketplace";
 import DeckBuilder from "@/pages/DeckBuilder";
+import ManualDeckBuilder from "@/pages/ManualDeckBuilder";
 import SavedDecks from "@/pages/SavedDecks";
 import DeckCompare from "@/pages/DeckCompare";
 import CommunityDecks from "@/pages/CommunityDecks";
