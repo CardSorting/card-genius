@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCollection } from "@/hooks/useCollection";
 import { useGameContext } from "@/hooks/useGameContext";
@@ -11,7 +11,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ManualBuildView } from "@/components/deck-builder/ManualBuildView";
 import { ResultView } from "@/components/deck-builder/ResultView";
 import { ImportDeckDialog } from "@/components/deck-builder/ImportDeckDialog";
+import { DeckScanner } from "@/components/deck-builder/DeckScanner";
 import { DeckCard, DeckResult, getTypeGroup } from "@/components/deck-builder/types";
+import { ScanCandidate } from "@/components/scanner/types";
 import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket, exportToTournamentList, exportToKDEPDF, type ExportCard } from "@/utils/exportUtils";
 import { CollectionCard } from "@/hooks/useCollection";
 
