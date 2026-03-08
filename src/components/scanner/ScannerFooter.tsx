@@ -6,7 +6,6 @@ interface ScannerFooterProps {
   candidatesCount: number;
   cameraActive: boolean;
   captureAndScan: () => void;
-  onUploadClick: () => void;
 }
 
 export const ScannerFooter = ({
