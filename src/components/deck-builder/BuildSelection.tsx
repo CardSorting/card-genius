@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,7 +7,6 @@ import {
     Star, Lightbulb, Trophy, Sparkles,
     Rocket, Compass, Sword, Shield, Flame, Zap, Ghost, Skull, Target, Brain, BookOpen, Mountain, LayoutDashboard
 } from "lucide-react";
-import { ManualBuildView } from "./ManualBuildView";
 import { CollectionCard } from "@/hooks/useCollection";
 import { DeckCard } from "./types";
 
@@ -27,11 +27,6 @@ interface BuildSelectionProps {
     ygoExtraDeckFocus: boolean;
     setYgoExtraDeckFocus: (val: boolean) => void;
     collection: CollectionCard[];
-    manualDeck: DeckCard[];
-    addToManualDeck: (card: any) => void;
-    removeFromManualDeck: (cardId: string) => void;
-    clearManualDeck: () => void;
-    confirmManualDeck: () => void;
 }
 
 const MTG_BEGINNER_STRATEGIES = [
@@ -79,12 +74,8 @@ export function BuildSelection({
     ygoExtraDeckFocus,
     setYgoExtraDeckFocus,
     collection,
-    manualDeck,
-    addToManualDeck,
-    removeFromManualDeck,
-    clearManualDeck,
-    confirmManualDeck,
 }: BuildSelectionProps) {
+    const navigate = useNavigate();
     const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : game === "yugioh" ? YGO_BEGINNER_STRATEGIES : game === "onepiece" ? ONEPIECE_BEGINNER_STRATEGIES : POKEMON_BEGINNER_STRATEGIES;
 
     return (
@@ -104,13 +95,13 @@ export function BuildSelection({
                         <Rocket className="h-3.5 w-3.5 hidden sm:block" />
                         Auto
                     </TabsTrigger>
-                    <TabsTrigger value="manual" className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                        <LayoutDashboard className="h-3.5 w-3.5 hidden sm:block" />
-                        Manual
-                    </TabsTrigger>
                     <TabsTrigger value="beginner" className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
                         <Compass className="h-3.5 w-3.5 hidden sm:block" />
                         Beginner
+                    </TabsTrigger>
+                    <TabsTrigger value="manual" onClick={() => navigate("/dashboard/manual-builder")} className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                        <LayoutDashboard className="h-3.5 w-3.5 hidden sm:block" />
+                        Manual
                     </TabsTrigger>
                 </TabsList>
 
@@ -163,16 +154,8 @@ export function BuildSelection({
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="manual" className="space-y-4 pt-3 sm:pt-6">
-                    <ManualBuildView
-                        game={game}
-                        collection={collection}
-                        manualDeck={manualDeck}
-                        addToManualDeck={addToManualDeck}
-                        removeFromManualDeck={removeFromManualDeck}
-                        clearManualDeck={clearManualDeck}
-                        confirmManualDeck={confirmManualDeck}
-                    />
+                <TabsContent value="manual">
+                    {/* Redirects via onClick on the tab trigger */}
                 </TabsContent>
 
                 <TabsContent value="beginner" className="space-y-4 pt-3 sm:pt-6">
