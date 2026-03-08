@@ -89,8 +89,7 @@ export function BuildSelection({
             </div>
 
             <Tabs value={buildTab} onValueChange={setBuildTab} className="w-full">
-                {/* Text-only tabs on mobile */}
-                <TabsList className="grid w-full grid-cols-3 h-9 sm:h-12 bg-muted/50 p-0.5 sm:p-1">
+                <TabsList className="grid w-full grid-cols-2 h-9 sm:h-12 bg-muted/50 p-0.5 sm:p-1">
                     <TabsTrigger value="smart" className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
                         <Rocket className="h-3.5 w-3.5 hidden sm:block" />
                         Auto
@@ -98,10 +97,6 @@ export function BuildSelection({
                     <TabsTrigger value="beginner" className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
                         <Compass className="h-3.5 w-3.5 hidden sm:block" />
                         Beginner
-                    </TabsTrigger>
-                    <TabsTrigger value="manual" onClick={() => navigate("/dashboard/manual-builder")} className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                        <LayoutDashboard className="h-3.5 w-3.5 hidden sm:block" />
-                        Manual
                     </TabsTrigger>
                 </TabsList>
 
@@ -117,7 +112,6 @@ export function BuildSelection({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0 space-y-4">
-                            {/* Inline mode selection on mobile */}
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => setCompetitiveMode("creative")}
@@ -152,10 +146,6 @@ export function BuildSelection({
                             </Button>
                         </CardContent>
                     </Card>
-                </TabsContent>
-
-                <TabsContent value="manual">
-                    {/* Redirects via onClick on the tab trigger */}
                 </TabsContent>
 
                 <TabsContent value="beginner" className="space-y-4 pt-3 sm:pt-6">
