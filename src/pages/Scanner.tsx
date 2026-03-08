@@ -71,56 +71,6 @@ const Scanner = () => {
   const [scannerMode, setScannerMode] = useState<'camera' | 'search'>('camera');
   const [quantity, setQuantity] = useState(1);
 
-  const createDeckMutation = useMutation({
-    mutationFn: async (name: string) => {
-      const { data, error } = await supabase
-        .from("decks")
-        .insert({
-          user_id: user?.id,
-          name,
-          game,
-          archetype: "Custom",
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: (newDeck) => {
-      queryClient.invalidateQueries({ queryKey: ["decks"] });
-      setScanToDeck(newDeck.id);
-      toast({ title: "Deck created", description: `"${newDeck.name}" is now active.` });
-    },
-  });
-
-  const { data: decks } = useQuery({
-    queryKey: ["decks", user?.id, game],
-    queryFn: async () => {
-      const targetGame = activeTab === "vault" ? game : activeTab;
-      const { data, error } = await supabase
-        .from("decks")
-        .select("*")
-        .eq("game", targetGame)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user,
-  });
-
-  const { data: deckCards } = useQuery({
-    queryKey: ["deck-cards", scanToDeck],
-    queryFn: async () => {
-      if (!scanToDeck) return [];
-      const { data, error } = await supabase
-        .from("deck_cards")
-        .select("*")
-        .eq("deck_id", scanToDeck);
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!scanToDeck,
-  });
 
   const totalDeckCards = deckCards?.reduce((sum, card) => sum + (card.quantity || 1), 0) || 0;
   const targetDeckSize = game === "mtg" ? 60 : game === "yugioh" ? 40 : game === "pokemon" ? 60 : 50;
