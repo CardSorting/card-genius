@@ -428,8 +428,16 @@ export function ManualBuildView({
                                                     if ((card as any).attribute) statsLine.push((card as any).attribute);
 
                                                     return (
-                                                        <div key={card.card_id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border">
-                                                            <div className="flex-1 min-w-0 pr-2">
+                                                        <div key={card.card_id} className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border">
+                                                            {/* Thumbnail */}
+                                                            <div className="w-8 h-11 sm:w-10 sm:h-14 rounded overflow-hidden shrink-0 bg-muted/30">
+                                                                {card.card_image_url ? (
+                                                                    <img src={card.card_image_url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                                                                ) : (
+                                                                    <div className="w-full h-full flex items-center justify-center text-[6px] text-muted-foreground">?</div>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex-1 min-w-0">
                                                                 <p className="text-[11px] font-bold truncate leading-tight">{card.card_name}</p>
                                                                 <p className="text-[8px] text-muted-foreground truncate leading-tight">
                                                                     {details.join(" · ")}
@@ -440,7 +448,7 @@ export function ManualBuildView({
                                                                     </p>
                                                                 )}
                                                             </div>
-                                                            <div className="flex items-center gap-1">
+                                                            <div className="flex items-center gap-1 shrink-0">
                                                                 <Button
                                                                     size="icon"
                                                                     variant="ghost"
