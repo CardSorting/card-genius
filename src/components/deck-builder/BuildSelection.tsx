@@ -26,7 +26,6 @@ interface BuildSelectionProps {
     setCustomPrompt: (prompt: string) => void;
     ygoExtraDeckFocus: boolean;
     setYgoExtraDeckFocus: (val: boolean) => void;
-    // Manual Build Props
     collection: CollectionCard[];
     manualDeck: DeckCard[];
     addToManualDeck: (card: any) => void;
@@ -89,82 +88,65 @@ export function BuildSelection({
     const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : game === "yugioh" ? YGO_BEGINNER_STRATEGIES : game === "onepiece" ? ONEPIECE_BEGINNER_STRATEGIES : POKEMON_BEGINNER_STRATEGIES;
 
     return (
-        <div className="mx-auto max-w-3xl space-y-6">
-            <div className="flex flex-col gap-1">
-                <h1 className="text-2xl font-bold tracking-tight">Deck Builder</h1>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                    Build a legal {targetSize}-card deck from your collection.
-                    {game === "yugioh" && " (40–60 Main Deck + 15 Extra Deck)"}
-                    {game === "mtg" && " (Modern Format - 60 Cards)"}
-                    {game === "pokemon" && " (Standard - 60 Cards)"}
-                    {game === "onepiece" && " (1 Leader + 50 Main Deck)"}
-                </p>
+        <div className="mx-auto max-w-3xl space-y-4">
+            {/* Compressed Header */}
+            <div className="flex items-center justify-between gap-2">
+                <h1 className="text-base sm:text-2xl font-bold tracking-tight">Deck Builder</h1>
+                <span className="text-xs text-muted-foreground whitespace-nowrap">
+                    {targetSize} cards
+                </span>
             </div>
 
             <Tabs value={buildTab} onValueChange={setBuildTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-3 h-12 bg-muted/50 p-1">
-                    <TabsTrigger value="smart" className="gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                        <Rocket className="h-4 w-4" />
-                        <span>Auto-Pilot</span>
+                {/* Text-only tabs on mobile */}
+                <TabsList className="grid w-full grid-cols-3 h-9 sm:h-12 bg-muted/50 p-0.5 sm:p-1">
+                    <TabsTrigger value="smart" className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                        <Rocket className="h-3.5 w-3.5 hidden sm:block" />
+                        Auto
                     </TabsTrigger>
-                    <TabsTrigger value="manual" className="gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                        <LayoutDashboard className="h-4 w-4" />
-                        <span>Manual Build</span>
+                    <TabsTrigger value="manual" className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                        <LayoutDashboard className="h-3.5 w-3.5 hidden sm:block" />
+                        Manual
                     </TabsTrigger>
-                    <TabsTrigger value="beginner" className="gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                        <Compass className="h-4 w-4" />
-                        <span>Beginner</span>
+                    <TabsTrigger value="beginner" className="text-[11px] sm:text-sm gap-1.5 px-1.5 sm:px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                        <Compass className="h-3.5 w-3.5 hidden sm:block" />
+                        Beginner
                     </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="smart" className="space-y-6 pt-6">
+                <TabsContent value="smart" className="space-y-4 pt-3 sm:pt-6">
                     <Card className="border-primary/20 bg-gradient-to-br from-primary/5 via-background to-background overflow-hidden relative">
-                        <CardHeader className="pb-4">
-                            <CardTitle className="text-xl flex items-center gap-2">
-                                <Rocket className="h-6 w-6 text-primary" />
+                        <CardHeader className="p-3 sm:pb-4 sm:p-6">
+                            <CardTitle className="text-base sm:text-xl flex items-center gap-2">
+                                <Rocket className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                                 Auto-Pilot
                             </CardTitle>
-                            <CardDescription className="text-base">
+                            <CardDescription className="text-xs sm:text-base hidden sm:block">
                                 One-click analysis and construction. AI will find your best strategy and build the deck for you.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0 space-y-4">
+                            {/* Inline mode selection on mobile */}
+                            <div className="flex gap-2">
                                 <button
                                     onClick={() => setCompetitiveMode("creative")}
-                                    className={`relative flex flex-col items-start text-left gap-2 rounded-xl border-2 p-4 transition-all ${competitiveMode === "creative"
-                                        ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
-                                        : "border-border bg-card/50 hover:border-muted-foreground/30"
+                                    className={`flex-1 flex items-center gap-2 rounded-lg border-2 p-2 sm:p-4 transition-all ${competitiveMode === "creative"
+                                        ? "border-primary bg-primary/10"
+                                        : "border-border bg-card/50"
                                         }`}
                                 >
-                                    <div className="flex items-center gap-2">
-                                        <Lightbulb className={`h-5 w-5 ${competitiveMode === "creative" ? "text-primary" : "text-muted-foreground"}`} />
-                                        <span className="font-bold">Creative Wins</span>
-                                    </div>
-                                    <span className="text-xs text-muted-foreground leading-snug">
-                                        Synergy-focused builds with unexpected tech choices & hidden gems
-                                    </span>
-                                    {competitiveMode === "creative" && (
-                                        <Badge className="absolute top-2 right-2 text-[10px]">Active</Badge>
-                                    )}
+                                    <Lightbulb className={`h-4 w-4 shrink-0 ${competitiveMode === "creative" ? "text-primary" : "text-muted-foreground"}`} />
+                                    <span className="text-xs sm:text-sm font-bold truncate">Creative</span>
                                 </button>
                                 <button
                                     onClick={() => setCompetitiveMode("max")}
-                                    className={`relative flex flex-col items-start text-left gap-2 rounded-xl border-2 p-4 transition-all ${competitiveMode === "max"
-                                        ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
-                                        : "border-border bg-card/50 hover:border-muted-foreground/30"
+                                    className={`flex-1 flex items-center gap-2 rounded-lg border-2 p-2 sm:p-4 transition-all ${competitiveMode === "max"
+                                        ? "border-primary bg-primary/10"
+                                        : "border-border bg-card/50"
                                         }`}
                                 >
-                                    <div className="flex items-center gap-2">
-                                        <Trophy className={`h-5 w-5 ${competitiveMode === "max" ? "text-primary" : "text-muted-foreground"}`} />
-                                        <span className="font-bold">Max Win Rate</span>
-                                    </div>
-                                    <span className="text-xs text-muted-foreground leading-snug">
-                                        Pure meta-optimized ratios, staples & proven tournament strategies
-                                    </span>
-                                    {competitiveMode === "max" && (
-                                        <Badge className="absolute top-2 right-2 text-[10px]">Active</Badge>
-                                    )}
+                                    <Trophy className={`h-4 w-4 shrink-0 ${competitiveMode === "max" ? "text-primary" : "text-muted-foreground"}`} />
+                                    <span className="text-xs sm:text-sm font-bold truncate">Max Win</span>
                                 </button>
                             </div>
 
@@ -172,16 +154,16 @@ export function BuildSelection({
                                 onClick={() => handleAutoBuild(false)}
                                 disabled={autoBuilding}
                                 size="lg"
-                                className="w-full font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all gap-2 py-6 text-lg"
+                                className="w-full font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all gap-2 py-4 sm:py-6 text-sm sm:text-lg"
                             >
-                                {autoBuilding ? <Sparkles className="h-5 w-5 animate-spin" /> : <Star className="h-5 w-5" />}
-                                {autoBuilding ? "Auto-Pilot Engaged..." : "Auto Build Full Deck"}
+                                {autoBuilding ? <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <Star className="h-4 w-4 sm:h-5 sm:w-5" />}
+                                {autoBuilding ? "Building..." : "Auto Build"}
                             </Button>
                         </CardContent>
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="manual" className="space-y-6 pt-6">
+                <TabsContent value="manual" className="space-y-4 pt-3 sm:pt-6">
                     <ManualBuildView
                         game={game}
                         collection={collection}
@@ -193,17 +175,17 @@ export function BuildSelection({
                     />
                 </TabsContent>
 
-                <TabsContent value="beginner" className="space-y-6 pt-6">
-                    <div className="rounded-xl border border-primary/10 bg-primary/5 p-6">
-                        <div className="flex items-center gap-3 mb-2">
-                            <Compass className="h-6 w-6 text-primary" />
-                            <h3 className="text-lg font-bold">Beginner's Path</h3>
+                <TabsContent value="beginner" className="space-y-4 pt-3 sm:pt-6">
+                    <div className="rounded-xl border border-primary/10 bg-primary/5 p-3 sm:p-6">
+                        <div className="flex items-center gap-2 mb-2">
+                            <Compass className="h-5 w-5 text-primary" />
+                            <h3 className="text-sm sm:text-lg font-bold">Beginner's Path</h3>
                         </div>
-                        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
+                        <p className="text-xs text-muted-foreground mb-3 sm:mb-6 leading-relaxed hidden sm:block">
                             Looking for a place to start? AI will find the most powerful, easy-to-play strategies compatible with your collection.
                         </p>
-                        <Button onClick={() => analyzeCollection(true)} className="w-full gap-2 font-bold" size="lg" variant="default">
-                            <Compass className="h-4 w-4" /> Find Beginner Strategies for My Collection
+                        <Button onClick={() => analyzeCollection(true)} className="w-full gap-2 font-bold text-xs sm:text-sm" size="default">
+                            <Compass className="h-4 w-4" /> Find Strategies
                         </Button>
                     </div>
 
@@ -211,32 +193,27 @@ export function BuildSelection({
                         <div className="absolute inset-0 flex items-center">
                             <span className="w-full border-t" />
                         </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                            <span className="bg-background px-2 text-muted-foreground font-semibold">Or Pick a Classic Strategy</span>
+                        <div className="relative flex justify-center text-[10px] uppercase">
+                            <span className="bg-background px-2 text-muted-foreground font-semibold">Pick a Classic</span>
                         </div>
                     </div>
 
-                    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+                    {/* Compact strategy list on mobile */}
+                    <div className="space-y-2">
                         {beginnerStrategies.map((s) => (
-                            <Card
+                            <button
                                 key={s.title}
-                                className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md group active:scale-[0.98] border-dashed"
+                                className="w-full flex items-center gap-3 p-2.5 sm:p-4 rounded-xl border border-dashed hover:border-primary/50 transition-all text-left active:scale-[0.98] bg-card/30"
                                 onClick={() => buildDeck(undefined, s.prompt, true)}
                             >
-                                <CardHeader className="p-4 space-y-1">
-                                    <div className="flex items-center gap-3">
-                                        <div className={`p-2 rounded-lg bg-muted ${s.color} group-hover:scale-110 transition-transform`}>
-                                            <s.icon className="h-5 w-5" />
-                                        </div>
-                                        <div>
-                                            <CardTitle className="text-base">{s.title}</CardTitle>
-                                            <CardDescription className="text-xs mt-1 leading-relaxed">
-                                                {s.desc}
-                                            </CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                            </Card>
+                                <div className={`p-1.5 sm:p-2 rounded-lg bg-muted shrink-0 ${s.color}`}>
+                                    <s.icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-xs sm:text-base font-bold truncate">{s.title}</p>
+                                    <p className="text-[10px] sm:text-xs text-muted-foreground truncate hidden sm:block">{s.desc}</p>
+                                </div>
+                            </button>
                         ))}
                     </div>
                 </TabsContent>

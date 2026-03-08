@@ -100,12 +100,17 @@ export function SuggestionsView({
                                 )}
                             </div>
 
-                            <div className="flex flex-wrap gap-1.5">
-                                {s.key_cards.map((k) => (
-                                    <Badge key={k} variant="secondary" className="text-[10px] font-semibold tracking-wider uppercase bg-muted/50">
+                            <div className="flex flex-wrap gap-1">
+                                {s.key_cards.slice(0, 3).map((k) => (
+                                    <Badge key={k} variant="secondary" className="text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase bg-muted/50 px-1.5 py-0">
                                         {k}
                                     </Badge>
                                 ))}
+                                {s.key_cards.length > 3 && (
+                                    <Badge variant="outline" className="text-[9px] px-1.5 py-0">
+                                        +{s.key_cards.length - 3}
+                                    </Badge>
+                                )}
                             </div>
                         </CardContent>
                     </Card>

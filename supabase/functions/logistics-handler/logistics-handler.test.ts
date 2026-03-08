@@ -8,7 +8,7 @@ vi.mock("https://deno.land/std@0.168.0/http/server.ts", () => ({
 }));
 
 // Import the function (it will register the handler via serve)
-import "./index";
+import "./index.ts";
 
 describe("logistics-handler edge function", () => {
     const handler = (globalThis as any).logisticsHandler;
