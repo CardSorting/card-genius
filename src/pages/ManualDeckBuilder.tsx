@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ManualBuildView } from "@/components/deck-builder/ManualBuildView";
 import { ResultView } from "@/components/deck-builder/ResultView";
+import { ImportDeckDialog } from "@/components/deck-builder/ImportDeckDialog";
 import { DeckCard, DeckResult, getTypeGroup } from "@/components/deck-builder/types";
 import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket, exportToTournamentList, exportToKDEPDF, type ExportCard } from "@/utils/exportUtils";
 import { CollectionCard } from "@/hooks/useCollection";
