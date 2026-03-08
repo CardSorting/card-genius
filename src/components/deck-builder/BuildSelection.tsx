@@ -27,11 +27,6 @@ interface BuildSelectionProps {
     ygoExtraDeckFocus: boolean;
     setYgoExtraDeckFocus: (val: boolean) => void;
     collection: CollectionCard[];
-    manualDeck: DeckCard[];
-    addToManualDeck: (card: any) => void;
-    removeFromManualDeck: (cardId: string) => void;
-    clearManualDeck: () => void;
-    confirmManualDeck: () => void;
 }
 
 const MTG_BEGINNER_STRATEGIES = [
