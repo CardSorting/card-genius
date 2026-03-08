@@ -34,8 +34,8 @@ import { ScannerCandidates } from "@/components/scanner/ScannerCandidates";
 import { ScannerFooter } from "@/components/scanner/ScannerFooter";
 import { SuccessAnimation } from "@/components/scanner/SuccessAnimation";
 import { ScannerStyles } from "@/components/scanner/ScannerStyles";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutGrid, Library, Search as SearchIcon, Camera as CameraIcon } from "lucide-react";
+import { Search as SearchIcon, Camera as CameraIcon } from "lucide-react";
+
 import { ScannerSearch } from "@/components/scanner/ScannerSearch";
 
 // Premium manual-only scanning configuration
