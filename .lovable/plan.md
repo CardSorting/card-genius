@@ -1,65 +1,64 @@
 
-# AI Judge -- Rulings Assistant for Tournament Play
 
-## Overview
-Add a chat-based "AI Judge" feature where users can ask game-specific ruling questions and get accurate, sourced answers. This acts as a portable rules reference for all four supported TCGs (Pokemon, MTG, Yu-Gi-Oh!, One Piece).
+## Plan: Mobile-Optimized Deck Builder + Fix Build Errors
 
-## How It Works
-- Users open a dedicated **Judge** tab from the bottom navigation bar (replacing or alongside existing tabs)
-- A chat interface lets them type ruling questions (e.g., "Can I activate Mirror Force during the Damage Step?")
-- The AI responds with the ruling, citing the relevant game rules section
-- Conversation history persists per session so users can ask follow-ups
-- The AI automatically adapts its knowledge base to the currently selected game
+### Build Error Fixes (Prerequisites)
+1. **Collection.tsx Missing Imports** (lines 331, 343)
+   - Add `Input` import from `@/components/ui/input`
+   - Add `Check` icon import from `lucide-react`
 
-## Architecture
+2. **logistics-handler.test.ts Import Error**
+   - Update the import to use proper module path with `.ts` extension
 
-### 1. New Edge Function: `supabase/functions/judge-ruling/index.ts`
-- Accepts `{ game, messages }` from the client
-- Prepends a game-specific system prompt with comprehensive ruling knowledge:
-  - **MTG**: Comprehensive Rules reference, stack/priority, layers, state-based actions, tournament shortcuts
-  - **Yu-Gi-Oh!**: Chains, SEGOC, damage step timing, PSCT conjunctions, missing timing, fast effect chart
-  - **Pokemon**: attack resolution, ability timing, Supporter rules, Prize mechanics, VSTAR/ex rules
-  - **One Piece**: DON!! attachment timing, Counter steps, trigger resolution, blocker rules, Leader effects
-- Streams response via SSE using the Lovable AI gateway (`google/gemini-3-flash-preview`)
-- Handles 429/402 rate limit errors gracefully
+---
 
-### 2. New Page: `src/pages/Judge.tsx`
-- Clean chat UI with message bubbles (user on right, AI judge on left)
-- Game-aware header showing the current game's judge persona (e.g., "MTG Head Judge", "OPTCG Judge")
-- Text input with send button at the bottom
-- Streaming token-by-token rendering using `react-markdown` for formatted rulings
-- Session-scoped message history (no database persistence needed -- keeps it lightweight)
-- Loading indicator while AI responds
+### Mobile Deck Builder Optimization
 
-### 3. Navigation Update
-- Add a new nav item in `AppLayout.tsx`: `{ to: "/dashboard/judge", icon: Gavel, label: "Judge" }`
-- Add route in `App.tsx`: `<Route path="/dashboard/judge" element={<Judge />} />`
+#### Target: Very small viewports (< 400px width)
 
-### 4. Game-Specific System Prompts
-Each game gets a tailored system prompt stored in the edge function that instructs the AI to:
-- Always cite the specific rule number or document section
-- Distinguish between official rulings and interpretive guidance
-- Flag when a ruling may vary by tournament policy (REL levels for MTG, etc.)
-- Respond concisely in a "judge call" format suitable for mid-tournament use
+**1. BuildSelection.tsx Changes**
+- **Header**: Compress to single line, smaller text (`text-lg` → `text-base`)
+- **Tab Triggers**: Text-only, remove icons on mobile, use `text-xs`
+- **Mode Selection Cards**: 
+  - Stack vertically on very small screens
+  - Reduce padding (`p-4` → `p-2`)
+  - Single-line title with inline description
+  - Hide "Active" badge, use border only
+- **Beginner Strategy Cards**: 
+  - Horizontal layout with icon inline
+  - Remove description on very small screens
+  - Single-row text-only list option
 
-## Technical Details
+**2. ManualBuildView.tsx Changes**
+- **Search Bar**: Compact inline layout
+- **Filter Panel**: Collapsible single row with icon-only toggles
+- **Card Grid**: 2-column layout on smallest screens
+- **Deck Sidebar**: Convert to sticky bottom bar on mobile showing count only
 
-### Edge Function Structure
+**3. SuggestionsView.tsx Changes**
+- **Cards**: Compress metrics to inline badges
+- **Key Cards**: Reduce to 3 visible with "+N more"
+
+---
+
+### Technical Implementation
+
+```text
+┌─────────────────────────────────────┐
+│  Deck Builder  ·  60 cards         │  <- Inline header
+├─────────────────────────────────────┤
+│ [Auto] [Manual] [Beginner]         │  <- Text-only tabs
+├─────────────────────────────────────┤
+│ ○ Creative    ○ Max Win            │  <- Inline radio-style
+├─────────────────────────────────────┤
+│ [ Auto Build Full Deck ]           │  <- Full-width button
+└─────────────────────────────────────┘
 ```
-supabase/functions/judge-ruling/index.ts
-```
-- CORS headers for browser access
-- `verify_jwt = false` in config.toml with manual auth check
-- Uses `LOVABLE_API_KEY` (already configured) with streaming enabled
-- Model: `google/gemini-3-flash-preview` for fast, accurate responses
 
-### Files to Create
-- `src/pages/Judge.tsx` -- Chat UI page
-- `supabase/functions/judge-ruling/index.ts` -- Backend AI function
+**Files to modify:**
+- `src/pages/Collection.tsx` — Fix missing imports
+- `src/components/deck-builder/BuildSelection.tsx` — Mobile compression
+- `src/components/deck-builder/ManualBuildView.tsx` — Mobile stacking
+- `src/components/deck-builder/SuggestionsView.tsx` — Inline metrics
+- `supabase/functions/logistics-handler/logistics-handler.test.ts` — Fix import
 
-### Files to Modify
-- `src/App.tsx` -- Add Judge route
-- `src/components/AppLayout.tsx` -- Add Judge nav item (6 tabs total)
-
-### No Database Changes Required
-Conversations are session-only (in React state). No new tables needed.
