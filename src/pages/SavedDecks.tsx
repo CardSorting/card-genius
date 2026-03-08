@@ -98,8 +98,28 @@ const SavedDecks = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-8 w-36" />
+          <Skeleton className="h-8 w-24 rounded-lg" />
+        </div>
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="rounded-xl border border-border p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="space-y-2 flex-1">
+                  <Skeleton className="h-5 w-2/3" />
+                  <div className="flex gap-2">
+                    <Skeleton className="h-4 w-16 rounded-full" />
+                    <Skeleton className="h-4 w-20 rounded-full" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                </div>
+                <Skeleton className="h-4 w-4 rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -107,7 +127,7 @@ const SavedDecks = () => {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Saved Decks</h1>
+        <h1 className="text-2xl font-bold tracking-tight">My Decks</h1>
         {decks && decks.length >= 2 && (
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate("/dashboard/decks/compare")}>
             <GitCompare className="h-3.5 w-3.5" /> Compare
@@ -116,7 +136,27 @@ const SavedDecks = () => {
       </div>
 
       {!decks?.length ? (
-        <p className="py-12 text-center text-muted-foreground">No decks yet. Build your first deck!</p>
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center space-y-6">
+          <div className="p-5 rounded-full bg-muted/30">
+            <PackageOpen className="h-12 w-12 text-muted-foreground" />
+          </div>
+          <div className="space-y-2 max-w-xs">
+            <h2 className="text-lg font-bold">No decks yet</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Build your first deck using our AI builder or create one manually card by card.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 w-full max-w-xs">
+            <Button className="flex-1 gap-2 font-bold" onClick={() => navigate("/dashboard/decks/ai-builder")}>
+              <Sparkles className="h-4 w-4" />
+              AI Builder
+            </Button>
+            <Button variant="outline" className="flex-1 gap-2 font-bold" onClick={() => navigate("/dashboard/decks/manual-builder")}>
+              <Layers className="h-4 w-4" />
+              Manual Builder
+            </Button>
+          </div>
+        </div>
       ) : (
         <div className="space-y-3">
           {decks.map((deck) => {
