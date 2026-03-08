@@ -15,8 +15,10 @@ import {
   X, 
   FolderInput,
   RefreshCcw,
-  Plus
+  Plus,
+  Check
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
