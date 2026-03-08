@@ -50,7 +50,7 @@ const Scanner = () => {
   const { toast } = useToast();
   const { videoRef, canvasRef, cameraActive, startCamera } = useScannerCamera();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const queryClient = useQueryClient();
+  
 
   const [scanStatus, setScanStatus] = useState<ScanStatus>('idle');
   const [lastAutoAddedMarketPrice, setLastAutoAddedMarketPrice] = useState<string | null>(null);
