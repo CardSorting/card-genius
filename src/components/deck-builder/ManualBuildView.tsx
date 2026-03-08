@@ -1,11 +1,10 @@
 import React, { useState, useMemo } from "react";
-import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers, PackageOpen, ScanLine, Globe, Library } from "lucide-react";
+import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers, PackageOpen, ScanLine, Globe, Library, ChevronDown, ChevronUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTypeGroup, groupOrder, barColors, DeckCard } from "./types";
 import { CollectionCard } from "@/hooks/useCollection";
@@ -37,7 +36,7 @@ export function ManualBuildView({
     const [selectedType, setSelectedType] = useState<string>("all");
     const [sortBy, setSortBy] = useState<"name" | "price" | "rarity">("name");
     const [showFilters, setShowFilters] = useState(false);
-    const [showDeckPanel, setShowDeckPanel] = useState(false);
+    const [showDeckList, setShowDeckList] = useState(true);
     const [cardSource, setCardSource] = useState<"collection" | "api">(collection.length > 0 ? "collection" : "api");
 
     const rarities = useMemo(() => {
@@ -119,9 +118,9 @@ export function ManualBuildView({
         : totalCount;
 
     return (
-        <div className="flex flex-col h-[calc(100vh-320px)] sm:h-[calc(100vh-280px)] lg:grid lg:grid-cols-4 gap-3 sm:gap-6 overflow-hidden">
+        <div className="flex flex-col gap-3 sm:gap-4 lg:grid lg:grid-cols-4 lg:gap-6">
             {/* Left panel: Card Source Toggle + Search/Results */}
-            <div className="lg:col-span-3 flex flex-col gap-2 sm:gap-3 flex-1 min-h-0 overflow-hidden">
+            <div className="lg:col-span-3 flex flex-col gap-2 sm:gap-3">
                 {/* Source toggle */}
                 <div className="flex gap-1.5 glass-panel p-1 rounded-lg">
                     <button
@@ -229,7 +228,7 @@ export function ManualBuildView({
                 )}
 
                 {/* Card grid */}
-                <ScrollArea className="flex-1 rounded-xl glass-panel p-2 sm:p-4">
+                <div className="rounded-xl glass-panel p-2 sm:p-4">
                     {filteredCollection.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-12 px-4 text-center space-y-4">
                             {collection.length === 0 ? (
@@ -310,148 +309,44 @@ export function ManualBuildView({
                             })}
                         </div>
                     )}
-                </ScrollArea>
+                </div>
                 </>
                 )}
             </div>
 
-            {/* Mobile: Sticky bottom bar */}
-            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-lg border-t border-border p-2 safe-area-bottom">
-                <div className="flex items-center gap-2">
-                    <Button
-                        variant="outline"
-                        className="flex-1 h-12 gap-2 font-bold"
-                        onClick={() => setShowDeckPanel(!showDeckPanel)}
-                    >
-                        <Layers className="h-4 w-4" />
-                        <span>{totalCount}</span>
-                        <span className="text-muted-foreground">/ {targetDeckSize}</span>
-                    </Button>
-                    <Button
-                        className="flex-1 h-12 font-bold gap-2"
-                        disabled={manualDeck.length === 0}
-                        onClick={confirmManualDeck}
-                    >
-                        <CheckCircle2 className="h-4 w-4" />
-                        Finish
-                    </Button>
-                </div>
-            </div>
-
-            {/* Mobile: Slide-up deck panel */}
-            {showDeckPanel && (
-                <div className="lg:hidden fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm" onClick={() => setShowDeckPanel(false)}>
-                    <div 
-                        className="absolute bottom-0 left-0 right-0 bg-background rounded-t-2xl max-h-[70vh] flex flex-col safe-area-bottom"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between p-3 border-b border-border">
-                            <div className="flex items-center gap-2">
-                                <Layers className="h-5 w-5 text-primary" />
-                                <span className="font-bold">{totalCount} Cards</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                {manualDeck.length > 0 && (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-8 text-xs text-destructive gap-1"
-                                        onClick={clearManualDeck}
-                                    >
-                                        <Trash2 className="h-3 w-3" /> Clear
-                                    </Button>
-                                )}
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowDeckPanel(false)}>
-                                    <X className="h-4 w-4" />
-                                </Button>
-                            </div>
-                        </div>
-
-                        <ScrollArea className="flex-1 p-3">
-                            {manualDeck.length === 0 ? (
-                                <p className="text-center text-sm text-muted-foreground py-8">Add cards to start building</p>
-                            ) : (
-                                <div className="space-y-1">
-                                    {manualDeck.map(card => (
-                                        <div key={card.card_id} className="flex items-center justify-between p-2 rounded-lg bg-card/50">
-                                            <div className="flex-1 min-w-0 pr-2">
-                                                <p className="text-xs font-bold truncate">{card.card_name}</p>
-                                            </div>
-                                            <div className="flex items-center gap-1">
-                                                <Button
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    className="h-7 w-7 rounded-full"
-                                                    onClick={() => removeFromManualDeck(card.card_id)}
-                                                >
-                                                    <Minus className="h-3 w-3" />
-                                                </Button>
-                                                <span className="text-xs font-mono w-4 text-center">{card.quantity}</span>
-                                                <Button
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    disabled={!canAddCard(card.card_id)}
-                                                    className="h-7 w-7 rounded-full"
-                                                    onClick={() => addToManualDeck(card)}
-                                                >
-                                                    <Plus className="h-3 w-3" />
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </ScrollArea>
-                    </div>
-                </div>
-            )}
-
-            {/* Desktop: Sidebar */}
-            <div className="hidden lg:flex lg:col-span-1 flex-col gap-4 overflow-hidden">
-                <div className="glass-panel p-4 rounded-xl flex flex-col gap-3">
+            {/* Inline Deck List (mobile) + Sidebar (desktop) */}
+            <div className="lg:col-span-1 flex flex-col gap-3">
+                {/* Collapsible deck header — visible on all sizes */}
+                <div
+                    className="glass-panel rounded-xl p-3 sm:p-4 cursor-pointer select-none"
+                    onClick={() => setShowDeckList(!showDeckList)}
+                >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <Layers className="h-5 w-5 text-primary" />
-                            <h3 className="font-bold">Building Deck</h3>
+                            <h3 className="font-bold text-sm sm:text-base">Your Deck</h3>
                         </div>
-                        <div className="flex flex-col items-end">
-                            <Badge variant="secondary" className="text-lg px-2 font-mono">{totalCount}</Badge>
+                        <div className="flex items-center gap-2">
+                            <Badge variant="secondary" className="text-sm sm:text-lg px-2 font-mono">
+                                {totalCount}
+                                <span className="text-muted-foreground font-normal ml-0.5">/ {targetDeckSize}</span>
+                            </Badge>
                             {totalPrice > 0 && (
-                                <span className="text-[10px] font-mono text-green-400 font-bold mt-0.5">
+                                <span className="text-[10px] font-mono text-green-400 font-bold">
                                     ${totalPrice.toFixed(2)}
                                 </span>
+                            )}
+                            {showDeckList ? (
+                                <ChevronUp className="h-4 w-4 text-muted-foreground lg:hidden" />
+                            ) : (
+                                <ChevronDown className="h-4 w-4 text-muted-foreground lg:hidden" />
                             )}
                         </div>
                     </div>
 
-                    {totalCount > 0 && (
-                        <div className="space-y-3 pt-2 border-t border-border/50">
-                            <div className="flex flex-wrap gap-1">
-                                {stats.map(s => (
-                                    <Badge key={s.name} variant="outline" className="text-[9px] font-bold py-0 h-4 gap-1 border-border">
-                                        <span className={cn("w-1.5 h-1.5 rounded-full", s.color)} />
-                                        {s.name}: {s.count}
-                                    </Badge>
-                                ))}
-                            </div>
-                            <div className="h-1.5 w-full bg-muted rounded-full flex overflow-hidden">
-                                {stats.map(s => (
-                                    <div
-                                        key={s.name}
-                                        className={cn("h-full transition-all duration-500", s.color)}
-                                        style={{ width: `${(s.count / totalCount) * 100}%` }}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="space-y-1">
-                        <div className="flex justify-between text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                            <span>{game === 'yugioh' ? 'Main Deck' : 'Progress'}</span>
-                            <span>{mainDeckCount}/{targetDeckSize}</span>
-                        </div>
-                        <div className="h-1 bg-muted rounded-full overflow-hidden">
+                    {/* Progress bar */}
+                    <div className="mt-2">
+                        <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                             <div
                                 className={cn(
                                     "h-full transition-all duration-1000",
@@ -461,9 +356,26 @@ export function ManualBuildView({
                             />
                         </div>
                     </div>
+
+                    {/* Type breakdown chips */}
+                    {totalCount > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                            {stats.map(s => (
+                                <Badge key={s.name} variant="outline" className="text-[9px] font-bold py-0 h-4 gap-1 border-border">
+                                    <span className={cn("w-1.5 h-1.5 rounded-full", s.color)} />
+                                    {s.name}: {s.count}
+                                </Badge>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
-                <div className="flex-1 glass-panel rounded-xl overflow-hidden flex flex-col">
+                {/* Deck card list — collapsible on mobile, always open on desktop */}
+                <div className={cn(
+                    "glass-panel rounded-xl overflow-hidden flex flex-col transition-all",
+                    showDeckList ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0 lg:max-h-[2000px] lg:opacity-100"
+                )}>
+                    {/* List header */}
                     <div className="flex items-center justify-between p-2 border-b border-border/50">
                         <span className="text-[10px] font-bold text-muted-foreground uppercase ml-1">Card List</span>
                         {manualDeck.length > 0 && (
@@ -471,7 +383,7 @@ export function ManualBuildView({
                                 variant="ghost"
                                 size="sm"
                                 className="h-6 text-[10px] text-destructive hover:text-destructive/80 gap-1 px-2"
-                                onClick={clearManualDeck}
+                                onClick={(e) => { e.stopPropagation(); clearManualDeck(); }}
                             >
                                 <Trash2 className="h-3 w-3" />
                                 Clear
@@ -479,14 +391,15 @@ export function ManualBuildView({
                         )}
                     </div>
 
-                    <ScrollArea className="flex-1 p-2">
+                    {/* Card entries */}
+                    <div className="p-2">
                         {manualDeck.length === 0 ? (
-                            <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-4 opacity-50">
-                                <Plus className="h-12 w-12 text-muted-foreground animate-pulse" />
-                                <p className="text-xs font-medium">Add cards to build your deck</p>
+                            <div className="flex flex-col items-center justify-center text-center py-8 space-y-2 opacity-50">
+                                <Plus className="h-8 w-8 text-muted-foreground" />
+                                <p className="text-xs font-medium">Tap cards above to add them</p>
                             </div>
                         ) : (
-                            <div className="space-y-4">
+                            <div className="space-y-3">
                                 {groupOrder.map(group => {
                                     const cards = deckByGroup[group];
                                     if (!cards) return null;
@@ -500,38 +413,35 @@ export function ManualBuildView({
                                                 {cards.map(card => {
                                                     const isMaxed = !canAddCard(card.card_id);
                                                     return (
-                                                        <div key={card.card_id} className="group flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border">
+                                                        <div key={card.card_id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border">
                                                             <div className="flex-1 min-w-0 pr-2">
                                                                 <p className="text-[11px] font-bold truncate leading-tight">{card.card_name}</p>
                                                                 <p className="text-[8px] text-muted-foreground truncate uppercase tracking-tighter">
                                                                     {card.card_type}
                                                                 </p>
                                                             </div>
-                                                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            <div className="flex items-center gap-1">
                                                                 <Button
                                                                     size="icon"
                                                                     variant="ghost"
-                                                                    className="h-6 w-6 rounded-full hover:bg-destructive/20 hover:text-destructive"
+                                                                    className="h-7 w-7 rounded-full hover:bg-destructive/20 hover:text-destructive"
                                                                     onClick={() => removeFromManualDeck(card.card_id)}
                                                                 >
                                                                     <Minus className="h-3 w-3" />
                                                                 </Button>
-                                                                <span className="text-[10px] font-mono min-w-[12px] text-center">{card.quantity}</span>
+                                                                <span className="text-[11px] font-mono min-w-[16px] text-center font-bold">{card.quantity}</span>
                                                                 <Button
                                                                     size="icon"
                                                                     variant="ghost"
                                                                     disabled={isMaxed}
                                                                     className={cn(
-                                                                        "h-6 w-6 rounded-full",
+                                                                        "h-7 w-7 rounded-full",
                                                                         isMaxed ? "opacity-20" : "hover:bg-green-500/20 hover:text-green-500"
                                                                     )}
                                                                     onClick={() => addToManualDeck(card)}
                                                                 >
                                                                     <Plus className="h-3 w-3" />
                                                                 </Button>
-                                                            </div>
-                                                            <div className="group-hover:hidden text-[11px] font-mono font-bold text-primary">
-                                                                {card.quantity}x
                                                             </div>
                                                         </div>
                                                     );
@@ -542,16 +452,17 @@ export function ManualBuildView({
                                 })}
                             </div>
                         )}
-                    </ScrollArea>
+                    </div>
 
-                    <div className="p-4 border-t border-border bg-muted/20">
+                    {/* Finish button */}
+                    <div className="p-3 sm:p-4 border-t border-border bg-muted/20">
                         <Button
-                            className="w-full font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all gap-2"
+                            className="w-full font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all gap-2 h-12"
                             disabled={manualDeck.length === 0}
                             onClick={confirmManualDeck}
                         >
                             <CheckCircle2 className="h-4 w-4" />
-                            Finish Deck
+                            Finish Deck ({totalCount} cards)
                         </Button>
                     </div>
                 </div>
