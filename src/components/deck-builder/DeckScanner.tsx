@@ -345,7 +345,6 @@ export const DeckScanner = ({ onCardScanned, onClose }: DeckScannerProps) => {
           candidatesCount={candidates.length}
           cameraActive={cameraActive}
           captureAndScan={() => executeScan("manual")}
-          onUploadClick={() => fileInputRef.current?.click()}
         />
       </div>
 

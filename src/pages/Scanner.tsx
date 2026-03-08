@@ -505,7 +505,6 @@ const Scanner = () => {
           candidatesCount={candidates.length}
           cameraActive={cameraActive}
           captureAndScan={() => executeScan('manual')}
-          onUploadClick={() => fileInputRef.current?.click()}
         />
       </div>
 
