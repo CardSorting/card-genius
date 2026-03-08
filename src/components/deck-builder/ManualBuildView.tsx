@@ -38,6 +38,7 @@ export function ManualBuildView({
     const [sortBy, setSortBy] = useState<"name" | "price" | "rarity">("name");
     const [showFilters, setShowFilters] = useState(false);
     const [showDeckPanel, setShowDeckPanel] = useState(false);
+    const [cardSource, setCardSource] = useState<"collection" | "api">(collection.length > 0 ? "collection" : "api");
 
     const rarities = useMemo(() => {
         const set = new Set(collection?.map(c => c.rarity).filter(Boolean));
