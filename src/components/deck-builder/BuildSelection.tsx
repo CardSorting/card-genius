@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,7 +7,6 @@ import {
     Star, Lightbulb, Trophy, Sparkles,
     Rocket, Compass, Sword, Shield, Flame, Zap, Ghost, Skull, Target, Brain, BookOpen, Mountain, LayoutDashboard
 } from "lucide-react";
-import { ManualBuildView } from "./ManualBuildView";
 import { CollectionCard } from "@/hooks/useCollection";
 import { DeckCard } from "./types";
 
