@@ -412,13 +412,33 @@ export function ManualBuildView({
                                             <div className="space-y-1">
                                                 {cards.map(card => {
                                                     const isMaxed = !canAddCard(card.card_id);
+                                                    const details: string[] = [];
+                                                    if (card.card_type) details.push(card.card_type);
+                                                    if ((card as any).rarity) details.push((card as any).rarity);
+                                                    if ((card as any).set_name) details.push((card as any).set_name);
+
+                                                    const statsLine: string[] = [];
+                                                    if ((card as any).mana_cost) statsLine.push((card as any).mana_cost);
+                                                    if ((card as any).power && (card as any).toughness) statsLine.push(`${(card as any).power}/${(card as any).toughness}`);
+                                                    if ((card as any).atk !== undefined) statsLine.push(`ATK ${(card as any).atk}`);
+                                                    if ((card as any).def !== undefined) statsLine.push(`DEF ${(card as any).def}`);
+                                                    if ((card as any).level) statsLine.push(`Lv${(card as any).level}`);
+                                                    if ((card as any).hp) statsLine.push(`HP ${(card as any).hp}`);
+                                                    if ((card as any).energy_type) statsLine.push((card as any).energy_type);
+                                                    if ((card as any).attribute) statsLine.push((card as any).attribute);
+
                                                     return (
                                                         <div key={card.card_id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border">
                                                             <div className="flex-1 min-w-0 pr-2">
                                                                 <p className="text-[11px] font-bold truncate leading-tight">{card.card_name}</p>
-                                                                <p className="text-[8px] text-muted-foreground truncate uppercase tracking-tighter">
-                                                                    {card.card_type}
+                                                                <p className="text-[8px] text-muted-foreground truncate leading-tight">
+                                                                    {details.join(" · ")}
                                                                 </p>
+                                                                {statsLine.length > 0 && (
+                                                                    <p className="text-[8px] text-primary/70 font-mono truncate leading-tight mt-0.5">
+                                                                        {statsLine.join(" · ")}
+                                                                    </p>
+                                                                )}
                                                             </div>
                                                             <div className="flex items-center gap-1">
                                                                 <Button
