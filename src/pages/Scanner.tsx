@@ -590,7 +590,7 @@ const Scanner = () => {
           </>
         ) : (
           <ScannerSearch
-            game={activeTab === "vault" ? game : activeTab}
+            game={game}
             onSelect={(candidate) => {
               setCandidates([candidate]);
               setScanStatus('candidates');
