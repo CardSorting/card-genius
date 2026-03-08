@@ -483,7 +483,7 @@ const Collection = () => {
                     </div>
                   </SelectTrigger>
                   <SelectContent className="rounded-2xl border-white/10">
-                    <SelectItem value="unsorted" className="text-xs font-bold">Unsorted</SelectItem>
+                    <SelectItem value="unsorted" className="text-xs font-bold">Inbox</SelectItem>
                     {subcollections?.map((sub) => (
                       <SelectItem key={sub.id} value={sub.id} className="text-xs font-bold">{sub.name}</SelectItem>
                     ))}
