@@ -1,5 +1,4 @@
-import { Button } from "@/components/ui/button";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 interface ScannerFooterProps {
   scanning: boolean;
