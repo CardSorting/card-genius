@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ManualBuildView } from "@/components/deck-builder/ManualBuildView";
 import { ResultView } from "@/components/deck-builder/ResultView";
+import { ImportDeckDialog } from "@/components/deck-builder/ImportDeckDialog";
 import { DeckCard, DeckResult, getTypeGroup } from "@/components/deck-builder/types";
 import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket, exportToTournamentList, exportToKDEPDF, type ExportCard } from "@/utils/exportUtils";
 import { CollectionCard } from "@/hooks/useCollection";
@@ -24,6 +25,44 @@ const ManualDeckBuilder = () => {
   const [manualDeck, setManualDeck] = useState<DeckCard[]>([]);
   const [result, setResult] = useState<DeckResult | null>(null);
   const [isRefineDialogOpen, setIsRefineDialogOpen] = useState(false);
+
+  const importCards = useCallback((cards: any[]) => {
+    setManualDeck(prev => {
+      let updated = [...prev];
+      for (const card of cards) {
+        const existing = updated.find(c => c.card_id === card.card_id);
+        if (existing) {
+          existing.quantity = Math.min(existing.quantity + card.quantity, game === "yugioh" ? 3 : 4);
+        } else {
+          updated.push({
+            card_id: card.card_id,
+            card_name: card.card_name,
+            card_image_url: card.card_image_url || "",
+            card_type: card.card_type || "Unknown",
+            quantity: Math.min(card.quantity, game === "yugioh" ? 3 : 4),
+            rarity: card.rarity,
+            set_name: card.card_set,
+            collector_number: card.card_number,
+            mana_cost: card.mana_cost,
+            color_identity: card.color_identity,
+            cmc: card.cmc,
+            oracle_text: card.oracle_text,
+            power: card.power,
+            toughness: card.toughness,
+            atk: card.atk,
+            def: card.def,
+            level: card.level,
+            attribute: card.attribute,
+            card_race: card.card_race,
+            hp: card.hp,
+            energy_type: card.energy_type,
+          } as DeckCard);
+        }
+      }
+      return updated;
+    });
+    toast({ title: "Deck imported!", description: `${cards.length} unique cards added.` });
+  }, [game, toast]);
 
   const targetSize = game === "yugioh" ? 40 : game === "onepiece" ? 50 : 60;
 
@@ -175,10 +214,11 @@ const ManualDeckBuilder = () => {
         <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/dashboard/decks")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
+        <div className="flex-1">
           <h1 className="text-base sm:text-2xl font-bold tracking-tight">Manual Builder</h1>
           <p className="text-[10px] sm:text-xs text-muted-foreground">Search and add cards to build your deck by hand</p>
         </div>
+        <ImportDeckDialog game={game} onImport={importCards} />
       </div>
       <ManualBuildView
         game={game}
