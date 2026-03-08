@@ -204,8 +204,6 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setTimeout(() => setFocused(false), 200)}
           className="bg-transparent border-none focus-visible:ring-0 text-sm p-0 h-9 sm:h-8"
           autoComplete="off"
           autoCorrect="off"
