@@ -50,6 +50,13 @@ export function useDeckBuilderLogic() {
     const archetypes = game === "mtg" ? mtgArchetypes : game === "yugioh" ? ygoArchetypes : game === "onepiece" ? onepieceArchetypes : pokemonArchetypes;
     const targetSize = game === "yugioh" ? 40 : game === "onepiece" ? 50 : 60;
 
+    // Default to manual tab when collection is empty (so users can use API search)
+    useEffect(() => {
+        if (!collectionLoading && (!collection || collection.length === 0) && buildTab !== "manual") {
+            setBuildTab("manual");
+        }
+    }, [collectionLoading, collection, buildTab]);
+
     const collectionPayload = useMemo(() => {
         if (!collection) return [];
         return collection.map((c: CollectionCard) => ({
