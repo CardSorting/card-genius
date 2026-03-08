@@ -8,7 +8,6 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Capacitor } from "@capacitor/core";
 import { cn } from "@/lib/utils";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   calculatePhash,
   compareHashes,
@@ -34,8 +33,8 @@ import { ScannerCandidates } from "@/components/scanner/ScannerCandidates";
 import { ScannerFooter } from "@/components/scanner/ScannerFooter";
 import { SuccessAnimation } from "@/components/scanner/SuccessAnimation";
 import { ScannerStyles } from "@/components/scanner/ScannerStyles";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutGrid, Library, Search as SearchIcon, Camera as CameraIcon } from "lucide-react";
+import { Search as SearchIcon, Camera as CameraIcon } from "lucide-react";
+
 import { ScannerSearch } from "@/components/scanner/ScannerSearch";
 
 // Premium manual-only scanning configuration
@@ -50,7 +49,7 @@ const Scanner = () => {
   const { toast } = useToast();
   const { videoRef, canvasRef, cameraActive, startCamera } = useScannerCamera();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const queryClient = useQueryClient();
+  
 
   const [scanStatus, setScanStatus] = useState<ScanStatus>('idle');
   const [lastAutoAddedMarketPrice, setLastAutoAddedMarketPrice] = useState<string | null>(null);
@@ -68,137 +67,11 @@ const Scanner = () => {
   const [lastAddedPrice, setLastAddedPrice] = useState<string>("");
   const [manualPrice, setManualPrice] = useState<string>("");
   const [scanToSubcollection, setScanToSubcollection] = useState<string | null>(null);
-  const [scanToDeck, setScanToDeck] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"vault" | "mtg" | "yugioh" | "pokemon">("vault");
   const [scannerMode, setScannerMode] = useState<'camera' | 'search'>('camera');
   const [quantity, setQuantity] = useState(1);
 
-  const createDeckMutation = useMutation({
-    mutationFn: async (name: string) => {
-      const { data, error } = await supabase
-        .from("decks")
-        .insert({
-          user_id: user?.id,
-          name,
-          game,
-          archetype: "Custom",
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: (newDeck) => {
-      queryClient.invalidateQueries({ queryKey: ["decks"] });
-      setScanToDeck(newDeck.id);
-      toast({ title: "Deck created", description: `"${newDeck.name}" is now active.` });
-    },
-  });
 
-  const { data: decks } = useQuery({
-    queryKey: ["decks", user?.id, game],
-    queryFn: async () => {
-      const targetGame = activeTab === "vault" ? game : activeTab;
-      const { data, error } = await supabase
-        .from("decks")
-        .select("*")
-        .eq("game", targetGame)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user,
-  });
 
-  const { data: deckCards } = useQuery({
-    queryKey: ["deck-cards", scanToDeck],
-    queryFn: async () => {
-      if (!scanToDeck) return [];
-      const { data, error } = await supabase
-        .from("deck_cards")
-        .select("*")
-        .eq("deck_id", scanToDeck);
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!scanToDeck,
-  });
-
-  const totalDeckCards = deckCards?.reduce((sum, card) => sum + (card.quantity || 1), 0) || 0;
-  const targetDeckSize = game === "mtg" ? 60 : game === "yugioh" ? 40 : game === "pokemon" ? 60 : 50;
-
-  const addCardToDeck = useMutation({
-    mutationFn: async ({ deckId, card, qty = 1 }: { deckId: string; card: ScanCandidate; qty?: number }) => {
-      const { data: existing, error: fetchError } = await supabase
-        .from("deck_cards")
-        .select("id, quantity")
-        .eq("deck_id", deckId)
-        .eq("card_id", card.card_id)
-        .maybeSingle();
-
-      if (fetchError) throw fetchError;
-
-      if (existing) {
-        const { error } = await supabase
-          .from("deck_cards")
-          .update({ quantity: existing.quantity + qty })
-          .eq("id", existing.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("deck_cards")
-          .insert({
-            deck_id: deckId,
-            card_id: card.card_id,
-            card_name: card.card_name,
-            card_image_url: card.card_image_url,
-            card_set: card.card_set,
-            card_number: card.card_number,
-            card_type: card.card_type,
-            energy_type: card.energy_type,
-            rarity: card.rarity,
-            mana_cost: card.mana_cost,
-            color_identity: card.color_identity,
-            cmc: card.cmc,
-            oracle_text: card.oracle_text,
-            atk: card.atk,
-            def: card.def,
-            level: card.level,
-            attribute: card.attribute,
-            card_race: card.card_race,
-            hp: card.hp ? String(card.hp) : null,
-            abilities: card.abilities,
-            attacks: card.attacks,
-            weaknesses: card.weaknesses ?? null,
-            retreat_cost: card.retreat_cost ?? null,
-            power: card.power,
-            toughness: card.toughness,
-            flavor_text: card.flavor_text,
-            keywords: card.keywords,
-            archetype: card.archetype,
-            description: card.description,
-            evolves_from: card.evolves_from ?? null,
-            subtypes: card.subtypes ?? null,
-            legalities: card.legalities,
-            produced_mana: card.produced_mana,
-            full_type_line: card.full_type_line,
-            pendulum_scale: card.pendulum_scale,
-            pendulum_text: card.pendulum_text,
-            link_value: card.link_value,
-            link_markers: card.link_markers,
-            artist: card.artist,
-            loyalty: card.loyalty,
-            defense_stats: card.defense_stats,
-            watermark: card.watermark,
-            raw_type: card.raw_type,
-            frame_type: card.frame_type,
-            quantity: qty,
-            game
-          });
-        if (error) throw error;
-      }
-    }
-  });
 
   const successSound = useRef<HTMLAudioElement | null>(null);
   const hasMovedRef = useRef(false);
@@ -285,16 +158,8 @@ const Scanner = () => {
       userPhotoUrl = await uploadUserPhoto(capturedPhotoDataUrl);
     }
 
-    // Use the detected game from AI or fallback to current context
-    const finalGame = activeTab === "vault" ? ((detectedGame as any) || game) : activeTab;
-
-    if (activeTab !== "vault" && scanToDeck) {
-      addCardToDeck.mutate({ deckId: scanToDeck, card, qty });
-    }
-
-    const destinationName = activeTab !== "vault" && scanToDeck
-      ? decks?.find(d => d.id === scanToDeck)?.name || "Deck"
-      : subcollections?.find(s => s.id === scanToSubcollection)?.name || "Vault";
+    const finalGame = (detectedGame as any) || game;
+    const destinationName = subcollections?.find(s => s.id === scanToSubcollection)?.name || "Vault";
 
     addCard.mutate({
       game: finalGame,
@@ -328,7 +193,7 @@ const Scanner = () => {
     hasMovedRef.current = false;
     triggerHaptic("success");
     if (successSound.current) successSound.current.play().catch(() => { });
-  }, [addCard, game, uploadUserPhoto, toast, activeTab, scanToDeck, addCardToDeck, scanToSubcollection, decks, subcollections]);
+  }, [addCard, game, uploadUserPhoto, toast, scanToSubcollection, subcollections]);
 
   const addToRingBuffer = (hash: string) => {
     const buffer = scanRingBuffer.current;
@@ -571,73 +436,21 @@ const Scanner = () => {
         setMode={setScannerMode}
       />
 
-      {/* Sorting Tabs */}
-      <div className="px-1 shrink-0">
-        <Tabs value={activeTab} onValueChange={(v: any) => {
-          setActiveTab(v);
-          setScanToDeck(null); // Reset active deck when switching games
-        }} className="w-full">
-          <TabsList className="grid w-full grid-cols-4 h-10 glass-panel p-1 rounded-xl">
-            <TabsTrigger value="vault" className="gap-1 text-[9px] font-black uppercase tracking-tighter data-[state=active]:bg-primary/20 data-[state=active]:text-primary rounded-lg transition-all">
-              Vault
-            </TabsTrigger>
-            <TabsTrigger value="mtg" className="gap-1 text-[9px] font-black uppercase tracking-tighter data-[state=active]:bg-primary/20 data-[state=active]:text-primary rounded-lg transition-all">
-              MTG
-            </TabsTrigger>
-            <TabsTrigger value="yugioh" className="gap-1 text-[9px] font-black uppercase tracking-tighter data-[state=active]:bg-primary/20 data-[state=active]:text-primary rounded-lg transition-all">
-              YGO
-            </TabsTrigger>
-            <TabsTrigger value="pokemon" className="gap-1 text-[9px] font-black uppercase tracking-tighter data-[state=active]:bg-primary/20 data-[state=active]:text-primary rounded-lg transition-all">
-              PKM
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-
-      {/* Picker UI */}
+      {/* Subcollection Picker */}
       <div className="px-1 shrink-0 animate-in fade-in slide-in-from-top-1 duration-300">
-        {activeTab === "vault" ? (
-          <div className="flex items-center gap-2 p-1.5 rounded-xl glass-panel">
-            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 pl-2 shrink-0">Sort to:</span>
-            <select
-              value={scanToSubcollection || ""}
-              onChange={(e) => setScanToSubcollection(e.target.value || null)}
-              className="flex-1 h-8 rounded-lg bg-background/20 border border-white/5 px-3 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none text-white/80"
-            >
-              <option value="" className="bg-zinc-900">Default (Unsorted)</option>
-              {subcollections?.map((sub) => (
-                <option key={sub.id} value={sub.id} className="bg-zinc-900">{sub.name}</option>
-              ))}
-            </select>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 p-1.5 rounded-xl bg-primary/5 glass-panel !border-primary/20">
-            <div className="flex flex-col pl-2 shrink-0">
-              <span className="text-[9px] font-black uppercase tracking-widest text-primary/60">Add to Deck:</span>
-              <span className="text-[8px] font-black text-primary/40 uppercase tracking-tighter">
-                {totalDeckCards} / {targetDeckSize} cards
-              </span>
-            </div>
-            <select
-              value={scanToDeck || ""}
-              onChange={(e) => {
-                if (e.target.value === "NEW_DECK") {
-                  const name = prompt(`Enter ${activeTab.toUpperCase()} deck name:`);
-                  if (name) createDeckMutation.mutate(name);
-                } else {
-                  setScanToDeck(e.target.value || null);
-                }
-              }}
-              className="flex-1 h-8 rounded-lg bg-background/20 border border-primary/10 px-3 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none text-primary"
-            >
-              <option value="" className="bg-zinc-900 italic">Select a {activeTab.toUpperCase()} Deck...</option>
-              <option value="NEW_DECK" className="bg-zinc-900 font-bold">+ Create New Deck</option>
-              {decks?.map((deck) => (
-                <option key={deck.id} value={deck.id} className="bg-zinc-900">{deck.name}</option>
-              ))}
-            </select>
-          </div>
-        )}
+        <div className="flex items-center gap-2 p-1.5 rounded-xl glass-panel">
+          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 pl-2 shrink-0">Sort to:</span>
+          <select
+            value={scanToSubcollection || ""}
+            onChange={(e) => setScanToSubcollection(e.target.value || null)}
+            className="flex-1 h-8 rounded-lg bg-background/20 border border-white/5 px-3 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none text-white/80"
+          >
+            <option value="" className="bg-zinc-900">Default (Unsorted)</option>
+            {subcollections?.map((sub) => (
+              <option key={sub.id} value={sub.id} className="bg-zinc-900">{sub.name}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {lastAdded && (
@@ -704,7 +517,7 @@ const Scanner = () => {
           </>
         ) : (
           <ScannerSearch
-            game={activeTab === "vault" ? game : activeTab}
+            game={game}
             onSelect={(candidate) => {
               setCandidates([candidate]);
               setScanStatus('candidates');
