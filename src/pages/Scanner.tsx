@@ -509,73 +509,21 @@ const Scanner = () => {
         setMode={setScannerMode}
       />
 
-      {/* Sorting Tabs */}
-      <div className="px-1 shrink-0">
-        <Tabs value={activeTab} onValueChange={(v: any) => {
-          setActiveTab(v);
-          setScanToDeck(null); // Reset active deck when switching games
-        }} className="w-full">
-          <TabsList className="grid w-full grid-cols-4 h-10 glass-panel p-1 rounded-xl">
-            <TabsTrigger value="vault" className="gap-1 text-[9px] font-black uppercase tracking-tighter data-[state=active]:bg-primary/20 data-[state=active]:text-primary rounded-lg transition-all">
-              Vault
-            </TabsTrigger>
-            <TabsTrigger value="mtg" className="gap-1 text-[9px] font-black uppercase tracking-tighter data-[state=active]:bg-primary/20 data-[state=active]:text-primary rounded-lg transition-all">
-              MTG
-            </TabsTrigger>
-            <TabsTrigger value="yugioh" className="gap-1 text-[9px] font-black uppercase tracking-tighter data-[state=active]:bg-primary/20 data-[state=active]:text-primary rounded-lg transition-all">
-              YGO
-            </TabsTrigger>
-            <TabsTrigger value="pokemon" className="gap-1 text-[9px] font-black uppercase tracking-tighter data-[state=active]:bg-primary/20 data-[state=active]:text-primary rounded-lg transition-all">
-              PKM
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-
-      {/* Picker UI */}
+      {/* Subcollection Picker */}
       <div className="px-1 shrink-0 animate-in fade-in slide-in-from-top-1 duration-300">
-        {activeTab === "vault" ? (
-          <div className="flex items-center gap-2 p-1.5 rounded-xl glass-panel">
-            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 pl-2 shrink-0">Sort to:</span>
-            <select
-              value={scanToSubcollection || ""}
-              onChange={(e) => setScanToSubcollection(e.target.value || null)}
-              className="flex-1 h-8 rounded-lg bg-background/20 border border-white/5 px-3 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none text-white/80"
-            >
-              <option value="" className="bg-zinc-900">Default (Unsorted)</option>
-              {subcollections?.map((sub) => (
-                <option key={sub.id} value={sub.id} className="bg-zinc-900">{sub.name}</option>
-              ))}
-            </select>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 p-1.5 rounded-xl bg-primary/5 glass-panel !border-primary/20">
-            <div className="flex flex-col pl-2 shrink-0">
-              <span className="text-[9px] font-black uppercase tracking-widest text-primary/60">Add to Deck:</span>
-              <span className="text-[8px] font-black text-primary/40 uppercase tracking-tighter">
-                {totalDeckCards} / {targetDeckSize} cards
-              </span>
-            </div>
-            <select
-              value={scanToDeck || ""}
-              onChange={(e) => {
-                if (e.target.value === "NEW_DECK") {
-                  const name = prompt(`Enter ${activeTab.toUpperCase()} deck name:`);
-                  if (name) createDeckMutation.mutate(name);
-                } else {
-                  setScanToDeck(e.target.value || null);
-                }
-              }}
-              className="flex-1 h-8 rounded-lg bg-background/20 border border-primary/10 px-3 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none text-primary"
-            >
-              <option value="" className="bg-zinc-900 italic">Select a {activeTab.toUpperCase()} Deck...</option>
-              <option value="NEW_DECK" className="bg-zinc-900 font-bold">+ Create New Deck</option>
-              {decks?.map((deck) => (
-                <option key={deck.id} value={deck.id} className="bg-zinc-900">{deck.name}</option>
-              ))}
-            </select>
-          </div>
-        )}
+        <div className="flex items-center gap-2 p-1.5 rounded-xl glass-panel">
+          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 pl-2 shrink-0">Sort to:</span>
+          <select
+            value={scanToSubcollection || ""}
+            onChange={(e) => setScanToSubcollection(e.target.value || null)}
+            className="flex-1 h-8 rounded-lg bg-background/20 border border-white/5 px-3 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none text-white/80"
+          >
+            <option value="" className="bg-zinc-900">Default (Unsorted)</option>
+            {subcollections?.map((sub) => (
+              <option key={sub.id} value={sub.id} className="bg-zinc-900">{sub.name}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {lastAdded && (
