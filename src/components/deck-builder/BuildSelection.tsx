@@ -4,8 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     Star, Lightbulb, Trophy, Sparkles,
-    Rocket, Compass, Sword, Shield, Flame, Zap, Ghost, Skull, Target, Brain, BookOpen, Mountain
+    Rocket, Compass, Sword, Shield, Flame, Zap, Ghost, Skull, Target, Brain, BookOpen, Mountain, LayoutDashboard
 } from "lucide-react";
+import { ManualBuildView } from "./ManualBuildView";
+import { CollectionCard } from "@/hooks/useCollection";
+import { DeckCard } from "./types";
 
 interface BuildSelectionProps {
     game: string;
@@ -23,6 +26,12 @@ interface BuildSelectionProps {
     setCustomPrompt: (prompt: string) => void;
     ygoExtraDeckFocus: boolean;
     setYgoExtraDeckFocus: (val: boolean) => void;
+    // Manual Build Props
+    collection: CollectionCard[];
+    manualDeck: DeckCard[];
+    addToManualDeck: (card: any) => void;
+    removeFromManualDeck: (cardId: string) => void;
+    confirmManualDeck: () => void;
 }
 
 const MTG_BEGINNER_STRATEGIES = [
@@ -69,6 +78,11 @@ export function BuildSelection({
     setCustomPrompt,
     ygoExtraDeckFocus,
     setYgoExtraDeckFocus,
+    collection,
+    manualDeck,
+    addToManualDeck,
+    removeFromManualDeck,
+    confirmManualDeck,
 }: BuildSelectionProps) {
     const beginnerStrategies = game === "mtg" ? MTG_BEGINNER_STRATEGIES : game === "yugioh" ? YGO_BEGINNER_STRATEGIES : game === "onepiece" ? ONEPIECE_BEGINNER_STRATEGIES : POKEMON_BEGINNER_STRATEGIES;
 
@@ -86,14 +100,18 @@ export function BuildSelection({
             </div>
 
             <Tabs value={buildTab} onValueChange={setBuildTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-2 h-12 bg-muted/50 p-1">
+                <TabsList className="grid w-full grid-cols-3 h-12 bg-muted/50 p-1">
                     <TabsTrigger value="smart" className="gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
                         <Rocket className="h-4 w-4" />
                         <span>Auto-Pilot</span>
                     </TabsTrigger>
+                    <TabsTrigger value="manual" className="gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                        <LayoutDashboard className="h-4 w-4" />
+                        <span>Manual Build</span>
+                    </TabsTrigger>
                     <TabsTrigger value="beginner" className="gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
                         <Compass className="h-4 w-4" />
-                        <span>Beginner Friendly</span>
+                        <span>Beginner</span>
                     </TabsTrigger>
                 </TabsList>
 
@@ -159,6 +177,17 @@ export function BuildSelection({
                             </Button>
                         </CardContent>
                     </Card>
+                </TabsContent>
+
+                <TabsContent value="manual" className="space-y-6 pt-6">
+                    <ManualBuildView
+                        game={game}
+                        collection={collection}
+                        manualDeck={manualDeck}
+                        addToManualDeck={addToManualDeck}
+                        removeFromManualDeck={removeFromManualDeck}
+                        confirmManualDeck={confirmManualDeck}
+                    />
                 </TabsContent>
 
                 <TabsContent value="beginner" className="space-y-6 pt-6">

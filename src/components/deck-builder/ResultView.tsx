@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import {
     ArrowLeft, Wand2, Layers, Sparkles, Star, Brain, CheckCircle2,
-    AlertCircle, RefreshCw, Loader2, Zap, RefreshCcw, Clipboard, ShoppingCart, Share, ExternalLink, ShieldAlert, Activity, GitBranch
+    AlertCircle, RefreshCw, Loader2, Zap, RefreshCcw, Clipboard, ShoppingCart, Share, ExternalLink, ShieldAlert, Activity, GitBranch, FileText, FileDown
 } from "lucide-react";
 import { DeckResult, getTypeGroup, groupOrder, barColors, DeckCard } from "./types";
 import { RefineOptionsDialog } from "@/components/RefineOptionsDialog";
@@ -31,6 +31,8 @@ interface ResultViewProps {
     exportDeckAsEbay: () => void;
     exportDeckAsTCGplayer: () => void;
     exportDeckAsCardmarket: () => void;
+    exportDeckAsTournament: () => void;
+    exportDeckAsKDEPDF: () => void;
     saveDeck: () => void;
     refineDeck: (feedback: string) => void;
     isCommander?: boolean;
@@ -50,6 +52,8 @@ export function ResultView({
     exportDeckAsEbay,
     exportDeckAsTCGplayer,
     exportDeckAsCardmarket,
+    exportDeckAsTournament,
+    exportDeckAsKDEPDF,
     saveDeck,
     refineDeck,
     isCommander,
@@ -179,6 +183,14 @@ export function ResultView({
                                 <DropdownMenuItem onClick={exportDeck} className="gap-2">
                                     <Clipboard className="h-4 w-4" /> Copy to Clipboard
                                 </DropdownMenuItem>
+                                <DropdownMenuItem onClick={exportDeckAsTournament} className="gap-2 font-bold text-primary">
+                                    <FileText className="h-4 w-4" /> Format for Tournament (.csv)
+                                </DropdownMenuItem>
+                                {game === 'yugioh' && (
+                                    <DropdownMenuItem onClick={exportDeckAsKDEPDF} className="gap-2 font-bold text-orange-500">
+                                        <FileDown className="h-4 w-4" /> Export to KDE PDF
+                                    </DropdownMenuItem>
+                                )}
                                 <DropdownMenuSeparator />
                                 <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Marketplace CSV</DropdownMenuLabel>
                                 <DropdownMenuItem onClick={exportDeckAsShopify} className="gap-2">

@@ -20,7 +20,7 @@ export type ScanCandidate = {
   card_set: string;
   card_number: string;
   card_type: string;
-  energy_type: string;
+  energy_type?: string;
   confidence: number;
   prices?: CardPrices;
   mana_cost?: string;
@@ -33,6 +33,13 @@ export type ScanCandidate = {
   level?: number;
   attribute?: string;
   card_race?: string;
+  hp?: string | number;
+  abilities?: any[];
+  attacks?: any[];
+  weaknesses?: any[];
+  retreat_cost?: number;
+  evolves_from?: string;
+  subtypes?: string[];
   archetype?: string;
   description?: string;
   power?: string;

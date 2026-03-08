@@ -43,6 +43,12 @@ const DeckBuilder = () => {
     exportDeckAsEbay,
     exportDeckAsTCGplayer,
     exportDeckAsCardmarket,
+    exportDeckAsTournament,
+    exportDeckAsKDEPDF,
+    manualDeck,
+    addToManualDeck,
+    removeFromManualDeck,
+    confirmManualDeck,
   } = useDeckBuilderLogic();
 
   // (Pokémon deck building is now supported)
@@ -90,6 +96,8 @@ const DeckBuilder = () => {
         exportDeckAsEbay={exportDeckAsEbay}
         exportDeckAsTCGplayer={exportDeckAsTCGplayer}
         exportDeckAsCardmarket={exportDeckAsCardmarket}
+        exportDeckAsTournament={exportDeckAsTournament}
+        exportDeckAsKDEPDF={exportDeckAsKDEPDF}
         saveDeck={saveDeck}
         refineDeck={refineDeck}
         isCommander={false}
@@ -128,6 +136,11 @@ const DeckBuilder = () => {
         setCustomPrompt={setCustomPrompt}
         ygoExtraDeckFocus={ygoExtraDeckFocus}
         setYgoExtraDeckFocus={setYgoExtraDeckFocus}
+        collection={collection || []}
+        manualDeck={manualDeck}
+        addToManualDeck={addToManualDeck}
+        removeFromManualDeck={removeFromManualDeck}
+        confirmManualDeck={confirmManualDeck}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, RotateCcw, Loader2, TrendingUp } from "lucide-react";
+import { Check, RotateCcw, Loader2, TrendingUp, Plus, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScanCandidate, CardPrices } from "./types";
 
@@ -33,6 +33,8 @@ interface ScannerCandidatesProps {
   setManualPrice: (value: string) => void;
   handleManualAdd: (card: ScanCandidate) => void;
   isAddingCard: boolean;
+  quantity: number;
+  setQuantity: (qty: number) => void;
 }
 
 export const ScannerCandidates = ({
@@ -43,29 +45,31 @@ export const ScannerCandidates = ({
   manualPrice,
   setManualPrice,
   handleManualAdd,
-  isAddingCard
+  isAddingCard,
+  quantity,
+  setQuantity
 }: ScannerCandidatesProps) => {
   if (candidates.length === 0) return null;
 
   const selectedMarketPrice = getMarketPrice(selectedCard?.prices);
 
   return (
-    <div className="absolute inset-x-0 bottom-0 top-0 z-30 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+    <div className="absolute inset-x-0 bottom-0 top-0 z-30 flex flex-col justify-end bg-gradient-to-t from-black/95 via-black/60 to-transparent">
       {/* Dismiss area (top part) */}
       <div className="flex-1" onClick={resetScan} />
 
       {/* Carousel / List */}
-      <div className="p-4 space-y-3 animate-in slide-in-from-bottom-10 duration-300">
+      <div className="p-4 pb-12 space-y-4 animate-in slide-in-from-bottom-10 duration-300">
         <div className="flex items-center justify-between px-1">
-          <p className="text-xs font-semibold text-white/90 uppercase tracking-wider shadow-sm">
-            Select match ({candidates.length})
+          <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] shadow-sm">
+            Matching result ({candidates.length})
           </p>
-          <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-white/70 hover:text-white" onClick={resetScan}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl bg-white/5 text-white/40 hover:text-white" onClick={resetScan}>
             <RotateCcw className="h-4 w-4" />
           </Button>
         </div>
 
-        <div className="grid gap-2 max-h-[50vh] overflow-y-auto pr-1">
+        <div className="grid gap-2 max-h-[40vh] overflow-y-auto pr-1 custom-scrollbar">
           {candidates.map((c) => {
             const price = getMarketPrice(c.prices);
             const label = getMarketLabel(c.prices);
@@ -73,96 +77,109 @@ export const ScannerCandidates = ({
               <div
                 key={c.card_id}
                 className={cn(
-                  "flex items-center gap-3 p-2 rounded-xl border backdrop-blur-md transition-all active:scale-[0.98] cursor-pointer",
+                  "flex items-center gap-4 p-3 rounded-2xl glass-panel transition-all active:scale-[0.98] cursor-pointer",
                   selectedCard?.card_id === c.card_id
-                    ? "bg-primary/90 border-primary text-primary-foreground"
-                    : "bg-black/60 border-white/10 text-white hover:bg-black/70"
+                    ? "bg-primary !border-primary text-primary-foreground shadow-2xl shadow-primary/20"
+                    : "bg-black/40 border-white/5 text-white hover:border-white/20 active:bg-white/5"
                 )}
                 onClick={() => setSelectedCard(c)}
               >
-                {c.card_image_url ? (
-                  <img src={c.card_image_url} alt={c.card_name} className="h-12 w-8.5 rounded object-cover shadow-sm bg-black/50" />
-                ) : (
-                  <div className="h-12 w-8.5 rounded bg-white/10" />
-                )}
+                <div className="relative h-14 w-10.5 rounded-lg overflow-hidden bg-black/40 shadow-sm shrink-0">
+                  {c.card_image_url ? (
+                    <img src={c.card_image_url} alt={c.card_name} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="h-full w-full flex items-center justify-center text-[6px] font-black text-white/20 uppercase">No Image</div>
+                  )}
+                </div>
 
-                <div className="flex-1 min-w-0 text-left">
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium truncate leading-tight">{c.card_name}</p>
+                    <p className="text-sm font-bold truncate leading-tight tracking-tight">{c.card_name}</p>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {getGameLabel((c as any).detectedGame) && (
-                        <Badge variant="secondary" className="text-[8px] h-3.5 px-1 bg-white/10 border-white/5 text-white/70">
-                          {getGameLabel((c as any).detectedGame)}
-                        </Badge>
-                      )}
                       {price && (
                         <span className={cn(
-                          "text-[10px] font-black tabular-nums",
-                          selectedCard?.card_id === c.card_id ? "text-primary-foreground/80" : "text-emerald-400"
+                          "text-[11px] font-black tabular-nums",
+                          selectedCard?.card_id === c.card_id ? "text-primary-foreground" : "text-emerald-400"
                         )}>
                           ${price}
                         </span>
                       )}
-                      <Badge variant={selectedCard?.card_id === c.card_id ? "secondary" : "outline"} className="text-[9px] h-4 px-1 border-white/20">
+                      <Badge variant={selectedCard?.card_id === c.card_id ? "secondary" : "outline"} className="text-[8px] h-3.5 px-1 bg-white/5 border-white/10 font-black">
                         {Math.round(c.confidence * 100)}%
                       </Badge>
                     </div>
                   </div>
-                  <p className={cn("text-[10px] mt-0.5 opacity-80 truncate")}>
+                  <p className={cn("text-[10px] mt-1 font-black uppercase tracking-wider opacity-50 truncate")}>
                     {c.card_set} · #{c.card_number}
-                    {price && (
-                      <>
-                        {label && ` · ${label}`}
-                        {(c as any).price_source && ` (${(c as any).price_source})`}
-                      </>
-                    )}
                   </p>
                 </div>
 
-                {selectedCard?.card_id === c.card_id && <Check className="h-4 w-4 shrink-0" />}
+                {selectedCard?.card_id === c.card_id && <Check className="h-5 w-5 shrink-0 text-white" />}
               </div>
             );
           })}
         </div>
 
         {selectedCard ? (
-          <div className="space-y-3">
-            {/* Market price reference */}
-            {selectedMarketPrice && (
-              <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-1.5">
-                <TrendingUp className="h-3 w-3 text-emerald-400 shrink-0" />
-                <div className="flex flex-col text-left">
-                  <span className="text-[10px] font-bold uppercase text-emerald-400/80 tracking-wider">Market Value</span>
+          <div className="space-y-4 pt-2">
+            <div className="grid grid-cols-2 gap-3">
+              {/* Market price reference */}
+              <div className="flex flex-col gap-1.5 bg-black/40 border border-white/5 rounded-2xl px-4 py-3">
+                <span className="text-[9px] font-black uppercase text-white/20 tracking-widest">Market Value</span>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-sm font-black text-emerald-400 tabular-nums">${selectedMarketPrice || "???"}</span>
                   {(selectedCard as any).price_source && (
-                    <span className="text-[8px] text-emerald-400/60 uppercase font-black">Source: {(selectedCard as any).price_source}</span>
+                    <span className="text-[7px] text-white/20 uppercase font-black">{(selectedCard as any).price_source}</span>
                   )}
                 </div>
-                <span className="text-sm font-black text-emerald-400 tabular-nums ml-auto">${selectedMarketPrice}</span>
               </div>
-            )}
-            <div className="flex items-center gap-3 bg-black/40 border border-white/10 rounded-xl px-3 py-2">
-              <span className="text-[10px] font-black uppercase text-white/40 tracking-widest shrink-0">Your Value</span>
-              <div className="flex-1 flex items-center">
-                <span className="text-white/60 text-sm font-black mr-1">$</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder={selectedMarketPrice || "0.00"}
-                  value={manualPrice}
-                  onChange={(e) => setManualPrice(e.target.value)}
-                  className="bg-transparent border-none p-0 text-sm font-black text-white focus:ring-0 w-full placeholder:text-white/20"
-                  autoFocus
-                />
+
+              {/* Your Value Input */}
+              <div className="flex flex-col gap-1.5 bg-black/40 border border-white/10 rounded-2xl px-4 py-3 focus-within:border-primary/50 transition-colors">
+                <span className="text-[9px] font-black uppercase text-white/20 tracking-widest">Your Price</span>
+                <div className="flex items-center">
+                  <span className="text-white/40 text-sm font-black mr-1">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder={selectedMarketPrice || "0.00"}
+                    value={manualPrice}
+                    onChange={(e) => setManualPrice(e.target.value)}
+                    className="bg-transparent border-none p-0 text-sm font-black text-white focus:ring-0 w-full placeholder:text-white/10 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              {/* Quantity Stepper */}
+              <div className="flex flex-col gap-1.5 bg-black/40 border border-white/10 rounded-2xl px-4 py-3">
+                <span className="text-[9px] font-black uppercase text-white/20 tracking-widest">Quantity</span>
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    className="h-6 w-6 rounded-lg bg-white/5 flex items-center justify-center hover:bg-white/10 active:scale-90 transition-all"
+                  >
+                    <Minus className="h-3 w-3 text-white" />
+                  </button>
+                  <span className="text-sm font-black text-white tabular-nums">{quantity}</span>
+                  <button
+                    onClick={() => setQuantity(quantity + 1)}
+                    className="h-6 w-6 rounded-lg bg-white/5 flex items-center justify-center hover:bg-white/10 active:scale-90 transition-all"
+                  >
+                    <Plus className="h-3 w-3 text-white" />
+                  </button>
+                </div>
               </div>
             </div>
-            <Button className="w-full h-12 text-base font-semibold shadow-xl shadow-primary/20" onClick={() => handleManualAdd(selectedCard)} disabled={isAddingCard}>
-              {isAddingCard ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Check className="mr-2 h-5 w-5" />}
-              Add Card
+
+            <Button className="w-full h-14 text-sm font-black uppercase tracking-[0.2em] shadow-2xl shadow-primary/30 rounded-2xl active:scale-[0.98] transition-all" onClick={() => handleManualAdd(selectedCard)} disabled={isAddingCard}>
+              {isAddingCard ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Plus className="mr-2 h-5 w-5" />}
+              Add to {(candidates[0] as any).isDeck ? 'Deck' : 'Library'}
             </Button>
           </div>
         ) : (
-          <Button variant="secondary" className="w-full h-10 bg-white/10 hover:bg-white/20 text-white border-0 backdrop-blur-md" onClick={resetScan}>
-            Scan Again
+          <Button variant="secondary" className="w-full h-12 bg-white/5 hover:bg-white/10 text-white border border-white/5 rounded-2xl font-black uppercase tracking-widest text-[10px]" onClick={resetScan}>
+            <RotateCcw className="mr-2 h-4 w-4" /> Reset Scan
           </Button>
         )}
       </div>

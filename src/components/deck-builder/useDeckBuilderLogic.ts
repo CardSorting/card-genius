@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { DeckCard, DeckResult, AISuggestion, mtgArchetypes, ygoArchetypes, pokemonArchetypes, onepieceArchetypes } from "./types";
-import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket, type ExportCard } from "@/utils/exportUtils";
+import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket, exportToTournamentList, exportToKDEPDF, type ExportCard } from "@/utils/exportUtils";
 import { CollectionCard } from "@/hooks/useCollection";
 
 export function useDeckBuilderLogic() {
@@ -29,6 +29,8 @@ export function useDeckBuilderLogic() {
     const [isRefineDialogOpen, setIsRefineDialogOpen] = useState(false);
     // Game-specific advanced states
     const [ygoExtraDeckFocus, setYgoExtraDeckFocus] = useState(false);
+    // Manual Build State
+    const [manualDeck, setManualDeck] = useState<DeckCard[]>([]);
 
     const { data: recentDecks } = useQuery({
         queryKey: ["recent-decks", user?.id, game],
@@ -212,7 +214,7 @@ export function useDeckBuilderLogic() {
         try {
             const { data: deck, error: deckError } = await supabase
                 .from("decks")
-                .insert({ user_id: user.id, name: result.name, archetype: result.archetype, strategy_notes: result.strategy_notes, game, format: game === "mtg" ? "modern" : null })
+                .insert({ user_id: user.id, name: result.name, archetype: result.archetype || "Manual Build", strategy_notes: result.strategy_notes, game, format: game === "mtg" ? "modern" : null })
                 .select().single();
             if (deckError) throw deckError;
             const deckCards = result.cards.map((c) => ({
@@ -226,6 +228,51 @@ export function useDeckBuilderLogic() {
         } catch (error) { toast({ title: "Save failed", description: (error as Error).message, variant: "destructive" }); }
     };
 
+    const addToManualDeck = useCallback((card: CollectionCard) => {
+        setManualDeck(prev => {
+            const existing = prev.find(c => c.card_id === card.card_id);
+            if (existing) {
+                return prev.map(c => c.card_id === card.card_id ? { ...c, quantity: c.quantity + 1 } : c);
+            }
+            return [...prev, {
+                card_id: card.card_id,
+                card_name: card.card_name,
+                card_image_url: card.card_image_url || "",
+                card_type: card.card_type || "Unknown",
+                quantity: 1,
+                rarity: card.rarity || undefined,
+                set_name: card.card_set || undefined,
+                collector_number: card.card_number || undefined
+            } as DeckCard];
+        });
+        toast({ title: "Added to deck", description: `${card.card_name} added.` });
+    }, [toast]);
+
+    const removeFromManualDeck = useCallback((cardId: string) => {
+        setManualDeck(prev => {
+            const existing = prev.find(c => c.card_id === cardId);
+            if (existing && existing.quantity > 1) {
+                return prev.map(c => c.card_id === cardId ? { ...c, quantity: c.quantity - 1 } : c);
+            }
+            return prev.filter(c => c.card_id !== cardId);
+        });
+    }, []);
+
+    const confirmManualDeck = useCallback(() => {
+        if (manualDeck.length === 0) {
+            toast({ title: "Deck is empty", description: "Add some cards first!", variant: "destructive" });
+            return;
+        }
+        setResult({
+            name: `Manual ${game.toUpperCase()} Deck`,
+            archetype: "Manual Build",
+            cards: manualDeck,
+            strategy_notes: "Hand-crafted deck list created via Manual Builder.",
+            total_cards: manualDeck.reduce((s, c) => s + c.quantity, 0),
+        });
+        toast({ title: "Deck construction complete!", description: "Review and export your deck now." });
+    }, [manualDeck, game, toast]);
+
     const exportDeck = useCallback(() => {
         if (!result) return;
         const list = result.cards.map(c => `${c.quantity} ${c.card_name}`).join("\n");
@@ -233,7 +280,7 @@ export function useDeckBuilderLogic() {
         toast({ title: "Copied to clipboard!", description: "Deck list is ready to paste." });
     }, [result, toast]);
 
-    const exportDeckAsShopify = useCallback(() => {
+    const exportToPlatform = useCallback((platform: 'shopify' | 'woocommerce' | 'ebay' | 'tcgplayer' | 'cardmarket') => {
         if (!result) return;
         const exportCards = result.cards.map(c => ({
             ...c,
@@ -241,11 +288,27 @@ export function useDeckBuilderLogic() {
             user_price: 0,
             card_set: c.set_name || c.expansion
         })) as ExportCard[];
-        exportToShopify({ cards: exportCards, filename: `${result.name}_shopify.csv`, game });
-        toast({ title: "Exported to Shopify!", description: "CSV file has been downloaded." });
+
+        const config = {
+            shopify: { fn: exportToShopify, label: "Shopify" },
+            woocommerce: { fn: exportToWooCommerce, label: "WooCommerce" },
+            ebay: { fn: exportToEbay, label: "eBay" },
+            tcgplayer: { fn: exportToTCGplayer, label: "TCGplayer" },
+            cardmarket: { fn: exportToCardmarket, label: "Cardmarket" },
+        };
+
+        const { fn, label } = config[platform];
+        fn({ cards: exportCards, filename: `${result.name}_${platform}.csv`, game });
+        toast({ title: `Exported to ${label}!`, description: "CSV file has been downloaded." });
     }, [result, game, toast]);
 
-    const exportDeckAsWooCommerce = useCallback(() => {
+    const exportDeckAsShopify = useCallback(() => exportToPlatform('shopify'), [exportToPlatform]);
+    const exportDeckAsWooCommerce = useCallback(() => exportToPlatform('woocommerce'), [exportToPlatform]);
+    const exportDeckAsEbay = useCallback(() => exportToPlatform('ebay'), [exportToPlatform]);
+    const exportDeckAsTCGplayer = useCallback(() => exportToPlatform('tcgplayer'), [exportToPlatform]);
+    const exportDeckAsCardmarket = useCallback(() => exportToPlatform('cardmarket'), [exportToPlatform]);
+
+    const exportDeckAsTournament = useCallback(() => {
         if (!result) return;
         const exportCards = result.cards.map(c => ({
             ...c,
@@ -253,11 +316,11 @@ export function useDeckBuilderLogic() {
             user_price: 0,
             card_set: c.set_name || c.expansion
         })) as ExportCard[];
-        exportToWooCommerce({ cards: exportCards, filename: `${result.name}_woocommerce.csv`, game });
-        toast({ title: "Exported to WooCommerce!", description: "CSV file has been downloaded." });
+        exportToTournamentList({ cards: exportCards, name: result.name, game });
+        toast({ title: "Tournament List Generated!", description: "Official format text file downloaded." });
     }, [result, game, toast]);
 
-    const exportDeckAsEbay = useCallback(() => {
+    const exportDeckAsKDEPDF = useCallback(() => {
         if (!result) return;
         const exportCards = result.cards.map(c => ({
             ...c,
@@ -265,33 +328,9 @@ export function useDeckBuilderLogic() {
             user_price: 0,
             card_set: c.set_name || c.expansion
         })) as ExportCard[];
-        exportToEbay({ cards: exportCards, filename: `${result.name}_ebay.csv`, game });
-        toast({ title: "Exported to eBay!", description: "CSV file has been downloaded." });
-    }, [result, game, toast]);
-
-    const exportDeckAsTCGplayer = useCallback(() => {
-        if (!result) return;
-        const exportCards = result.cards.map(c => ({
-            ...c,
-            id: c.card_id,
-            user_price: 0,
-            card_set: c.set_name || c.expansion
-        })) as ExportCard[];
-        exportToTCGplayer({ cards: exportCards, filename: `${result.name}_tcgplayer.csv`, game });
-        toast({ title: "Exported to TCGplayer!", description: "CSV file has been downloaded." });
-    }, [result, game, toast]);
-
-    const exportDeckAsCardmarket = useCallback(() => {
-        if (!result) return;
-        const exportCards = result.cards.map(c => ({
-            ...c,
-            id: c.card_id,
-            user_price: 0,
-            card_set: c.set_name || c.expansion
-        })) as ExportCard[];
-        exportToCardmarket({ cards: exportCards, filename: `${result.name}_cardmarket.csv`, game });
-        toast({ title: "Exported to Cardmarket!", description: "CSV file has been downloaded." });
-    }, [result, game, toast]);
+        exportToKDEPDF({ cards: exportCards, name: result.name });
+        toast({ title: "KDE PDF Generated!", description: "Official Yu-Gi-Oh! decklist downloaded." });
+    }, [result, toast]);
 
     return {
         game,
@@ -327,5 +366,11 @@ export function useDeckBuilderLogic() {
         exportDeckAsEbay,
         exportDeckAsTCGplayer,
         exportDeckAsCardmarket,
+        exportDeckAsTournament,
+        exportDeckAsKDEPDF,
+        manualDeck,
+        addToManualDeck,
+        removeFromManualDeck,
+        confirmManualDeck,
     };
 }

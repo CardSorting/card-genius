@@ -60,6 +60,20 @@ export const ScannerStyles = () => {
       .animate-metronome {
         animation: metronome 8s ease-in-out infinite;
       }
+      .glass-panel {
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+      }
+      @keyframes fade-in-scale {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      .animate-fade-scale {
+        animation: fade-in-scale 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
     `}</style>
   );
 };

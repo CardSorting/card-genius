@@ -1,4 +1,6 @@
 import { CollectionCard } from "@/hooks/useCollection";
+import { getTypeGroup } from "@/components/deck-builder/types";
+import { PDFDocument } from "pdf-lib";
 
 // Marketplace Mapping Constants
 const LANGUAGE_MAP: Record<string, string> = {
@@ -433,4 +435,182 @@ export const exportToCardmarket = (options: ExportOptions) => {
 
     const csvContent = generateCSV(headers, rows);
     downloadCSV(csvContent, options.filename);
+};
+/**
+ * Formats a decklist for official tournament use as a CSV with game-specific sections.
+ */
+export const exportToTournamentList = (options: { cards: ExportCard[], name: string, game: string }) => {
+    const { cards, name, game } = options;
+    const date = new Date().toLocaleDateString();
+
+    // 1. Group cards by their game-specific section
+    const sections: Record<string, ExportCard[]> = {};
+    cards.forEach(card => {
+        // Use the existing getTypeGroup logic
+        const group = getTypeGroup(card.card_type || "", game);
+        if (!sections[group]) sections[group] = [];
+        sections[group].push(card);
+    });
+
+    // 2. Define the header
+    const headers = ["Section", "Quantity", "Card Name", "Expansion/Set", "Collector #", "Type"];
+    const rows: string[][] = [];
+
+    // Add Metadata Header Row
+    rows.push([`DECK: ${name}`, `GAME: ${game.toUpperCase()}`, `DATE: ${date}`, "", "", ""]);
+    rows.push([]); // Spacer
+
+    // 3. Process each section
+    // We'll follow a general order but dynamic based on what's present
+    const sectionOrder = [
+        "Monsters", "Pokémon", "Creatures", "Planeswalkers",
+        "Spells", "Trainers", "Events",
+        "Traps", "Energy", "Artifacts", "Enchantments", "Stages",
+        "Lands", "Leader", "Characters", "DON!!",
+        "Extra Deck", "Other"
+    ];
+
+    sectionOrder.forEach(sectionName => {
+        const sectionCards = sections[sectionName];
+        if (sectionCards && sectionCards.length > 0) {
+            // Section Header
+            rows.push([sectionName.toUpperCase(), "", "", "", "", ""]);
+
+            let sectionTotal = 0;
+            sectionCards.forEach(c => {
+                rows.push([
+                    "", // Section column empty for individual cards
+                    c.quantity.toString(),
+                    c.card_name,
+                    c.card_set || "",
+                    c.collector_number || "",
+                    c.card_type || ""
+                ]);
+                sectionTotal += c.quantity;
+            });
+
+            // Section Total
+            rows.push(["", `TOTAL: ${sectionTotal}`, "", "", "", ""]);
+            rows.push([]); // Spacer
+        }
+    });
+
+    // Global Grand Total
+    const grandTotal = cards.reduce((acc, c) => acc + c.quantity, 0);
+    rows.push(["GRAND TOTAL", grandTotal.toString(), "", "", "", ""]);
+
+    const csvContent = rows.map(row => row.map(escapeCSV).join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `${name.replace(/\s+/g, "_")}_tournament_decklist.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
+
+/**
+ * Formats a Yu-Gi-Oh! decklist for the official KDE PDF.
+ */
+export const exportToKDEPDF = async (options: { cards: ExportCard[], name: string }) => {
+    const { cards, name } = options;
+
+    try {
+        // 1. Fetch the template from public folder
+        const response = await fetch('/KDE_DeckList.pdf');
+        if (!response.ok) throw new Error('Failed to load PDF template');
+        const pdfBytes = await response.arrayBuffer();
+
+        // 2. Load the PDF and get the form
+        const pdfDoc = await PDFDocument.load(pdfBytes);
+        const form = pdfDoc.getForm();
+
+        // 3. Categorize cards
+        const monsters = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Monsters").sort((a, b) => a.card_name.localeCompare(b.card_name));
+        const spells = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Spells").sort((a, b) => a.card_name.localeCompare(b.card_name));
+        const traps = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Traps").sort((a, b) => a.card_name.localeCompare(b.card_name));
+        const extra = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Extra Deck").sort((a, b) => a.card_name.localeCompare(b.card_name));
+
+        // Side deck logic
+        const side = cards.filter(c => c.card_type?.toLowerCase().includes("side")).sort((a, b) => a.card_name.localeCompare(b.card_name));
+
+        // 4. Fill Metadata
+        try {
+            form.getTextField('Deck Name').setText(name);
+            const now = new Date();
+            form.getTextField('Event Date - Month').setText((now.getMonth() + 1).toString());
+            form.getTextField('Event Date - Day').setText(now.getDate().toString());
+            form.getTextField('Event Date - Year').setText(now.getFullYear().toString());
+        } catch (e) {
+            console.warn('Some metadata fields missing in PDF');
+        }
+
+        // 5. Fill Main Deck - Monsters (Max 18 lines)
+        monsters.slice(0, 18).forEach((c, i) => {
+            const index = i + 1;
+            try {
+                form.getTextField(`Monster ${index}`).setText(c.card_name);
+                form.getTextField(`Monster Card ${index} Count`).setText(c.quantity.toString());
+            } catch (e) { }
+        });
+        const totalMonsters = monsters.reduce((s, c) => s + c.quantity, 0);
+        try { form.getTextField('Total Monster Cards').setText(totalMonsters.toString()); } catch (e) { }
+
+        // 6. Fill Main Deck - Spells (Max 18 lines)
+        spells.slice(0, 18).forEach((c, i) => {
+            const index = i + 1;
+            try {
+                form.getTextField(`Spell ${index}`).setText(c.card_name);
+                form.getTextField(`Spell Card ${index} Count`).setText(c.quantity.toString());
+            } catch (e) { }
+        });
+        const totalSpells = spells.reduce((s, c) => s + c.quantity, 0);
+        try { form.getTextField('Total Spell Cards').setText(totalSpells.toString()); } catch (e) { }
+
+        // 7. Fill Main Deck - Traps (Max 18 lines)
+        traps.slice(0, 18).forEach((c, i) => {
+            const index = i + 1;
+            try {
+                form.getTextField(`Trap ${index}`).setText(c.card_name);
+                form.getTextField(`Trap Card ${index} Count`).setText(c.quantity.toString());
+            } catch (e) { }
+        });
+        const totalTraps = traps.reduce((s, c) => s + c.quantity, 0);
+        try { form.getTextField('Total Trap Cards').setText(totalTraps.toString()); } catch (e) { }
+
+        // 8. Main Deck Total
+        try { form.getTextField('Main Deck Total').setText((totalMonsters + totalSpells + totalTraps).toString()); } catch (e) { }
+
+        // 9. Extra Deck (Max 15 lines)
+        extra.slice(0, 15).forEach((c, i) => {
+            const index = i + 1;
+            try {
+                form.getTextField(`Extra Deck ${index}`).setText(c.card_name);
+                form.getTextField(`Extra Deck ${index} Count`).setText(c.quantity.toString());
+            } catch (e) { }
+        });
+        try { form.getTextField('Total Extra Deck').setText(extra.reduce((s, c) => s + c.quantity, 0).toString()); } catch (e) { }
+
+        // 10. Side Deck (Max 15 lines)
+        side.slice(0, 15).forEach((c, i) => {
+            const index = i + 1;
+            try {
+                form.getTextField(`Side Deck ${index}`).setText(c.card_name);
+                form.getTextField(`Side Deck ${index} Count`).setText(c.quantity.toString());
+            } catch (e) { }
+        });
+        try { form.getTextField('Total Side Deck').setText(side.reduce((s, c) => s + c.quantity, 0).toString()); } catch (e) { }
+
+        // Finalize
+        const pdfBytesSaved = await pdfDoc.save();
+        const blob = new Blob([pdfBytesSaved as any], { type: 'application/pdf' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `${name.replace(/\s+/g, '_')}_KDE_Decklist.pdf`;
+        link.click();
+    } catch (err) {
+        console.error('KDE PDF Export Error:', err);
+    }
 };
