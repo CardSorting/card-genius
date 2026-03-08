@@ -154,16 +154,8 @@ export function BuildSelection({
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="manual" className="space-y-4 pt-3 sm:pt-6">
-                    <ManualBuildView
-                        game={game}
-                        collection={collection}
-                        manualDeck={manualDeck}
-                        addToManualDeck={addToManualDeck}
-                        removeFromManualDeck={removeFromManualDeck}
-                        clearManualDeck={clearManualDeck}
-                        confirmManualDeck={confirmManualDeck}
-                    />
+                <TabsContent value="manual">
+                    {/* Redirects via onClick on the tab trigger */}
                 </TabsContent>
 
                 <TabsContent value="beginner" className="space-y-4 pt-3 sm:pt-6">
