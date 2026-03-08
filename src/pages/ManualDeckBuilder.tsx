@@ -214,10 +214,11 @@ const ManualDeckBuilder = () => {
         <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/dashboard/decks")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
+        <div className="flex-1">
           <h1 className="text-base sm:text-2xl font-bold tracking-tight">Manual Builder</h1>
           <p className="text-[10px] sm:text-xs text-muted-foreground">Search and add cards to build your deck by hand</p>
         </div>
+        <ImportDeckDialog game={game} onImport={importCards} />
       </div>
       <ManualBuildView
         game={game}
