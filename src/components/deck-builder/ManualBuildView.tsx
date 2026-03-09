@@ -457,6 +457,17 @@ export function ManualBuildView({
                                                                 )}
                                                             </div>
                                                             <div className="flex items-center gap-1 shrink-0">
+                                                                {game === 'yugioh' && toggleCardZone && (
+                                                                    <Button
+                                                                        size="icon"
+                                                                        variant="ghost"
+                                                                        className="h-7 w-7 rounded-full hover:bg-amber-500/20 hover:text-amber-500"
+                                                                        onClick={() => toggleCardZone(card.card_id)}
+                                                                        title={card.deck_zone === 'side' ? 'Move to Main' : 'Move to Side'}
+                                                                    >
+                                                                        <ArrowRightLeft className="h-3 w-3" />
+                                                                    </Button>
+                                                                )}
                                                                 <Button
                                                                     size="icon"
                                                                     variant="ghost"
