@@ -209,7 +209,15 @@ const ManualDeckBuilder = () => {
   const exportDeckAsTCGplayer = useCallback(() => { if (!result) return; exportToTCGplayer({ cards: makeExportCards(result), filename: `${result.name}_tcg.csv`, game }); toast({ title: "Exported to TCGplayer!" }); }, [result, game, toast]);
   const exportDeckAsCardmarket = useCallback(() => { if (!result) return; exportToCardmarket({ cards: makeExportCards(result), filename: `${result.name}_cm.csv`, game }); toast({ title: "Exported to Cardmarket!" }); }, [result, game, toast]);
   const exportDeckAsTournament = useCallback(() => { if (!result) return; exportToTournamentList({ cards: makeExportCards(result), name: result.name, game }); toast({ title: "Tournament list generated!" }); }, [result, game, toast]);
-  const exportDeckAsKDEPDF = useCallback(() => { if (!result) return; exportToKDEPDF({ cards: makeExportCards(result), name: result.name }); toast({ title: "KDE PDF generated!" }); }, [result, toast]);
+  const exportDeckAsKDEPDF = useCallback(async () => {
+    if (!result) return;
+    try {
+      await exportToKDEPDF({ cards: makeExportCards(result), name: result.name });
+      toast({ title: "KDE PDF generated!", description: "Check your downloads for the official tournament deck list." });
+    } catch (e) {
+      toast({ title: "PDF export failed", description: (e as Error).message, variant: "destructive" });
+    }
+  }, [result, toast]);
 
   if (collectionLoading) {
     return (
