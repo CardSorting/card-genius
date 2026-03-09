@@ -79,10 +79,16 @@ export function ManualBuildView({
 
     const deckByGroup = useMemo(() => {
         const groups: Record<string, DeckCard[]> = {};
+        // For YGO: separate side deck cards into their own group
         manualDeck.forEach(card => {
-            const group = getTypeGroup(card.card_type || "", game);
-            if (!groups[group]) groups[group] = [];
-            groups[group].push(card);
+            if (game === 'yugioh' && card.deck_zone === 'side') {
+                if (!groups['Side Deck']) groups['Side Deck'] = [];
+                groups['Side Deck'].push(card);
+            } else {
+                const group = getTypeGroup(card.card_type || "", game);
+                if (!groups[group]) groups[group] = [];
+                groups[group].push(card);
+            }
         });
         return groups;
     }, [manualDeck, game]);
