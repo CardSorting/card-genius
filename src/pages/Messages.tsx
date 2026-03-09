@@ -296,6 +296,15 @@ const Messages = () => {
               <p className="text-[10px] text-emerald-500 font-medium">Active now</p>
             </div>
           </div>
+
+          {partnerId && user && (
+            <ConversationActions
+              conversationId={conversationId!}
+              partnerId={partnerId}
+              partnerName={partnerName}
+              userId={user.id}
+            />
+          )}
         </div>
       </div>
 
