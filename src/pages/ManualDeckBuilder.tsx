@@ -295,6 +295,7 @@ const ManualDeckBuilder = () => {
           removeFromManualDeck={removeFromManualDeck}
           clearManualDeck={clearManualDeck}
           confirmManualDeck={confirmManualDeck}
+          toggleCardZone={game === 'yugioh' ? toggleCardZone : undefined}
         />
       )}
 
