@@ -30,6 +30,7 @@ export function ManualBuildView({
     removeFromManualDeck,
     clearManualDeck,
     confirmManualDeck,
+    toggleCardZone,
 }: ManualBuildViewProps) {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedRarity, setSelectedRarity] = useState<string>("all");
