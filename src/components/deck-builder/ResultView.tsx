@@ -173,45 +173,57 @@ export function ResultView({
                                 <span className="text-sm font-medium text-muted-foreground">{totalCards}/{targetSize} cards</span>
                             </CardDescription>
                         </div>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button size="sm" variant="outline" className="gap-2 h-9 px-4 rounded-full border-primary/30 hover:bg-primary/5 hover:border-primary/50 shadow-sm transition-all hover:scale-105">
-                                    <Share className="h-4 w-4" /> Export List
+                        <div className="flex items-center gap-2">
+                            {/* KDE PDF primary button for Yu-Gi-Oh */}
+                            {game === 'yugioh' && (
+                                <Button
+                                    size="sm"
+                                    className="gap-2 h-9 px-4 rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-all hover:scale-105"
+                                    onClick={() => setKdeDialogOpen(true)}
+                                >
+                                    <FileDown className="h-4 w-4" /> KDE PDF
                                 </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56">
-                                <DropdownMenuLabel>Export Options</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={exportDeck} className="gap-2">
-                                    <Clipboard className="h-4 w-4" /> Copy to Clipboard
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={exportDeckAsTournament} className="gap-2 font-bold text-primary">
-                                    <FileText className="h-4 w-4" /> Format for Tournament (.csv)
-                                </DropdownMenuItem>
-                                {game === 'yugioh' && (
-                                    <DropdownMenuItem onClick={exportDeckAsKDEPDF} className="gap-2 font-bold text-orange-500">
-                                        <FileDown className="h-4 w-4" /> Export to KDE PDF
+                            )}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button size="sm" variant="outline" className="gap-2 h-9 px-4 rounded-full border-primary/30 hover:bg-primary/5 hover:border-primary/50 shadow-sm transition-all hover:scale-105">
+                                        <Share className="h-4 w-4" /> Export
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-56">
+                                    <DropdownMenuLabel>Export Options</DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={exportDeck} className="gap-2">
+                                        <Clipboard className="h-4 w-4" /> Copy to Clipboard
                                     </DropdownMenuItem>
-                                )}
-                                <DropdownMenuSeparator />
-                                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Marketplace CSV</DropdownMenuLabel>
-                                <DropdownMenuItem onClick={exportDeckAsShopify} className="gap-2">
-                                    <ShoppingCart className="h-4 w-4" /> Shopify CSV
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={exportDeckAsWooCommerce} className="gap-2">
-                                    <ExternalLink className="h-4 w-4" /> WooCommerce CSV
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={exportDeckAsEbay} className="gap-2">
-                                    <Zap className="h-4 w-4" /> eBay CSV
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={exportDeckAsTCGplayer} className="gap-2">
-                                    <Layers className="h-4 w-4" /> TCGplayer CSV
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={exportDeckAsCardmarket} className="gap-2">
-                                    <ShoppingCart className="h-4 w-4" /> Cardmarket CSV
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                                    <DropdownMenuItem onClick={exportDeckAsTournament} className="gap-2 font-bold text-primary">
+                                        <FileText className="h-4 w-4" /> Format for Tournament (.csv)
+                                    </DropdownMenuItem>
+                                    {game === 'yugioh' && (
+                                        <DropdownMenuItem onClick={() => setKdeDialogOpen(true)} className="gap-2 font-bold text-orange-500">
+                                            <FileDown className="h-4 w-4" /> Export to KDE PDF
+                                        </DropdownMenuItem>
+                                    )}
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Marketplace CSV</DropdownMenuLabel>
+                                    <DropdownMenuItem onClick={exportDeckAsShopify} className="gap-2">
+                                        <ShoppingCart className="h-4 w-4" /> Shopify CSV
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={exportDeckAsWooCommerce} className="gap-2">
+                                        <ExternalLink className="h-4 w-4" /> WooCommerce CSV
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={exportDeckAsEbay} className="gap-2">
+                                        <Zap className="h-4 w-4" /> eBay CSV
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={exportDeckAsTCGplayer} className="gap-2">
+                                        <Layers className="h-4 w-4" /> TCGplayer CSV
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={exportDeckAsCardmarket} className="gap-2">
+                                        <ShoppingCart className="h-4 w-4" /> Cardmarket CSV
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
                     </div>
                 </CardHeader>
 
