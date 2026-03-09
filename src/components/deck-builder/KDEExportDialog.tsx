@@ -31,14 +31,18 @@ export function KDEExportDialog({ open, onOpenChange, cards, deckName }: KDEExpo
 
   // Categorize cards into zones
   const mainDeckCards = cards.filter(c => {
-    if (c.deck_zone === 'side' || c.deck_zone === 'extra') return false;
+    const zone = c.deck_zone;
+    if (zone === 'side' || zone === 'extra') return false;
     const group = getTypeGroup(c.card_type || "", "yugioh");
-    return group !== "Extra Deck" && c.deck_zone !== 'side';
+    // Auto-detect extra deck monsters if not explicitly zoned
+    if (group === "Extra Deck" && zone !== 'main') return false;
+    return true;
   });
 
   const extraDeckCards = cards.filter(c => {
-    if (c.deck_zone === 'extra') return true;
-    if (c.deck_zone === 'side') return false;
+    const zone = c.deck_zone;
+    if (zone === 'extra') return true;
+    if (zone === 'side' || zone === 'main') return false;
     return getTypeGroup(c.card_type || "", "yugioh") === "Extra Deck";
   });
 
