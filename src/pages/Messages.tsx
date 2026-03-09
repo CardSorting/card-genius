@@ -79,10 +79,27 @@ const Messages = () => {
         .eq("conversation_id", conversationId!)
         .order("created_at", { ascending: true });
       if (error) throw error;
-      return data;
+      return data as (typeof data[number] & { read_at: string | null })[];
     },
     enabled: !!conversationId,
   });
+
+  // Mark unread messages as read when viewing conversation
+  useEffect(() => {
+    if (!conversationId || !user || !messages) return;
+    const unreadIds = messages
+      .filter((m) => m.sender_id !== user.id && !m.read_at)
+      .map((m) => m.id);
+    if (unreadIds.length === 0) return;
+
+    supabase
+      .from("messages")
+      .update({ read_at: new Date().toISOString() })
+      .in("id", unreadIds)
+      .then(() => {
+        queryClient.invalidateQueries({ queryKey: ["messages", conversationId] });
+      });
+  }, [conversationId, user, messages, queryClient]);
 
   const { data: convItems } = useQuery({
     queryKey: ["conversation-items", conversationId],
@@ -97,7 +114,7 @@ const Messages = () => {
     enabled: !!conversationId,
   });
 
-  // Realtime
+  // Realtime - listen for inserts and updates (for read receipts)
   useEffect(() => {
     if (!conversationId) return;
     const channel = supabase
@@ -108,6 +125,13 @@ const Messages = () => {
         () => {
           queryClient.invalidateQueries({ queryKey: ["messages", conversationId] });
           triggerHaptic(ImpactStyle.Light);
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["messages", conversationId] });
         }
       )
       .subscribe();
@@ -377,10 +401,20 @@ const Messages = () => {
                     </div>
                   </div>
 
-                  {/* Delivered / timestamp on last own message */}
+                  {/* Read receipt on last own message */}
                   {isLastInGroup && isMine && idx === messages.length - 1 && (
-                    <div className="flex justify-end pr-1 mt-0.5 mb-2">
-                      <span className="text-[9px] text-muted-foreground/40 font-medium">Delivered</span>
+                    <div className="flex justify-end pr-1 mt-0.5 mb-2 items-center gap-1">
+                      {msg.read_at ? (
+                        <>
+                          <span className="text-[9px] text-primary font-semibold">Seen</span>
+                          <svg className="w-3 h-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                            <path d="M2 12l5 5L18 6" strokeLinecap="round" strokeLinejoin="round"/>
+                            <path d="M8 12l5 5L24 6" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                        </>
+                      ) : (
+                        <span className="text-[9px] text-muted-foreground/40 font-medium">Delivered</span>
+                      )}
                     </div>
                   )}
                 </div>
