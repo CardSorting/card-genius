@@ -19,6 +19,7 @@ interface ManualBuildViewProps {
     removeFromManualDeck: (cardId: string) => void;
     clearManualDeck: () => void;
     confirmManualDeck: () => void;
+    toggleCardZone?: (cardId: string) => void;
 }
 
 export function ManualBuildView({
