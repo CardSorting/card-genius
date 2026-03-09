@@ -513,9 +513,10 @@ export const exportToTournamentList = (options: { cards: ExportCard[], name: str
 
 /**
  * Formats a Yu-Gi-Oh! decklist for the official KDE PDF.
+ * Auto-discovers form field names and maps them intelligently.
  */
-export const exportToKDEPDF = async (options: { cards: ExportCard[], name: string }) => {
-    const { cards, name } = options;
+export const exportToKDEPDF = async (options: { cards: ExportCard[], name: string, playerName?: string, playerId?: string, eventName?: string }) => {
+    const { cards, name, playerName, playerId, eventName } = options;
 
     try {
         // 1. Fetch the template from public folder
@@ -527,90 +528,141 @@ export const exportToKDEPDF = async (options: { cards: ExportCard[], name: strin
         const pdfDoc = await PDFDocument.load(pdfBytes);
         const form = pdfDoc.getForm();
 
-        // 3. Categorize cards
-        const monsters = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Monsters").sort((a, b) => a.card_name.localeCompare(b.card_name));
-        const spells = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Spells").sort((a, b) => a.card_name.localeCompare(b.card_name));
-        const traps = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Traps").sort((a, b) => a.card_name.localeCompare(b.card_name));
-        const extra = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Extra Deck").sort((a, b) => a.card_name.localeCompare(b.card_name));
+        // 3. Discover all fields for debugging & smart mapping
+        const allFields = form.getFields();
+        const fieldNames = allFields.map(f => f.getName());
+        console.log('[KDE PDF] Discovered form fields:', fieldNames);
 
-        // Side deck logic
-        const side = cards.filter(c => c.card_type?.toLowerCase().includes("side")).sort((a, b) => a.card_name.localeCompare(b.card_name));
+        // Helper to find a field by partial match (case-insensitive)
+        const findField = (patterns: string[]): string | null => {
+            for (const pattern of patterns) {
+                const lower = pattern.toLowerCase();
+                const match = fieldNames.find(f => f.toLowerCase().includes(lower));
+                if (match) return match;
+            }
+            return null;
+        };
 
-        // 4. Fill Metadata
-        try {
-            form.getTextField('Deck Name').setText(name);
-            const now = new Date();
-            form.getTextField('Event Date - Month').setText((now.getMonth() + 1).toString());
-            form.getTextField('Event Date - Day').setText(now.getDate().toString());
-            form.getTextField('Event Date - Year').setText(now.getFullYear().toString());
-        } catch (e) {
-            console.warn('Some metadata fields missing in PDF');
+        // Helper to safely set a text field
+        const setField = (patterns: string[], value: string) => {
+            const fieldName = findField(patterns);
+            if (fieldName) {
+                try { form.getTextField(fieldName).setText(value); } catch (e) {
+                    console.warn(`[KDE PDF] Could not set field "${fieldName}":`, e);
+                }
+            }
+        };
+
+        // 4. Categorize cards into YGO sections
+        const monsters = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Monsters")
+            .sort((a, b) => a.card_name.localeCompare(b.card_name));
+        const spells = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Spells")
+            .sort((a, b) => a.card_name.localeCompare(b.card_name));
+        const traps = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Traps")
+            .sort((a, b) => a.card_name.localeCompare(b.card_name));
+        const extra = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Extra Deck")
+            .sort((a, b) => a.card_name.localeCompare(b.card_name));
+
+        // Side deck: cards explicitly tagged, or empty
+        const side = cards.filter(c => (c.card_type || "").toLowerCase().includes("side"))
+            .sort((a, b) => a.card_name.localeCompare(b.card_name));
+
+        // 5. Fill metadata
+        const now = new Date();
+        if (playerName) {
+            const parts = playerName.trim().split(/\s+/);
+            const firstName = parts.slice(0, -1).join(' ') || parts[0] || '';
+            const lastName = parts.length > 1 ? parts[parts.length - 1] : '';
+            setField(['first', 'first name', 'first & middle'], firstName);
+            setField(['last name', 'last initial'], lastName);
         }
+        if (playerId) setField(['card game id', 'konami', 'player id'], playerId);
+        if (eventName) setField(['event name', 'event'], eventName);
 
-        // 5. Fill Main Deck - Monsters (Max 18 lines)
-        monsters.slice(0, 18).forEach((c, i) => {
-            const index = i + 1;
-            try {
-                form.getTextField(`Monster ${index}`).setText(c.card_name);
-                form.getTextField(`Monster Card ${index} Count`).setText(c.quantity.toString());
-            } catch (e) { }
-        });
+        // Date fields: try combined or separate M/D/Y
+        setField(['month', 'mm', 'date_month'], (now.getMonth() + 1).toString().padStart(2, '0'));
+        setField(['day', 'dd', 'date_day'], now.getDate().toString().padStart(2, '0'));
+        setField(['year', 'yyyy', 'date_year'], now.getFullYear().toString());
+
+        // 6. Fill card sections using numbered field discovery
+        // Find all monster/spell/trap/extra/side fields by looking for numbered patterns
+        const fillCardSection = (
+            sectionCards: ExportCard[],
+            namePatterns: string[][],
+            countPatterns: string[][],
+            maxLines: number
+        ) => {
+            sectionCards.slice(0, maxLines).forEach((c, i) => {
+                const idx = i + 1;
+                // Try each name pattern with the index
+                const nameVariants = namePatterns.map(p => p.map(v => v.replace('{n}', idx.toString()))).flat();
+                const countVariants = countPatterns.map(p => p.map(v => v.replace('{n}', idx.toString()))).flat();
+                setField(nameVariants, c.card_name);
+                setField(countVariants, c.quantity.toString());
+            });
+        };
+
+        // Monster Cards (up to 18 lines)
+        fillCardSection(monsters, [
+            ['Monster {n}', 'Monster Card {n}', 'monster_{n}', 'MonsterCard{n}'],
+        ], [
+            ['Monster Card {n} Count', 'Monster {n} Count', 'monster_{n}_count', 'MonsterQty{n}', 'Monster{n}Qty'],
+        ], 18);
+
+        // Spell Cards (up to 18 lines)
+        fillCardSection(spells, [
+            ['Spell {n}', 'Spell Card {n}', 'spell_{n}', 'SpellCard{n}'],
+        ], [
+            ['Spell Card {n} Count', 'Spell {n} Count', 'spell_{n}_count', 'SpellQty{n}', 'Spell{n}Qty'],
+        ], 18);
+
+        // Trap Cards (up to 18 lines)
+        fillCardSection(traps, [
+            ['Trap {n}', 'Trap Card {n}', 'trap_{n}', 'TrapCard{n}'],
+        ], [
+            ['Trap Card {n} Count', 'Trap {n} Count', 'trap_{n}_count', 'TrapQty{n}', 'Trap{n}Qty'],
+        ], 18);
+
+        // Extra Deck (up to 15 lines)
+        fillCardSection(extra, [
+            ['Extra Deck {n}', 'Extra {n}', 'extra_{n}', 'ExtraDeck{n}'],
+        ], [
+            ['Extra Deck {n} Count', 'Extra {n} Count', 'extra_{n}_count', 'ExtraQty{n}'],
+        ], 15);
+
+        // Side Deck (up to 15 lines)
+        fillCardSection(side, [
+            ['Side Deck {n}', 'Side {n}', 'side_{n}', 'SideDeck{n}'],
+        ], [
+            ['Side Deck {n} Count', 'Side {n} Count', 'side_{n}_count', 'SideQty{n}'],
+        ], 15);
+
+        // 7. Fill totals
         const totalMonsters = monsters.reduce((s, c) => s + c.quantity, 0);
-        try { form.getTextField('Total Monster Cards').setText(totalMonsters.toString()); } catch (e) { }
-
-        // 6. Fill Main Deck - Spells (Max 18 lines)
-        spells.slice(0, 18).forEach((c, i) => {
-            const index = i + 1;
-            try {
-                form.getTextField(`Spell ${index}`).setText(c.card_name);
-                form.getTextField(`Spell Card ${index} Count`).setText(c.quantity.toString());
-            } catch (e) { }
-        });
         const totalSpells = spells.reduce((s, c) => s + c.quantity, 0);
-        try { form.getTextField('Total Spell Cards').setText(totalSpells.toString()); } catch (e) { }
-
-        // 7. Fill Main Deck - Traps (Max 18 lines)
-        traps.slice(0, 18).forEach((c, i) => {
-            const index = i + 1;
-            try {
-                form.getTextField(`Trap ${index}`).setText(c.card_name);
-                form.getTextField(`Trap Card ${index} Count`).setText(c.quantity.toString());
-            } catch (e) { }
-        });
         const totalTraps = traps.reduce((s, c) => s + c.quantity, 0);
-        try { form.getTextField('Total Trap Cards').setText(totalTraps.toString()); } catch (e) { }
+        const totalExtra = extra.reduce((s, c) => s + c.quantity, 0);
+        const totalSide = side.reduce((s, c) => s + c.quantity, 0);
+        const mainTotal = totalMonsters + totalSpells + totalTraps;
 
-        // 8. Main Deck Total
-        try { form.getTextField('Main Deck Total').setText((totalMonsters + totalSpells + totalTraps).toString()); } catch (e) { }
+        setField(['total monster', 'monster cards total'], totalMonsters.toString());
+        setField(['total spell', 'spell cards total'], totalSpells.toString());
+        setField(['total trap', 'trap cards total'], totalTraps.toString());
+        setField(['main deck total', 'deck total'], mainTotal.toString());
+        setField(['total extra deck', 'extra deck total'], totalExtra.toString());
+        setField(['total side deck', 'side deck total'], totalSide.toString());
 
-        // 9. Extra Deck (Max 15 lines)
-        extra.slice(0, 15).forEach((c, i) => {
-            const index = i + 1;
-            try {
-                form.getTextField(`Extra Deck ${index}`).setText(c.card_name);
-                form.getTextField(`Extra Deck ${index} Count`).setText(c.quantity.toString());
-            } catch (e) { }
-        });
-        try { form.getTextField('Total Extra Deck').setText(extra.reduce((s, c) => s + c.quantity, 0).toString()); } catch (e) { }
-
-        // 10. Side Deck (Max 15 lines)
-        side.slice(0, 15).forEach((c, i) => {
-            const index = i + 1;
-            try {
-                form.getTextField(`Side Deck ${index}`).setText(c.card_name);
-                form.getTextField(`Side Deck ${index} Count`).setText(c.quantity.toString());
-            } catch (e) { }
-        });
-        try { form.getTextField('Total Side Deck').setText(side.reduce((s, c) => s + c.quantity, 0).toString()); } catch (e) { }
-
-        // Finalize
+        // Finalize and download
         const pdfBytesSaved = await pdfDoc.save();
         const blob = new Blob([pdfBytesSaved as any], { type: 'application/pdf' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
         link.download = `${name.replace(/\s+/g, '_')}_KDE_Decklist.pdf`;
         link.click();
+
+        console.log(`[KDE PDF] Export complete: ${mainTotal} main, ${totalExtra} extra, ${totalSide} side`);
     } catch (err) {
         console.error('KDE PDF Export Error:', err);
+        throw err;
     }
 };
