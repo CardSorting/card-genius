@@ -1,12 +1,12 @@
-import React, { useState, useMemo } from "react";
-import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers, PackageOpen, ScanLine, Globe, Library, ChevronDown, ChevronUp } from "lucide-react";
+import React, { useState, useMemo, useCallback } from "react";
+import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers, PackageOpen, ScanLine, Globe, Library, ChevronDown, ChevronUp, ArrowRightLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getTypeGroup, groupOrder, barColors, DeckCard } from "./types";
+import { getTypeGroup, groupOrder, barColors, DeckCard, DeckZone } from "./types";
 import { CollectionCard } from "@/hooks/useCollection";
 import { ApiCardSearch } from "./ApiCardSearch";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ interface ManualBuildViewProps {
     removeFromManualDeck: (cardId: string) => void;
     clearManualDeck: () => void;
     confirmManualDeck: () => void;
+    toggleCardZone?: (cardId: string) => void;
 }
 
 export function ManualBuildView({
@@ -29,6 +30,7 @@ export function ManualBuildView({
     removeFromManualDeck,
     clearManualDeck,
     confirmManualDeck,
+    toggleCardZone,
 }: ManualBuildViewProps) {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedRarity, setSelectedRarity] = useState<string>("all");
@@ -77,10 +79,16 @@ export function ManualBuildView({
 
     const deckByGroup = useMemo(() => {
         const groups: Record<string, DeckCard[]> = {};
+        // For YGO: separate side deck cards into their own group
         manualDeck.forEach(card => {
-            const group = getTypeGroup(card.card_type || "", game);
-            if (!groups[group]) groups[group] = [];
-            groups[group].push(card);
+            if (game === 'yugioh' && card.deck_zone === 'side') {
+                if (!groups['Side Deck']) groups['Side Deck'] = [];
+                groups['Side Deck'].push(card);
+            } else {
+                const group = getTypeGroup(card.card_type || "", game);
+                if (!groups[group]) groups[group] = [];
+                groups[group].push(card);
+            }
         });
         return groups;
     }, [manualDeck, game]);
@@ -449,6 +457,17 @@ export function ManualBuildView({
                                                                 )}
                                                             </div>
                                                             <div className="flex items-center gap-1 shrink-0">
+                                                                {game === 'yugioh' && toggleCardZone && (
+                                                                    <Button
+                                                                        size="icon"
+                                                                        variant="ghost"
+                                                                        className="h-7 w-7 rounded-full hover:bg-amber-500/20 hover:text-amber-500"
+                                                                        onClick={() => toggleCardZone(card.card_id)}
+                                                                        title={card.deck_zone === 'side' ? 'Move to Main' : 'Move to Side'}
+                                                                    >
+                                                                        <ArrowRightLeft className="h-3 w-3" />
+                                                                    </Button>
+                                                                )}
                                                                 <Button
                                                                     size="icon"
                                                                     variant="ghost"

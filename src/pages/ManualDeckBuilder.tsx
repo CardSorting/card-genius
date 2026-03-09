@@ -150,6 +150,15 @@ const ManualDeckBuilder = () => {
     });
   }, []);
 
+  const toggleCardZone = useCallback((cardId: string) => {
+    setManualDeck(prev => prev.map(c => {
+      if (c.card_id !== cardId) return c;
+      const currentZone = c.deck_zone || 'main';
+      const nextZone = currentZone === 'main' ? 'side' : 'main';
+      return { ...c, deck_zone: nextZone };
+    }));
+  }, []);
+
   const clearManualDeck = useCallback(() => {
     setManualDeck([]);
     toast({ title: "Deck cleared", description: "All cards removed." });
@@ -286,6 +295,7 @@ const ManualDeckBuilder = () => {
           removeFromManualDeck={removeFromManualDeck}
           clearManualDeck={clearManualDeck}
           confirmManualDeck={confirmManualDeck}
+          toggleCardZone={game === 'yugioh' ? toggleCardZone : undefined}
         />
       )}
 
