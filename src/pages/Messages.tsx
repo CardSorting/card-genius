@@ -4,20 +4,20 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Loader2,
-  MessageSquare,
   Send,
   ArrowLeft,
-  ChevronRight,
+  MessageSquare,
   User,
-  ShoppingBag
+  Image,
+  ThumbsUp,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { Capacitor } from "@capacitor/core";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const Messages = () => {
   const { conversationId } = useParams<{ conversationId: string }>();
@@ -27,6 +27,7 @@ const Messages = () => {
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const triggerHaptic = async (style: ImpactStyle = ImpactStyle.Light) => {
     if (Capacitor.isNativePlatform()) {
@@ -48,7 +49,7 @@ const Messages = () => {
     enabled: !!user,
   });
 
-  // profiles logic
+  // profiles
   const { data: profiles } = useQuery({
     queryKey: ["conversation-profiles", conversations?.map((c) => c.id).join(",")],
     queryFn: async () => {
@@ -96,6 +97,7 @@ const Messages = () => {
     enabled: !!conversationId,
   });
 
+  // Realtime
   useEffect(() => {
     if (!conversationId) return;
     const channel = supabase
@@ -116,6 +118,14 @@ const Messages = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Auto-resize textarea
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 120) + "px";
+    }
+  }, [newMessage]);
+
   const handleSend = async () => {
     if (!newMessage.trim() || !user || !conversationId) return;
     setSending(true);
@@ -127,6 +137,7 @@ const Messages = () => {
         content: newMessage.trim(),
       });
       setNewMessage("");
+      if (textareaRef.current) textareaRef.current.style.height = "auto";
       await supabase
         .from("conversations")
         .update({ updated_at: new Date().toISOString() })
@@ -145,63 +156,82 @@ const Messages = () => {
       : activeConvo.buyer_id
     : null;
   const partnerName = partnerId && profiles ? profiles[partnerId] || "User" : "User";
+  const partnerInitial = partnerName.charAt(0).toUpperCase();
 
-  // Navigation Logic
+  // ─── CONVERSATION LIST ───
   if (!conversationId) {
     return (
-      <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500 min-h-full">
-        <div className="flex flex-col gap-1 px-1">
-          <h1 className="text-4xl font-black tracking-tighter italic">Messages</h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.2em]">Inbox</p>
+      <div className="flex flex-col gap-2 animate-in fade-in duration-300 min-h-full">
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 pt-2 pb-3">
+          <h1 className="text-2xl font-extrabold tracking-tight">Chats</h1>
         </div>
 
-        <div className="space-y-3">
+        {/* Search-like bar (decorative) */}
+        <div className="px-4 pb-2">
+          <div className="flex items-center gap-2 rounded-full bg-muted/40 px-4 py-2.5">
+            <MessageSquare className="h-4 w-4 text-muted-foreground/50" />
+            <span className="text-xs text-muted-foreground/50 font-medium">Search conversations...</span>
+          </div>
+        </div>
+
+        <div className="flex-1">
           {loadingConvos ? (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-0">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-20 w-full rounded-3xl bg-muted/20 animate-pulse" />
+                <div key={i} className="flex items-center gap-3 px-4 py-3">
+                  <div className="h-14 w-14 rounded-full bg-muted/30 animate-pulse shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3.5 w-24 rounded-full bg-muted/30 animate-pulse" />
+                    <div className="h-3 w-40 rounded-full bg-muted/20 animate-pulse" />
+                  </div>
+                </div>
               ))}
             </div>
           ) : !conversations || conversations.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 text-center gap-6 px-8">
-              <div className="h-24 w-24 rounded-[2.5rem] bg-muted/20 flex items-center justify-center ring-1 ring-white/5 shadow-inner">
-                <MessageSquare className="h-10 w-10 text-muted-foreground/20" />
+            <div className="flex flex-col items-center justify-center py-24 text-center gap-4 px-8">
+              <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center">
+                <MessageSquare className="h-9 w-9 text-primary/30" />
               </div>
-              <div className="space-y-2">
-                <h3 className="text-xl font-black tracking-tight italic opacity-80">Quiet Inbox</h3>
-                <p className="text-xs font-medium text-muted-foreground max-w-[200px] uppercase tracking-widest leading-relaxed">
-                  Start a conversation from the <Link to="/dashboard/marketplace" className="text-primary">marketplace</Link>
+              <div className="space-y-1.5">
+                <h3 className="text-lg font-bold tracking-tight">No Messages Yet</h3>
+                <p className="text-xs text-muted-foreground max-w-[220px] leading-relaxed">
+                  Start a conversation from the{" "}
+                  <Link to="/dashboard/marketplace" className="text-primary font-semibold">marketplace</Link>
                 </p>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col">
               {conversations.map((conv) => {
                 const pid = conv.buyer_id === user?.id ? conv.seller_id : conv.buyer_id;
                 const name = profiles?.[pid] || "User";
+                const initial = name.charAt(0).toUpperCase();
+                const timeStr = formatRelativeTime(conv.updated_at);
+
                 return (
                   <Link
                     key={conv.id}
                     to={`/dashboard/messages/${conv.id}`}
                     onClick={() => triggerHaptic()}
-                    className="group relative overflow-hidden rounded-[2rem] border border-white/5 bg-card/40 backdrop-blur-sm p-5 transition-all active:scale-[0.98] hover:bg-accent/5"
+                    className="flex items-center gap-3 px-4 py-3 transition-colors active:bg-muted/30 hover:bg-muted/20"
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/5">
-                        <User className="h-6 w-6 text-primary" />
+                    {/* Avatar */}
+                    <Avatar className="h-14 w-14 shrink-0 border-2 border-primary/10">
+                      <AvatarFallback className="bg-gradient-to-br from-primary/20 to-primary/5 text-primary font-bold text-lg">
+                        {initial}
+                      </AvatarFallback>
+                    </Avatar>
+
+                    {/* Content */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold truncate">{name}</h3>
+                        <span className="text-[10px] text-muted-foreground/60 font-medium shrink-0">{timeStr}</span>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-sm font-black truncate">{name}</h3>
-                          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40">
-                            {new Date(conv.updated_at).toLocaleDateString()}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground font-medium mt-0.5 line-clamp-1 italic">
-                          Tap to view conversation
-                        </p>
-                      </div>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground/30" />
+                      <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                        Tap to continue conversation
+                      </p>
                     </div>
                   </Link>
                 );
@@ -213,49 +243,55 @@ const Messages = () => {
     );
   }
 
-  // Conversation View
+  // ─── CONVERSATION VIEW (Messenger style) ───
   return (
-    <div className="fixed inset-0 z-50 bg-background flex flex-col animate-in slide-in-from-right duration-300">
-      {/* Header */}
-      <div className="shrink-0 bg-background/80 backdrop-blur-2xl border-b border-white/5 pt-safe pb-3 px-4">
-        <div className="flex items-center gap-4">
-          <button 
+    <div className="fixed inset-0 z-50 bg-background flex flex-col animate-in slide-in-from-right-4 duration-200">
+      {/* Messenger-style header */}
+      <div className="shrink-0 bg-background/90 backdrop-blur-xl border-b border-border/50 pt-safe px-3 pb-2">
+        <div className="flex items-center gap-3 h-14">
+          <button
             onClick={() => { triggerHaptic(); navigate("/dashboard/messages"); }}
-            className="h-10 w-10 rounded-2xl bg-muted/30 flex items-center justify-center active:scale-90 transition-transform shadow-inner"
+            className="h-9 w-9 rounded-full flex items-center justify-center active:scale-90 transition-transform text-primary"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <div className="flex-1 min-w-0">
-            <h2 className="text-base font-black tracking-tight truncate leading-tight italic">{partnerName}</h2>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-              <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">Active</p>
+
+          <div className="flex items-center gap-3 flex-1 min-w-0" onClick={() => triggerHaptic()}>
+            <div className="relative">
+              <Avatar className="h-9 w-9 border border-primary/10">
+                <AvatarFallback className="bg-gradient-to-br from-primary/20 to-primary/5 text-primary font-bold text-xs">
+                  {partnerInitial}
+                </AvatarFallback>
+              </Avatar>
+              {/* Online indicator */}
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 border-2 border-background" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold truncate leading-tight">{partnerName}</h2>
+              <p className="text-[10px] text-emerald-500 font-medium">Active now</p>
             </div>
           </div>
-          <button className="h-10 w-10 rounded-2xl bg-muted/30 flex items-center justify-center active:scale-90 transition-transform shadow-inner">
-            <User className="h-5 w-5 text-muted-foreground" />
-          </button>
         </div>
       </div>
 
-      {/* Item of interest */}
+      {/* Linked items banner */}
       {convItems && convItems.length > 0 && (
-        <div className="shrink-0 p-3 bg-primary/5 border-b border-white/5">
-          <div className="flex gap-2 overflow-x-auto scrollbar-none no-scrollbar">
+        <div className="shrink-0 px-3 py-2 border-b border-border/30">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar">
             {convItems.map((ci: any) => (
-              <div 
+              <div
                 key={ci.id}
                 onClick={() => navigate(`/marketplace/card/${ci.shop_listings?.id}`)}
-                className="flex items-center gap-3 rounded-2xl border border-white/5 bg-background/50 p-2 pr-4 shrink-0 active:scale-95 transition-transform"
+                className="flex items-center gap-2 rounded-full border border-border/50 bg-muted/20 py-1.5 pl-1.5 pr-3 shrink-0 active:scale-95 transition-transform cursor-pointer"
               >
                 <img
                   src={ci.shop_listings?.card_image_url || "/placeholder.svg"}
                   alt=""
-                  className="w-8 h-11 rounded-lg object-cover shadow-lg"
+                  className="w-6 h-8 rounded object-cover"
                 />
                 <div className="min-w-0">
-                  <p className="text-[10px] font-black truncate max-w-[120px]">{ci.shop_listings?.card_name}</p>
-                  <p className="text-[9px] text-emerald-500 font-black">${ci.shop_listings?.price?.toFixed(2)}</p>
+                  <p className="text-[10px] font-bold truncate max-w-[100px]">{ci.shop_listings?.card_name}</p>
+                  <p className="text-[9px] text-emerald-500 font-bold">${ci.shop_listings?.price?.toFixed(2)}</p>
                 </div>
               </div>
             ))}
@@ -263,80 +299,169 @@ const Messages = () => {
         </div>
       )}
 
-      {/* Message Feed */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 overscroll-y-contain">
+      {/* Message feed */}
+      <div className="flex-1 overflow-y-auto px-3 py-3 overscroll-y-contain">
         {loadingMessages ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary/40" />
+            <Loader2 className="h-6 w-6 animate-spin text-primary/40" />
           </div>
         ) : (
           <>
             {messages?.map((msg, idx) => {
               const isMine = msg.sender_id === user?.id;
+              const prevMsg = messages[idx - 1];
               const nextMsg = messages[idx + 1];
+              const isFirstInGroup = !prevMsg || prevMsg.sender_id !== msg.sender_id;
               const isLastInGroup = !nextMsg || nextMsg.sender_id !== msg.sender_id;
-              
+
+              // Time separator: show if >10 min gap
+              const showTimeSeparator = !prevMsg || (
+                new Date(msg.created_at).getTime() - new Date(prevMsg.created_at).getTime() > 600000
+              );
+
+              // Bubble border radius — Messenger-style grouping
+              const radius = isMine
+                ? cn(
+                    "rounded-[18px]",
+                    isFirstInGroup && !isLastInGroup && "rounded-br-[4px]",
+                    !isFirstInGroup && !isLastInGroup && "rounded-r-[4px]",
+                    isLastInGroup && !isFirstInGroup && "rounded-tr-[4px]",
+                  )
+                : cn(
+                    "rounded-[18px]",
+                    isFirstInGroup && !isLastInGroup && "rounded-bl-[4px]",
+                    !isFirstInGroup && !isLastInGroup && "rounded-l-[4px]",
+                    isLastInGroup && !isFirstInGroup && "rounded-tl-[4px]",
+                  );
+
               return (
-                <div key={msg.id} className={cn("flex flex-col", isMine ? "items-end" : "items-start")}>
+                <div key={msg.id}>
+                  {showTimeSeparator && (
+                    <div className="flex justify-center py-3">
+                      <span className="text-[10px] text-muted-foreground/50 font-medium">
+                        {formatMessageTime(msg.created_at)}
+                      </span>
+                    </div>
+                  )}
+
                   <div
                     className={cn(
-                      "max-w-[80%] px-4 py-3 text-sm shadow-sm transition-all animate-in fade-in slide-in-from-bottom-1",
-                      isMine
-                        ? "bg-primary text-primary-foreground rounded-[1.5rem] rounded-br-[0.5rem] font-medium"
-                        : "bg-muted/40 text-foreground rounded-[1.5rem] rounded-bl-[0.5rem] border border-white/5 font-medium"
+                      "flex items-end gap-2",
+                      isMine ? "justify-end" : "justify-start",
+                      !isLastInGroup ? "mb-[2px]" : "mb-2"
                     )}
                   >
-                    <p className="whitespace-pre-wrap break-words leading-relaxed">{msg.content}</p>
+                    {/* Partner avatar — only on last message in their group */}
+                    {!isMine && (
+                      <div className="w-7 shrink-0">
+                        {isLastInGroup && (
+                          <Avatar className="h-7 w-7">
+                            <AvatarFallback className="bg-muted/40 text-muted-foreground text-[10px] font-bold">
+                              {partnerInitial}
+                            </AvatarFallback>
+                          </Avatar>
+                        )}
+                      </div>
+                    )}
+
+                    <div
+                      className={cn(
+                        "max-w-[75%] px-3 py-2 text-[13.5px] leading-[18px]",
+                        radius,
+                        isMine
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted/50 text-foreground"
+                      )}
+                    >
+                      <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                    </div>
                   </div>
-                  {isLastInGroup && (
-                    <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/40 mt-1.5 px-1">
-                      {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </span>
+
+                  {/* Delivered / timestamp on last own message */}
+                  {isLastInGroup && isMine && idx === messages.length - 1 && (
+                    <div className="flex justify-end pr-1 mt-0.5 mb-2">
+                      <span className="text-[9px] text-muted-foreground/40 font-medium">Delivered</span>
+                    </div>
                   )}
                 </div>
               );
             })}
-            <div ref={messagesEndRef} className="h-4" />
+            <div ref={messagesEndRef} />
           </>
         )}
       </div>
 
-      {/* Input Area */}
-      <div className="shrink-0 p-4 pb-safe bg-background/80 backdrop-blur-2xl border-t border-white/5">
-        <form
-          onSubmit={(e) => { e.preventDefault(); handleSend(); }}
-          className="flex gap-2 items-end"
-        >
-          <div className="flex-1 relative">
+      {/* Messenger-style input */}
+      <div className="shrink-0 px-3 py-2 pb-safe bg-background border-t border-border/30">
+        <div className="flex items-end gap-2">
+          <button className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-primary active:scale-90 transition-transform mb-0.5">
+            <Plus className="h-5 w-5" />
+          </button>
+
+          <div className="flex-1 relative flex items-end bg-muted/30 rounded-[20px] border border-border/30 overflow-hidden">
             <textarea
-              placeholder="Message..."
+              ref={textareaRef}
+              placeholder="Aa"
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               rows={1}
               onFocus={() => triggerHaptic()}
-              className="w-full rounded-[1.5rem] bg-muted/30 border border-white/5 py-3 pl-5 pr-12 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-primary/30 shadow-inner resize-none min-h-[48px] max-h-32"
+              className="flex-1 bg-transparent py-2.5 pl-4 pr-2 text-sm font-medium focus:outline-none resize-none min-h-[40px] max-h-[120px] placeholder:text-muted-foreground/40"
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   handleSend();
                 }
               }}
             />
-            <div className="absolute right-2 bottom-2">
-              <Button
-                type="submit"
-                size="icon"
-                className="h-9 w-9 rounded-full shadow-lg shadow-primary/20 transition-all active:scale-90"
-                disabled={sending || !newMessage.trim()}
-              >
-                <Send className="h-4 w-4" />
-              </Button>
-            </div>
           </div>
-        </form>
+
+          {newMessage.trim() ? (
+            <button
+              onClick={handleSend}
+              disabled={sending}
+              className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-primary active:scale-90 transition-transform mb-0.5 disabled:opacity-40"
+            >
+              <Send className="h-5 w-5" />
+            </button>
+          ) : (
+            <button
+              className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-primary active:scale-90 transition-transform mb-0.5"
+              onClick={() => triggerHaptic()}
+            >
+              <ThumbsUp className="h-5 w-5" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 };
+
+// ─── Helpers ───
+
+function formatRelativeTime(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d`;
+  return new Date(dateStr).toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+function formatMessageTime(dateStr: string): string {
+  const d = new Date(dateStr);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (isToday) return time;
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (d.toDateString() === yesterday.toDateString()) return `Yesterday ${time}`;
+  return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
+}
 
 export default Messages;
