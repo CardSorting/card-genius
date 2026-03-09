@@ -59,6 +59,7 @@ export function ResultView({
     refineDeck,
     isCommander,
 }: ResultViewProps) {
+    const [kdeDialogOpen, setKdeDialogOpen] = useState(false);
     const totalCards = useMemo(() => result.cards.reduce((acc, c) => acc + c.quantity, 0), [result.cards]);
 
     const isSingleton = useMemo(() => {
