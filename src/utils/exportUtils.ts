@@ -554,18 +554,28 @@ export const exportToKDEPDF = async (options: { cards: ExportCard[], name: strin
             }
         };
 
-        // 4. Categorize cards into YGO sections
-        const monsters = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Monsters")
+        // 4. Categorize cards into YGO sections using deck_zone when available
+        const mainCards = cards.filter(c => c.deck_zone !== 'side' && c.deck_zone !== 'extra');
+        const monsters = mainCards.filter(c => {
+            const group = getTypeGroup(c.card_type || "", "yugioh");
+            return group === "Monsters";
+        }).sort((a, b) => a.card_name.localeCompare(b.card_name));
+        
+        const spells = mainCards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Spells")
             .sort((a, b) => a.card_name.localeCompare(b.card_name));
-        const spells = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Spells")
+        
+        const traps = mainCards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Traps")
             .sort((a, b) => a.card_name.localeCompare(b.card_name));
-        const traps = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Traps")
-            .sort((a, b) => a.card_name.localeCompare(b.card_name));
-        const extra = cards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Extra Deck")
-            .sort((a, b) => a.card_name.localeCompare(b.card_name));
+        
+        // Extra deck: explicitly tagged or auto-detected
+        const extra = cards.filter(c => {
+            if (c.deck_zone === 'extra') return true;
+            if (c.deck_zone === 'side') return false;
+            return getTypeGroup(c.card_type || "", "yugioh") === "Extra Deck";
+        }).sort((a, b) => a.card_name.localeCompare(b.card_name));
 
-        // Side deck: cards explicitly tagged, or empty
-        const side = cards.filter(c => (c.card_type || "").toLowerCase().includes("side"))
+        // Side deck: explicitly tagged
+        const side = cards.filter(c => c.deck_zone === 'side')
             .sort((a, b) => a.card_name.localeCompare(b.card_name));
 
         // 5. Fill metadata
