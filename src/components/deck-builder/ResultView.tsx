@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { DeckResult, getTypeGroup, groupOrder, barColors, DeckCard } from "./types";
 import { RefineOptionsDialog } from "@/components/RefineOptionsDialog";
+import { KDEExportDialog } from "./KDEExportDialog";
 import {
     DropdownMenu,
     DropdownMenuContent,
