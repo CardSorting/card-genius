@@ -36,8 +36,21 @@ const Messages = () => {
     }
   };
 
+  // Blocked users
+  const { data: blockedUserIds } = useQuery({
+    queryKey: ["blocked-users", user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("user_blocks" as any)
+        .select("blocked_id")
+        .eq("blocker_id", user!.id);
+      return (data as any[])?.map((b: any) => b.blocked_id) || [];
+    },
+    enabled: !!user,
+  });
+
   // Conversation list
-  const { data: conversations, isLoading: loadingConvos } = useQuery({
+  const { data: rawConversations, isLoading: loadingConvos } = useQuery({
     queryKey: ["conversations", user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -48,6 +61,12 @@ const Messages = () => {
       return data;
     },
     enabled: !!user,
+  });
+
+  // Filter out blocked users
+  const conversations = rawConversations?.filter((c) => {
+    const pid = c.buyer_id === user?.id ? c.seller_id : c.buyer_id;
+    return !blockedUserIds?.includes(pid);
   });
 
   // profiles
