@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { Capacitor } from "@capacitor/core";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ConversationActions } from "@/components/messages/ConversationActions";
 
 const Messages = () => {
   const { conversationId } = useParams<{ conversationId: string }>();
@@ -295,6 +296,15 @@ const Messages = () => {
               <p className="text-[10px] text-emerald-500 font-medium">Active now</p>
             </div>
           </div>
+
+          {partnerId && user && (
+            <ConversationActions
+              conversationId={conversationId!}
+              partnerId={partnerId}
+              partnerName={partnerName}
+              userId={user.id}
+            />
+          )}
         </div>
       </div>
 
