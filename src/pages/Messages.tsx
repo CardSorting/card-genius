@@ -114,7 +114,7 @@ const Messages = () => {
     enabled: !!conversationId,
   });
 
-  // Realtime
+  // Realtime - listen for inserts and updates (for read receipts)
   useEffect(() => {
     if (!conversationId) return;
     const channel = supabase
@@ -125,6 +125,13 @@ const Messages = () => {
         () => {
           queryClient.invalidateQueries({ queryKey: ["messages", conversationId] });
           triggerHaptic(ImpactStyle.Light);
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["messages", conversationId] });
         }
       )
       .subscribe();
