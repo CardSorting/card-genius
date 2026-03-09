@@ -79,10 +79,27 @@ const Messages = () => {
         .eq("conversation_id", conversationId!)
         .order("created_at", { ascending: true });
       if (error) throw error;
-      return data;
+      return data as (typeof data[number] & { read_at: string | null })[];
     },
     enabled: !!conversationId,
   });
+
+  // Mark unread messages as read when viewing conversation
+  useEffect(() => {
+    if (!conversationId || !user || !messages) return;
+    const unreadIds = messages
+      .filter((m) => m.sender_id !== user.id && !m.read_at)
+      .map((m) => m.id);
+    if (unreadIds.length === 0) return;
+
+    supabase
+      .from("messages")
+      .update({ read_at: new Date().toISOString() })
+      .in("id", unreadIds)
+      .then(() => {
+        queryClient.invalidateQueries({ queryKey: ["messages", conversationId] });
+      });
+  }, [conversationId, user, messages, queryClient]);
 
   const { data: convItems } = useQuery({
     queryKey: ["conversation-items", conversationId],
