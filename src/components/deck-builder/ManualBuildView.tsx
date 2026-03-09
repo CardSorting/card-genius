@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from "react";
-import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers, PackageOpen, ScanLine, Globe, Library, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Plus, Minus, Trash2, CheckCircle2, Filter, X, Layers, PackageOpen, ScanLine, Globe, Library, ChevronDown, ChevronUp, ArrowRightLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
