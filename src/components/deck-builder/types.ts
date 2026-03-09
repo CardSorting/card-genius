@@ -55,6 +55,8 @@ export const onepieceArchetypes: Archetype[] = [
 ];
 
 
+export type DeckZone = 'main' | 'side' | 'extra';
+
 export type DeckCard = {
     card_id: string;
     card_name: string;
@@ -62,6 +64,7 @@ export type DeckCard = {
     card_type: string;
     quantity: number;
     role_annotation?: string;
+    deck_zone?: DeckZone; // For YGO: main, side, or extra deck
     // MTG specific
     mana_cost?: string;
     color_identity?: string[];
