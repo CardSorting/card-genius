@@ -567,6 +567,15 @@ export function ResultView({
                 onRefine={refineDeck}
                 isLoading={building}
             />
+
+            {game === 'yugioh' && (
+                <KDEExportDialog
+                    open={kdeDialogOpen}
+                    onOpenChange={setKdeDialogOpen}
+                    cards={result.cards}
+                    deckName={result.name}
+                />
+            )}
         </div >
     );
 }
