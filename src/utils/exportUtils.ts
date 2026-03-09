@@ -57,6 +57,7 @@ export interface ExportCard {
     user_price: number | null;
     quantity: number;
     game?: string;
+    deck_zone?: 'main' | 'side' | 'extra'; // For YGO deck zones
 }
 
 export interface ExportOptions {
