@@ -39,6 +39,15 @@ export const GAME_CONFIG: Record<Game, { label: string; emoji: string; bg: strin
     glow: "shadow-[0_0_20px_hsl(0_75%_50%/0.08)]",
     accent: "hsl(0 75% 50%)",
   },
+  sports: {
+    label: "Sports",
+    emoji: "🏆",
+    bg: "bg-[hsl(145_60%_40%/0.1)]",
+    border: "border-[hsl(145_60%_40%/0.3)]",
+    text: "text-[hsl(145_60%_40%)]",
+    glow: "shadow-[0_0_20px_hsl(145_60%_40%/0.08)]",
+    accent: "hsl(145 60% 40%)",
+  },
 };
 
 type Props = {

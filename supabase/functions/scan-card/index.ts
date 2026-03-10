@@ -40,12 +40,26 @@ interface OnepieceCardIdentification {
   confidence: number;
 }
 
+interface SportsCardIdentification {
+  name: string;
+  player: string;
+  year?: string;
+  brand?: string;
+  set_name?: string;
+  card_number?: string;
+  sport?: string;
+  team?: string;
+  variant?: string;
+  estimated_usd?: number;
+  confidence: number;
+}
+
 interface UniversalIdentification {
-  game: "mtg" | "yugioh" | "onepiece";
+  game: "mtg" | "yugioh" | "onepiece" | "sports";
   data: Identification;
 }
 
-type Identification = YgoCardIdentification | MtgCardIdentification | OnepieceCardIdentification;
+type Identification = YgoCardIdentification | MtgCardIdentification | OnepieceCardIdentification | SportsCardIdentification;
 
 // Simple in-memory rate limiting (per function instance)
 const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
@@ -126,32 +140,36 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    const UNIVERSAL_SYSTEM_PROMPT = `You are a multi-TCG card identifier for Magic: The Gathering (MTG), Yu-Gi-Oh!, and One Piece TCG. 
-Your goal is to detect which game the card belongs to and extract its specific data.
+    const UNIVERSAL_SYSTEM_PROMPT = `You are a multi-TCG and sports card identifier for Magic: The Gathering (MTG), Yu-Gi-Oh!, One Piece TCG, and Sports Cards (Baseball, Basketball, Football). 
+Your goal is to detect which game/category the card belongs to and extract its specific data.
 
 RULES:
 1. For MTG cards: Extract name, set, number, type, mana_cost, color_identity (W,U,B,R,G).
 2. For Yu-Gi-Oh! cards: Extract name, type (Monster/Spell/Trap), attribute, level, atk, def, race, passcode (8 digits), set_code (e.g. LOB-001).
 3. For One Piece cards: Extract name, card_id (e.g. OP01-001), type (Leader/Character/Event/Stage), color, cost, power, counter.
+4. For Sports Cards: Extract player (full name), year (e.g. "2023"), brand (Topps/Panini/Upper Deck/Bowman/etc), set_name (e.g. "Prizm", "Chrome", "Donruss"), card_number, sport (baseball/basketball/football), team, variant (e.g. "Base", "Refractor", "Holo", "Rookie Card"), estimated_usd (your best market estimate).
 
 Respond with ONLY valid JSON in this format:
 {
-  "game": "mtg" | "yugioh" | "onepiece",
+  "game": "mtg" | "yugioh" | "onepiece" | "sports",
   "confidence": 0.0-1.0,
   "tip": "...",
   "candidates": [
     {
       "name": "...",
-      "estimated_usd": 0.0, // AI fallback estimate if lookup fails
+      "estimated_usd": 0.0,
       "confidence": 0.0-1.0
     }
   ]
 }
 
+For sports cards, include these additional fields in each candidate:
+- player, year, brand, set_name, card_number, sport, team, variant
+
 If you cannot identify the card, set confidence to 0.`;
 
     const gameLabels: Record<string, string> = {
-      mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!", onepiece: "One Piece TCG",
+      mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!", onepiece: "One Piece TCG", sports: "a Sports Card (Baseball, Basketball, or Football)",
     };
 
     console.log(`[scan-card] Dispatching UNIVERSAL AI identification request...`);
@@ -427,6 +445,36 @@ If you cannot identify the card, set confidence to 0.`;
           console.error(`[scan-card] MTG process failed for ${id.name}:`, err);
         }
       }
+    } else if (detectedGame === "sports") {
+      for (const rawId of identifications.slice(0, 3)) {
+        const id = rawId as SportsCardIdentification;
+        try {
+          const sportLabel = id.sport ? id.sport.charAt(0).toUpperCase() + id.sport.slice(1) : "Sports";
+          const displayName = id.player || id.name || "Unknown Player";
+          const setInfo = [id.year, id.brand, id.set_name].filter(Boolean).join(" ");
+          const variantInfo = id.variant || "Base";
+
+          console.log(`[scan-card] Sports card identified: ${displayName} - ${setInfo} (${variantInfo})`);
+
+          candidates.push({
+            card_id: `sports-${crypto.randomUUID()}`,
+            card_name: displayName,
+            card_image_url: "",
+            card_set: setInfo || "Unknown Set",
+            card_number: id.card_number || "",
+            card_type: sportLabel,
+            energy_type: "",
+            attribute: id.team || "",
+            description: `${variantInfo}${id.team ? ` · ${id.team}` : ""}`,
+            rarity: variantInfo,
+            confidence: id.confidence || 0.5,
+            prices: id.estimated_usd ? { usd: String(id.estimated_usd) } : undefined,
+            price_source: id.estimated_usd ? "AI" : null,
+          });
+        } catch (err) {
+          console.error(`[scan-card] Sports card process failed:`, err);
+        }
+      }
     }
 
     // Fallback
@@ -435,7 +483,7 @@ If you cannot identify the card, set confidence to 0.`;
       const fallback: Record<string, unknown> = {
         card_id: `manual-${crypto.randomUUID()}`, card_name: id.name || "Unknown",
         card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
-        card_type: (id as any).type || (detectedGame === "mtg" ? "Creature" : detectedGame === "onepiece" ? "Character" : "Monster"),
+        card_type: (id as any).type || (detectedGame === "mtg" ? "Creature" : detectedGame === "onepiece" ? "Character" : detectedGame === "sports" ? "Sports" : "Monster"),
         energy_type: "",
         confidence: (id.confidence || 0.5) * 0.7,
       };
@@ -450,6 +498,10 @@ If you cannot identify the card, set confidence to 0.`;
       if (detectedGame === "onepiece") {
         const oid = id as OnepieceCardIdentification;
         fallback.attribute = oid.color || ""; fallback.description = "";
+      }
+      if (detectedGame === "sports") {
+        const sid = id as SportsCardIdentification;
+        fallback.attribute = sid.team || ""; fallback.description = sid.variant || ""; fallback.rarity = sid.variant || "";
       }
       candidates.push(fallback);
     }
