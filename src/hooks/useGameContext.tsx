@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, ReactNode } from "react";
 
-export type Game = "mtg" | "yugioh" | "pokemon" | "onepiece";
+export type Game = "mtg" | "yugioh" | "pokemon" | "onepiece" | "sports";
 
 type GameContextType = {
   game: Game;
