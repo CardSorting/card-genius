@@ -338,6 +338,7 @@ const Judge = () => {
       case "yugioh": return "Yu-Gi-Oh!";
       case "pokemon": return "Pokémon TCG";
       case "onepiece": return "One Piece TCG";
+      case "sports": return "Sports Cards";
       default: return "All Games";
     }
   };

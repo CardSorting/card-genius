@@ -127,6 +127,7 @@ const gameLabels: Record<string, string> = {
   yugioh: "YGOPRODeck",
   pokemon: "pokemontcg.io",
   onepiece: "Card Database",
+  sports: "AI Scanner",
 };
 
 export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSearchProps) {
