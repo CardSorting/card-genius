@@ -140,32 +140,36 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    const UNIVERSAL_SYSTEM_PROMPT = `You are a multi-TCG card identifier for Magic: The Gathering (MTG), Yu-Gi-Oh!, and One Piece TCG. 
-Your goal is to detect which game the card belongs to and extract its specific data.
+    const UNIVERSAL_SYSTEM_PROMPT = `You are a multi-TCG and sports card identifier for Magic: The Gathering (MTG), Yu-Gi-Oh!, One Piece TCG, and Sports Cards (Baseball, Basketball, Football). 
+Your goal is to detect which game/category the card belongs to and extract its specific data.
 
 RULES:
 1. For MTG cards: Extract name, set, number, type, mana_cost, color_identity (W,U,B,R,G).
 2. For Yu-Gi-Oh! cards: Extract name, type (Monster/Spell/Trap), attribute, level, atk, def, race, passcode (8 digits), set_code (e.g. LOB-001).
 3. For One Piece cards: Extract name, card_id (e.g. OP01-001), type (Leader/Character/Event/Stage), color, cost, power, counter.
+4. For Sports Cards: Extract player (full name), year (e.g. "2023"), brand (Topps/Panini/Upper Deck/Bowman/etc), set_name (e.g. "Prizm", "Chrome", "Donruss"), card_number, sport (baseball/basketball/football), team, variant (e.g. "Base", "Refractor", "Holo", "Rookie Card"), estimated_usd (your best market estimate).
 
 Respond with ONLY valid JSON in this format:
 {
-  "game": "mtg" | "yugioh" | "onepiece",
+  "game": "mtg" | "yugioh" | "onepiece" | "sports",
   "confidence": 0.0-1.0,
   "tip": "...",
   "candidates": [
     {
       "name": "...",
-      "estimated_usd": 0.0, // AI fallback estimate if lookup fails
+      "estimated_usd": 0.0,
       "confidence": 0.0-1.0
     }
   ]
 }
 
+For sports cards, include these additional fields in each candidate:
+- player, year, brand, set_name, card_number, sport, team, variant
+
 If you cannot identify the card, set confidence to 0.`;
 
     const gameLabels: Record<string, string> = {
-      mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!", onepiece: "One Piece TCG",
+      mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!", onepiece: "One Piece TCG", sports: "a Sports Card (Baseball, Basketball, or Football)",
     };
 
     console.log(`[scan-card] Dispatching UNIVERSAL AI identification request...`);
