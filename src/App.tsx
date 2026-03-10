@@ -9,7 +9,6 @@ import AppLayout from "@/components/AppLayout";
 import Landing from "@/pages/Landing";
 import Index from "@/pages/Index";
 import Features from "@/pages/Features";
-import Pricing from "@/pages/Pricing";
 import About from "@/pages/About";
 import Blog from "@/pages/Blog";
 import FAQ from "@/pages/FAQ";
@@ -38,7 +37,6 @@ import Cart from "@/pages/Cart";
 import Checkout from "@/pages/Checkout";
 import AdminDashboard from "@/pages/AdminDashboard";
 import Order from "@/pages/Order";
-import SportsCardPricingDocs from "@/pages/SportsCardPricingDocs";
 import PrimalFormat from "@/pages/PrimalFormat";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
@@ -71,7 +69,6 @@ const App = () => (
               <Route path="/" element={<Marketplace />} />
               <Route path="/landing" element={<Landing />} />
               <Route path="/features" element={<Features />} />
-              <Route path="/pricing" element={<Pricing />} />
               <Route path="/about" element={<About />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/faq" element={<FAQ />} />
@@ -84,8 +81,6 @@ const App = () => (
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/checkout/:id" element={<Checkout />} />
               <Route path="/order/:id" element={<Order />} />
-              <Route path="/docs/sports-card-pricing" element={<SportsCardPricingDocs />} />
-              <Route path="/api/v1/sports-card-pricing" element={<SportsCardPricingDocs />} />
               <Route path="/primal" element={<PrimalFormat />} />
 
               {/* Public marketplace */}

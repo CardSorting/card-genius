@@ -7,8 +7,6 @@ import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import FeaturesSection from "@/components/landing/FeaturesSection";
 import RecentScansTabs from "@/components/landing/RecentScansTabs";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
-import PricingSection from "@/components/landing/PricingSection";
-import SportsPricingSection from "@/components/landing/SportsPricingSection";
 import FinalCtaSection from "@/components/landing/FinalCtaSection";
 
 const Landing = () => {
@@ -21,8 +19,6 @@ const Landing = () => {
       <FeaturesSection />
       <RecentScansTabs />
       <TestimonialsSection />
-      <PricingSection />
-      <SportsPricingSection />
       <FinalCtaSection />
       <PublicFooter />
     </div>

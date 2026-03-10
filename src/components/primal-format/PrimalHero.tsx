@@ -2,6 +2,7 @@ import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sparkles, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export const PrimalHero = () => {
     return (
@@ -35,11 +36,15 @@ export const PrimalHero = () => {
                     </p>
 
                     <div className="mt-12 flex flex-wrap justify-center gap-6">
-                        <Button size="lg" className="h-14 rounded-2xl bg-primary px-10 text-lg font-bold shadow-xl shadow-primary/20 transition-all hover:scale-105 hover:bg-primary/90">
-                            Build Your Deck <ArrowRight className="ml-2 h-5 w-5" />
+                        <Button asChild size="lg" className="h-14 rounded-2xl bg-primary px-10 text-lg font-bold shadow-xl shadow-primary/20 transition-all hover:scale-105 hover:bg-primary/90">
+                            <Link to="/dashboard/decks/ai-builder">
+                                Build Your Deck <ArrowRight className="ml-2 h-5 w-5" />
+                            </Link>
                         </Button>
-                        <Button size="lg" variant="outline" className="h-14 rounded-2xl border-border/60 bg-background/50 px-10 text-lg font-bold backdrop-blur-xl transition-all hover:bg-muted/50">
-                            Browse The Meta
+                        <Button asChild size="lg" variant="outline" className="h-14 rounded-2xl border-border/60 bg-background/50 px-10 text-lg font-bold backdrop-blur-xl transition-all hover:bg-muted/50">
+                            <Link to="/dashboard/decks/community">
+                                Browse The Meta
+                            </Link>
                         </Button>
                     </div>
 
