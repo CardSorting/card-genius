@@ -495,6 +495,33 @@ If you cannot identify the card, set confidence to 0.`;
       }
     } else if (detectedGame === "sports") {
       const serviceClient = getServiceClient();
+      let publicImageUrl = "";
+
+      // Upload image to Supabase Storage if it's a sports card
+      if (image && image.startsWith("data:image")) {
+        try {
+          const contentType = image.split(";")[0].split(":")[1];
+          const base64Data = image.split(",")[1];
+          const blob = await (await fetch(`data:${contentType};base64,${base64Data}`)).blob();
+          const fileName = `${user.id}/${crypto.randomUUID()}.jpg`;
+
+          const { data: uploadData, error: uploadError } = await serviceClient.storage
+            .from("card-photos")
+            .upload(fileName, blob, { contentType: "image/jpeg", upsert: true });
+
+          if (uploadError) throw uploadError;
+
+          const { data: { publicUrl } } = serviceClient.storage
+            .from("card-photos")
+            .getPublicUrl(fileName);
+
+          publicImageUrl = publicUrl;
+          console.log(`[scan-card] Image uploaded successfully: ${publicImageUrl}`);
+        } catch (uploadErr) {
+          console.error("[scan-card] Image upload failed:", uploadErr);
+          // Non-fatal, we still want to return candidates
+        }
+      }
 
       for (const rawId of identifications.slice(0, 3)) {
         // Use Zod to parse/validate the AI output
@@ -543,7 +570,8 @@ If you cannot identify the card, set confidence to 0.`;
                 estimated_usd: id.estimated_usd,
                 confidence: id.confidence,
                 source: "ai",
-                scanned_by: user.id || null, // Ensure fallback to null if user missing (though auth check should prevent)
+                scanned_by: user.id || null,
+                image_url: publicImageUrl || null, // Persist the photo!
               });
               if (insertError) throw insertError;
               console.log(`[scan-card] Price estimate recorded: ${cardKey} = $${id.estimated_usd}`);
@@ -575,7 +603,7 @@ If you cannot identify the card, set confidence to 0.`;
           candidates.push({
             card_id: `sports-${crypto.randomUUID()}`,
             card_name: displayName,
-            card_image_url: "",
+            card_image_url: publicImageUrl || "", // Return the actual photo to the UI
             card_set: setInfo || "Unknown Set",
             card_number: id.card_number || "",
             card_type: sportLabel,
@@ -586,6 +614,8 @@ If you cannot identify the card, set confidence to 0.`;
             confidence: id.confidence,
             prices: indexedPrice ? { usd: indexedPrice } : undefined,
             price_source: priceSource,
+            market_consensus: priceSource === "PlayMoreTCG" ? indexedPrice : null,
+            trend: priceSource === "PlayMoreTCG" ? (id.estimated_usd > Number(indexedPrice) ? "up" : "down") : "neutral",
           });
         } catch (err) {
           console.error(`[scan-card] Sports card process failed for candidate:`, err);

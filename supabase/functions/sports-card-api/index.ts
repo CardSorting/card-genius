@@ -10,7 +10,7 @@ const corsHeaders = {
 // --- Schema Definitions ---
 
 const SearchParamsSchema = z.object({
-  action: z.enum(["search", "lookup", "stats"]).default("search"),
+  action: z.enum(["search", "lookup", "stats", "recent"]).default("search"),
   q: z.string().optional().nullable(),
   sport: z.string().optional().nullable(),
   player: z.string().optional().nullable(),
@@ -152,11 +152,30 @@ serve(async (req: Request) => {
           version: "1.3",
         },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
 
-    return new Response(JSON.stringify({ error: "Unknown action. Use: search, lookup, stats" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    } else if (params.action === "recent") {
+      const { data, error } = await serviceClient
+        .from("sports_card_prices")
+        .select("player, brand, set_name, year, sport, estimated_usd, created_at, variant, is_graded, grade, is_autograph, is_memorabilia, image_url")
+        .order("created_at", { ascending: false })
+        .limit(params.limit || 20);
+
+      if (error) throw error;
+
+      return new Response(JSON.stringify({
+        data: data || [],
+        meta: {
+          count: data?.length || 0,
+          api: "PlayMoreTCG Sports Card Price Index",
+          version: "1.3",
+        },
+      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    } else {
+      return new Response(JSON.stringify({ error: "Unknown action. Use: search, lookup, stats, recent" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
   } catch (e) {
     console.error("[sports-card-api] Error:", e);

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
 import HeroSection from "@/components/landing/HeroSection";
+import RecentScansFeed from "@/components/landing/RecentScansFeed";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import FeaturesSection from "@/components/landing/FeaturesSection";
 import GamesSection from "@/components/landing/GamesSection";
@@ -15,6 +16,7 @@ const Landing = () => {
     <div className="flex min-h-screen flex-col bg-background">
       <PublicNavbar />
       <HeroSection />
+      <RecentScansFeed />
       <HowItWorksSection />
       <FeaturesSection />
       <GamesSection />

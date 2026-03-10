@@ -59,6 +59,14 @@ export type ScanCandidate = {
   watermark?: string;
   raw_type?: string;
   frame_type?: string;
+  // Sports specific
+  is_graded?: boolean;
+  grade?: string;
+  is_autograph?: boolean;
+  is_memorabilia?: boolean;
+  market_consensus?: string | null;
+  trend?: "up" | "down" | "neutral";
+  price_source?: string | null;
 };
 
 export type ScanHistoryEntry = {

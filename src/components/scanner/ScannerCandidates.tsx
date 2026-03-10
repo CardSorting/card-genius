@@ -84,11 +84,11 @@ export const ScannerCandidates = ({
                 )}
                 onClick={() => setSelectedCard(c)}
               >
-                <div className="relative h-14 w-10.5 rounded-lg overflow-hidden bg-black/40 shadow-sm shrink-0">
+                <div className="relative h-14 w-10.5 rounded-lg overflow-hidden bg-black/40 shadow-sm shrink-0 border border-white/5">
                   {c.card_image_url ? (
                     <img src={c.card_image_url} alt={c.card_name} className="h-full w-full object-cover" />
                   ) : (
-                    <div className="h-full w-full flex items-center justify-center text-[6px] font-black text-white/20 uppercase">No Image</div>
+                    <div className="h-full w-full flex items-center justify-center text-[6px] font-black text-white/20 uppercase bg-zinc-900">No Image</div>
                   )}
                 </div>
 
@@ -98,11 +98,18 @@ export const ScannerCandidates = ({
                     <div className="flex items-center gap-1.5 shrink-0">
                       {price && (
                         <span className={cn(
-                          "text-[11px] font-black tabular-nums",
+                          "text-[11px] font-black tabular-nums flex items-center gap-1",
                           selectedCard?.card_id === c.card_id ? "text-primary-foreground" : "text-emerald-400"
                         )}>
                           ${price}
+                          {c.trend === "up" && <TrendingUp className="h-2.5 w-2.5 text-emerald-400" />}
+                          {c.trend === "down" && <TrendingUp className="h-2.5 w-2.5 rotate-180 text-rose-500" />}
                         </span>
+                      )}
+                      {c.market_consensus && (
+                        <Badge variant="secondary" className="text-[7px] h-3.5 px-1 bg-emerald-500/20 text-emerald-400 border-none font-bold uppercase">
+                          Consensus
+                        </Badge>
                       )}
                       <Badge variant={selectedCard?.card_id === c.card_id ? "secondary" : "outline"} className="text-[8px] h-3.5 px-1 bg-white/5 border-white/10 font-black">
                         {Math.round(c.confidence * 100)}%
