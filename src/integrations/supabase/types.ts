@@ -854,6 +854,60 @@ export type Database = {
         }
         Relationships: []
       }
+      sports_card_prices: {
+        Row: {
+          brand: string | null
+          card_key: string
+          card_number: string | null
+          confidence: number
+          created_at: string
+          estimated_usd: number
+          id: string
+          player: string
+          scanned_by: string | null
+          set_name: string | null
+          source: string
+          sport: string | null
+          team: string | null
+          variant: string | null
+          year: string | null
+        }
+        Insert: {
+          brand?: string | null
+          card_key: string
+          card_number?: string | null
+          confidence?: number
+          created_at?: string
+          estimated_usd: number
+          id?: string
+          player: string
+          scanned_by?: string | null
+          set_name?: string | null
+          source?: string
+          sport?: string | null
+          team?: string | null
+          variant?: string | null
+          year?: string | null
+        }
+        Update: {
+          brand?: string | null
+          card_key?: string
+          card_number?: string | null
+          confidence?: number
+          created_at?: string
+          estimated_usd?: number
+          id?: string
+          player?: string
+          scanned_by?: string | null
+          set_name?: string | null
+          source?: string
+          sport?: string | null
+          team?: string | null
+          variant?: string | null
+          year?: string | null
+        }
+        Relationships: []
+      }
       subcollections: {
         Row: {
           created_at: string
@@ -975,7 +1029,26 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      sports_card_price_index: {
+        Row: {
+          avg_confidence: number | null
+          avg_price_usd: number | null
+          brand: string | null
+          card_key: string | null
+          card_number: string | null
+          estimate_count: number | null
+          last_updated: string | null
+          max_price_usd: number | null
+          min_price_usd: number | null
+          player: string | null
+          set_name: string | null
+          sport: string | null
+          team: string | null
+          variant: string | null
+          year: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       is_admin: { Args: { _user_id: string }; Returns: boolean }
