@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
 import SeoHead from "@/components/SeoHead";
-import GameCategoryCards from "@/components/marketplace/GameCategoryCards";
 import CustomPlaymatBanner from "@/components/marketplace/CustomPlaymatBanner";
 import MarketplaceToolbar from "@/components/marketplace/MarketplaceToolbar";
 import ListingCard, { type MarketListing } from "@/components/marketplace/ListingCard";
 import FusedHeroSection from "@/components/marketplace/FusedHeroSection";
+import RecentScansTabs from "@/components/landing/RecentScansTabs";
 import FeaturesSection from "@/components/landing/FeaturesSection";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
@@ -141,8 +141,8 @@ const Marketplace = () => {
           />
         )}
 
-        {/* Category Cards */}
-        <GameCategoryCards activeGame={gameFilter} listingCounts={listingCounts} />
+        {/* Recent Scans Tabs - Replaces Category Cards */}
+        {showHomepage && <RecentScansTabs />}
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
@@ -157,57 +157,6 @@ const Marketplace = () => {
 
             {/* Playmat FAQ */}
             <HomePlaymatFaqSection />
-
-            {/* Featured Listings */}
-            {featured.length > 0 && (
-              <section>
-                <div className="flex items-center gap-2 mb-4">
-                  <TrendingUp className="h-4 w-4 text-primary" />
-                  <h2 className="text-lg font-black tracking-tight">Featured Listings</h2>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {featured.map((listing) => (
-                    <ListingCard
-                      key={listing.id}
-                      listing={listing}
-                      isOwn={listing.user_id === user?.id}
-                      onContact={handleContact}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* Recently Listed */}
-            {recent.length > 0 && (
-              <section>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <h2 className="text-lg font-black tracking-tight">Recently Listed</h2>
-                  </div>
-                  <Link
-                    to="/"
-                    onClick={() => setSearch(" ")}
-                    className="text-xs font-bold text-primary hover:underline"
-                  >
-                    View All →
-                  </Link>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {recent.map((listing) => (
-                    <ListingCard
-                      key={listing.id}
-                      listing={listing}
-                      isOwn={listing.user_id === user?.id}
-                      onContact={handleContact}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* The marketing funnel sections are now moved below the <main> block */}
           </>
         ) : (
           <>
