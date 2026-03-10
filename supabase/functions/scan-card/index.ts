@@ -445,6 +445,36 @@ If you cannot identify the card, set confidence to 0.`;
           console.error(`[scan-card] MTG process failed for ${id.name}:`, err);
         }
       }
+    } else if (detectedGame === "sports") {
+      for (const rawId of identifications.slice(0, 3)) {
+        const id = rawId as SportsCardIdentification;
+        try {
+          const sportLabel = id.sport ? id.sport.charAt(0).toUpperCase() + id.sport.slice(1) : "Sports";
+          const displayName = id.player || id.name || "Unknown Player";
+          const setInfo = [id.year, id.brand, id.set_name].filter(Boolean).join(" ");
+          const variantInfo = id.variant || "Base";
+
+          console.log(`[scan-card] Sports card identified: ${displayName} - ${setInfo} (${variantInfo})`);
+
+          candidates.push({
+            card_id: `sports-${crypto.randomUUID()}`,
+            card_name: displayName,
+            card_image_url: "",
+            card_set: setInfo || "Unknown Set",
+            card_number: id.card_number || "",
+            card_type: sportLabel,
+            energy_type: "",
+            attribute: id.team || "",
+            description: `${variantInfo}${id.team ? ` · ${id.team}` : ""}`,
+            rarity: variantInfo,
+            confidence: id.confidence || 0.5,
+            prices: id.estimated_usd ? { usd: String(id.estimated_usd) } : undefined,
+            price_source: id.estimated_usd ? "AI" : null,
+          });
+        } catch (err) {
+          console.error(`[scan-card] Sports card process failed:`, err);
+        }
+      }
     }
 
     // Fallback
@@ -453,7 +483,7 @@ If you cannot identify the card, set confidence to 0.`;
       const fallback: Record<string, unknown> = {
         card_id: `manual-${crypto.randomUUID()}`, card_name: id.name || "Unknown",
         card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
-        card_type: (id as any).type || (detectedGame === "mtg" ? "Creature" : detectedGame === "onepiece" ? "Character" : "Monster"),
+        card_type: (id as any).type || (detectedGame === "mtg" ? "Creature" : detectedGame === "onepiece" ? "Character" : detectedGame === "sports" ? "Sports" : "Monster"),
         energy_type: "",
         confidence: (id.confidence || 0.5) * 0.7,
       };
@@ -468,6 +498,10 @@ If you cannot identify the card, set confidence to 0.`;
       if (detectedGame === "onepiece") {
         const oid = id as OnepieceCardIdentification;
         fallback.attribute = oid.color || ""; fallback.description = "";
+      }
+      if (detectedGame === "sports") {
+        const sid = id as SportsCardIdentification;
+        fallback.attribute = sid.team || ""; fallback.description = sid.variant || ""; fallback.rarity = sid.variant || "";
       }
       candidates.push(fallback);
     }
