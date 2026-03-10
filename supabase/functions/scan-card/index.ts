@@ -40,12 +40,26 @@ interface OnepieceCardIdentification {
   confidence: number;
 }
 
+interface SportsCardIdentification {
+  name: string;
+  player: string;
+  year?: string;
+  brand?: string;
+  set_name?: string;
+  card_number?: string;
+  sport?: string;
+  team?: string;
+  variant?: string;
+  estimated_usd?: number;
+  confidence: number;
+}
+
 interface UniversalIdentification {
-  game: "mtg" | "yugioh" | "onepiece";
+  game: "mtg" | "yugioh" | "onepiece" | "sports";
   data: Identification;
 }
 
-type Identification = YgoCardIdentification | MtgCardIdentification | OnepieceCardIdentification;
+type Identification = YgoCardIdentification | MtgCardIdentification | OnepieceCardIdentification | SportsCardIdentification;
 
 // Simple in-memory rate limiting (per function instance)
 const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
