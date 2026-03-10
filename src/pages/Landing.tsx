@@ -7,6 +7,7 @@ import FeaturesSection from "@/components/landing/FeaturesSection";
 import GamesSection from "@/components/landing/GamesSection";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
 import PricingSection from "@/components/landing/PricingSection";
+import SportsPricingSection from "@/components/landing/SportsPricingSection";
 import FinalCtaSection from "@/components/landing/FinalCtaSection";
 
 const Landing = () => {
@@ -19,6 +20,7 @@ const Landing = () => {
       <GamesSection />
       <TestimonialsSection />
       <PricingSection />
+      <SportsPricingSection />
       <FinalCtaSection />
       <PublicFooter />
     </div>

@@ -19,11 +19,16 @@ export const ScannerHeader = ({
           {scanHistoryCount > 0 ? `${scanHistoryCount} indexed` : "Point & Capture"}
         </p>
       </div>
-      {scanHistoryCount > 0 && (
-        <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest bg-primary/10 text-primary border-primary/20">
-          {scanHistoryCount} scanned
+      <div className="flex flex-col items-end gap-1.5">
+        <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-400 border-emerald-500/20 px-2 py-0.5">
+          FREE AI Pricing
         </Badge>
-      )}
+        {scanHistoryCount > 0 && (
+          <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest bg-primary/10 text-primary border-primary/20 px-2 py-0.5">
+            {scanHistoryCount} scanned
+          </Badge>
+        )}
+      </div>
     </div>
   );
 };

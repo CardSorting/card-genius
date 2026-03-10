@@ -15,6 +15,7 @@ const footerSections = [
     links: [
       { to: "/blog", label: "Blog" },
       { to: "/faq", label: "FAQ" },
+      { to: "/docs/sports-card-pricing", label: "Pricing API" },
       { to: "/contact", label: "Contact" },
     ],
   },

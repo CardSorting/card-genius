@@ -19,6 +19,9 @@ const SearchParamsSchema = z.object({
   limit: z.coerce.number().min(1).max(200).default(50),
   offset: z.coerce.number().min(0).default(0),
   card_key: z.string().optional().nullable(),
+  is_graded: z.preprocess((v: unknown) => v === "true", z.boolean()).optional(),
+  is_autograph: z.preprocess((v: unknown) => v === "true", z.boolean()).optional(),
+  is_memorabilia: z.preprocess((v: unknown) => v === "true", z.boolean()).optional(),
 });
 
 // Initialize Service Client once
@@ -56,6 +59,9 @@ serve(async (req: Request) => {
       if (params.player) query = query.ilike("player", `%${params.player}%`);
       if (params.brand) query = query.ilike("brand", `%${params.brand}%`);
       if (params.year) query = query.eq("year", params.year);
+      if (params.is_graded !== undefined) query = query.eq("is_graded", params.is_graded);
+      if (params.is_autograph !== undefined) query = query.eq("is_autograph", params.is_autograph);
+      if (params.is_memorabilia !== undefined) query = query.eq("is_memorabilia", params.is_memorabilia);
 
       query = query.order("last_updated", { ascending: false }).range(params.offset, params.offset + params.limit - 1);
 
@@ -74,7 +80,7 @@ serve(async (req: Request) => {
           limit: params.limit,
           offset: params.offset,
           api: "PlayMoreTCG Sports Card Price Index",
-          version: "1.2",
+          version: "1.3",
         },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -100,7 +106,7 @@ serve(async (req: Request) => {
       // 2. Get history from raw table (exclude sensitive fields like scanned_by)
       const { data: history, error: historyError } = await serviceClient
         .from("sports_card_prices")
-        .select("estimated_usd, confidence, source, created_at, variant")
+        .select("estimated_usd, confidence, source, created_at, variant, is_graded, grade, is_autograph, is_memorabilia")
         .eq("card_key", params.card_key)
         .order("created_at", { ascending: false });
 
@@ -143,7 +149,7 @@ serve(async (req: Request) => {
           total_price_estimates: totalEstimates || 0,
           sports_breakdown: sports,
           api: "PlayMoreTCG Sports Card Price Index",
-          version: "1.2",
+          version: "1.3",
         },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }

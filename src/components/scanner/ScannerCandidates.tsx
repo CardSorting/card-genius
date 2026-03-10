@@ -112,6 +112,23 @@ export const ScannerCandidates = ({
                   <p className={cn("text-[10px] mt-1 font-black uppercase tracking-wider opacity-50 truncate")}>
                     {c.card_set} · #{c.card_number}
                   </p>
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {(c as any).is_graded && (
+                      <Badge variant="secondary" className="text-[7px] h-3.5 px-1 bg-blue-500/20 text-blue-300 border-none font-bold uppercase">
+                        {(c as any).grade || "Graded"}
+                      </Badge>
+                    )}
+                    {(c as any).is_autograph && (
+                      <Badge variant="secondary" className="text-[7px] h-3.5 px-1 bg-purple-500/20 text-purple-300 border-none font-bold uppercase">
+                        Auto
+                      </Badge>
+                    )}
+                    {(c as any).is_memorabilia && (
+                      <Badge variant="secondary" className="text-[7px] h-3.5 px-1 bg-amber-500/20 text-amber-300 border-none font-bold uppercase">
+                        Patch
+                      </Badge>
+                    )}
+                  </div>
                 </div>
 
                 {selectedCard?.card_id === c.card_id && <Check className="h-5 w-5 shrink-0 text-white" />}

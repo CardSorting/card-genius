@@ -18,6 +18,10 @@ const SportsCardIdentificationSchema = z.object({
   sport: z.string().optional().nullable(),
   team: z.string().optional().nullable(),
   variant: z.string().optional().nullable().default("Base"),
+  is_graded: z.boolean().optional().nullable().default(false),
+  grade: z.string().optional().nullable(),
+  is_autograph: z.boolean().optional().nullable().default(false),
+  is_memorabilia: z.boolean().optional().nullable().default(false),
   estimated_usd: z.number().optional().nullable(),
   confidence: z.number().min(0).max(1),
 });
@@ -33,7 +37,12 @@ const ScanRequestBodySchema = z.object({
 
 const normalizeKey = (parts: (string | null | undefined)[]) => {
   return parts
-    .map(p => (p || "").toLowerCase().replace(/[^a-z0-9]/g, "").trim())
+    .map(p => {
+      let val = (p || "").toLowerCase().replace(/[^a-z0-9]/g, "").trim();
+      // Advanced sports normalization: Remove common suffixes that AI might inconsistently include
+      val = val.replace(/(jr|sr|iii|ii|iv)$/, "");
+      return val;
+    })
     .join("|");
 };
 
@@ -186,7 +195,7 @@ RULES:
 1. For MTG cards: Extract name, set, number, type, mana_cost, color_identity (W,U,B,R,G).
 2. For Yu-Gi-Oh! cards: Extract name, type (Monster/Spell/Trap), attribute, level, atk, def, race, passcode (8 digits), set_code (e.g. LOB-001).
 3. For One Piece cards: Extract name, card_id (e.g. OP01-001), type (Leader/Character/Event/Stage), color, cost, power, counter.
-4. For Sports Cards: Extract player (full name), year (e.g. "2023"), brand (Topps/Panini/Upper Deck/Bowman/etc), set_name (e.g. "Prizm", "Chrome", "Donruss"), card_number, sport (baseball/basketball/football), team, variant (e.g. "Base", "Refractor", "Holo", "Rookie Card"), estimated_usd (your best market estimate).
+4. For Sports Cards: Extract player (full name), year (e.g. "2023"), brand (Topps/Panini/Upper Deck/Bowman/etc), set_name (e.g. "Prizm", "Chrome", "Donruss"), card_number, sport (baseball/basketball/football/soccer/etc), team, variant (e.g. "Base", "Refractor", "Holo", "Prizm", "Rookie Card"), is_graded (boolean), grade (e.g. "PSA 10", "BGS 9.5"), is_autograph (boolean), is_memorabilia (boolean - jersey/patch), estimated_usd (your best market estimate for this specific card condition).
 
 Respond with ONLY valid JSON in this format:
 {
@@ -203,7 +212,7 @@ Respond with ONLY valid JSON in this format:
 }
 
 For sports cards, include these additional fields in each candidate:
-- player, year, brand, set_name, card_number, sport, team, variant
+- player, year, brand, set_name, card_number, sport, team, variant, is_graded, grade, is_autograph, is_memorabilia
 
 If you cannot identify the card, set confidence to 0.`;
 
@@ -527,6 +536,10 @@ If you cannot identify the card, set confidence to 0.`;
                 sport: id.sport || null,
                 team: id.team || null,
                 variant: variantInfo,
+                is_graded: id.is_graded || false,
+                grade: id.grade || null,
+                is_autograph: id.is_autograph || false,
+                is_memorabilia: id.is_memorabilia || false,
                 estimated_usd: id.estimated_usd,
                 confidence: id.confidence,
                 source: "ai",
