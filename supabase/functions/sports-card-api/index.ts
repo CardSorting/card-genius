@@ -12,6 +12,7 @@ const corsHeaders = {
 const SearchParamsSchema = z.object({
   action: z.enum(["search", "lookup", "stats", "recent"]).default("search"),
   q: z.string().optional().nullable(),
+  game: z.enum(["mtg", "pokemon", "yugioh", "onepiece", "sports"]).optional().nullable(),
   sport: z.string().optional().nullable(),
   player: z.string().optional().nullable(),
   brand: z.string().optional().nullable(),
@@ -24,7 +25,7 @@ const SearchParamsSchema = z.object({
   is_memorabilia: z.preprocess((v: unknown) => v === "true", z.boolean()).optional(),
 });
 
-// Initialize Service Client once
+// Initialize Service Client
 let _serviceClient: any = null;
 const getServiceClient = () => {
   if (!_serviceClient) {
@@ -50,7 +51,6 @@ serve(async (req: Request) => {
         .select("*", { count: "exact" });
 
       if (params.q) {
-        // Use full text search or robust OR filter
         const searchTerm = params.q.trim();
         query = query.or(`player.ilike.%${searchTerm}%,brand.ilike.%${searchTerm}%,set_name.ilike.%${searchTerm}%`);
       }
@@ -68,28 +68,20 @@ serve(async (req: Request) => {
       const { data, count, error } = await query;
       if (error) throw error;
 
-      const results = (data || []).map((row: any) => ({
-        ...row,
-        source: row.estimate_count >= 2 ? "PlayMoreTCG" : "AI"
-      }));
-
       return new Response(JSON.stringify({
-        data: results,
+        data: data || [],
         meta: {
-          total: count || results.length,
+          total: count || (data ? data.length : 0),
           limit: params.limit,
           offset: params.offset,
           api: "PlayMoreTCG Sports Card Price Index",
-          version: "1.3",
+          version: "1.4",
         },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (params.action === "lookup") {
-      if (!params.card_key) {
-        throw new Error("card_key parameter required for lookup");
-      }
+      if (!params.card_key) throw new Error("card_key parameter required");
 
-      // 1. Get aggregated data from view
       const { data: indexData, error: indexError } = await serviceClient
         .from("sports_card_price_index")
         .select("*")
@@ -98,12 +90,9 @@ serve(async (req: Request) => {
 
       if (indexError) throw indexError;
       if (!indexData) {
-        return new Response(JSON.stringify({ error: "Card not found", card_key: params.card_key }), {
-          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(JSON.stringify({ error: "Card not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
-      // 2. Get history from raw table (exclude sensitive fields like scanned_by)
       const { data: history, error: historyError } = await serviceClient
         .from("sports_card_prices")
         .select("estimated_usd, confidence, source, created_at, variant, is_graded, grade, is_autograph, is_memorabilia")
@@ -113,75 +102,67 @@ serve(async (req: Request) => {
       if (historyError) throw historyError;
 
       return new Response(JSON.stringify({
-        data: {
-          ...indexData,
-          price_history: history || [],
-          source: indexData.estimate_count >= 2 ? "PlayMoreTCG" : "AI"
-        },
-      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-    } else if (params.action === "stats") {
-      const [{ count: totalEstimates, error: countError }, { data: breakdown, error: breakdownError }] = await Promise.all([
-        serviceClient.from("sports_card_prices").select("*", { count: "exact", head: true }),
-        serviceClient.rpc("get_sports_breakdown")
-      ]);
-
-      if (countError) throw countError;
-
-      let sports: Record<string, number> = {};
-
-      if (breakdownError) {
-        console.error("[sports-card-api] Stats breakdown RPC error:", breakdownError);
-        // Robust fallback
-        const { data: rawSports } = await serviceClient.from("sports_card_prices").select("sport");
-        for (const row of rawSports || []) {
-          const s = row.sport || "unknown";
-          sports[s] = (sports[s] || 0) + 1;
-        }
-      } else {
-        (breakdown || []).forEach((item: any) => {
-          sports[item.sport || "unknown"] = Number(item.count);
-        });
-      }
-
-      return new Response(JSON.stringify({
-        data: {
-          total_price_estimates: totalEstimates || 0,
-          sports_breakdown: sports,
-          api: "PlayMoreTCG Sports Card Price Index",
-          version: "1.3",
-        },
+        data: { ...indexData, price_history: history || [], source: indexData.estimate_count >= 2 ? "PlayMoreTCG" : "AI" },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (params.action === "recent") {
-      const { data, error } = await serviceClient
-        .from("sports_card_prices")
-        .select("player, brand, set_name, year, sport, estimated_usd, created_at, variant, is_graded, grade, is_autograph, is_memorabilia, image_url")
+      let query = serviceClient
+        .from("global_scans")
+        .select("*")
         .order("created_at", { ascending: false })
         .limit(params.limit || 20);
 
-      if (error) throw error;
+      if (params.game) {
+        query = query.eq("game", params.game);
+      }
+
+      const { data, error } = await query;
+
+      if (error || !data || data.length === 0) {
+        // Fallback for sports if no global scans yet
+        if (params.game === "sports" || !params.game) {
+          const { data: fallbackData } = await serviceClient
+            .from("sports_card_prices")
+            .select("player, brand, set_name, year, sport, estimated_usd, created_at, variant, image_url")
+            .order("created_at", { ascending: false })
+            .limit(params.limit || 20);
+
+          return new Response(JSON.stringify({
+            data: fallbackData?.map((s: any) => ({
+              game: "sports",
+              card_name: s.player,
+              card_image_url: s.image_url,
+              card_set: s.set_name,
+              estimated_usd: s.estimated_usd,
+              created_at: s.created_at
+            })) || [],
+            meta: { count: fallbackData?.length || 0, api: "PlayMoreTCG Unified Scan Index", version: "1.4" }
+          }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+        if (error) throw error;
+      }
 
       return new Response(JSON.stringify({
         data: data || [],
-        meta: {
-          count: data?.length || 0,
-          api: "PlayMoreTCG Sports Card Price Index",
-          version: "1.3",
-        },
+        meta: { count: data?.length || 0, api: "PlayMoreTCG Unified Scan Index", version: "1.4" },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-    } else {
-      return new Response(JSON.stringify({ error: "Unknown action. Use: search, lookup, stats, recent" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    } else if (params.action === "stats") {
+      const { count: totalEstimates, error: countError } = await serviceClient
+        .from("sports_card_prices")
+        .select("*", { count: "exact", head: true });
+
+      if (countError) throw countError;
+
+      return new Response(JSON.stringify({
+        data: { total_price_estimates: totalEstimates || 0, api: "PlayMoreTCG Sports Card Price Index", version: "1.4" },
+      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    return new Response(JSON.stringify({ error: "Unknown action" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     console.error("[sports-card-api] Error:", e);
-    return new Response(JSON.stringify({
-      error: e instanceof Error ? e.message : "Unknown error",
-    }), {
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

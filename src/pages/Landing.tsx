@@ -5,7 +5,7 @@ import HeroSection from "@/components/landing/HeroSection";
 import RecentScansFeed from "@/components/landing/RecentScansFeed";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import FeaturesSection from "@/components/landing/FeaturesSection";
-import GamesSection from "@/components/landing/GamesSection";
+import RecentScansTabs from "@/components/landing/RecentScansTabs";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
 import PricingSection from "@/components/landing/PricingSection";
 import SportsPricingSection from "@/components/landing/SportsPricingSection";
@@ -19,7 +19,7 @@ const Landing = () => {
       <RecentScansFeed />
       <HowItWorksSection />
       <FeaturesSection />
-      <GamesSection />
+      <RecentScansTabs />
       <TestimonialsSection />
       <PricingSection />
       <SportsPricingSection />
