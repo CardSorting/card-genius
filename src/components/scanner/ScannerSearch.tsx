@@ -89,6 +89,10 @@ export const ScannerSearch = ({ game, onSelect, onQuickAdd }: ScannerSearchProps
                     }));
                     setResults(mapped || []);
                 }
+            } else if (game === "sports") {
+                // No free sports card search API available
+                // Sports cards rely on AI scanning for identification
+                setResults([]);
             }
         } catch (err) {
             console.error("Search error:", err);
