@@ -39,6 +39,7 @@ import Checkout from "@/pages/Checkout";
 import AdminDashboard from "@/pages/AdminDashboard";
 import Order from "@/pages/Order";
 import SportsCardPricingDocs from "@/pages/SportsCardPricingDocs";
+import PrimalFormat from "@/pages/PrimalFormat";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -85,6 +86,7 @@ const App = () => (
               <Route path="/order/:id" element={<Order />} />
               <Route path="/docs/sports-card-pricing" element={<SportsCardPricingDocs />} />
               <Route path="/api/v1/sports-card-pricing" element={<SportsCardPricingDocs />} />
+              <Route path="/primal" element={<PrimalFormat />} />
 
               {/* Public marketplace */}
               <Route path="/marketplace" element={<Navigate to="/" replace />} />

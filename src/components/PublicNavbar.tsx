@@ -104,23 +104,6 @@ const PublicNavbar = () => {
             </NavigationMenuList>
           </NavigationMenu>
 
-          <Link to="/custom-playmat">
-            <Button variant="ghost" size="sm" className={cn(
-              "text-xs font-black uppercase tracking-widest transition-all hover:bg-white/5 rounded-full px-5 h-9",
-              location.pathname === "/custom-playmat" ? "text-primary" : "text-muted-foreground hover:text-foreground"
-            )}>
-              Custom Playmats
-            </Button>
-          </Link>
-
-          <Link to="/docs/sports-card-pricing">
-            <Button variant="ghost" size="sm" className={cn(
-              "text-xs font-black uppercase tracking-widest transition-all hover:bg-white/5 rounded-full px-5 h-9",
-              location.pathname === "/docs/sports-card-pricing" ? "text-primary" : "text-muted-foreground hover:text-foreground"
-            )}>
-              Pricing API
-            </Button>
-          </Link>
 
           <div className="h-5 w-[1px] bg-white/10 mx-4" />
 
