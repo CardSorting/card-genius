@@ -456,6 +456,63 @@ If you cannot identify the card, set confidence to 0.`;
 
           console.log(`[scan-card] Sports card identified: ${displayName} - ${setInfo} (${variantInfo})`);
 
+          // Build normalized card_key for price index
+          const cardKey = [
+            displayName.toLowerCase().trim(),
+            (id.year || "").trim(),
+            (id.brand || "").toLowerCase().trim(),
+            (id.set_name || "").toLowerCase().trim(),
+            (id.card_number || "").trim(),
+            (id.sport || "").toLowerCase().trim(),
+          ].join("|");
+
+          // Record AI price estimate in the price index
+          if (id.estimated_usd && id.estimated_usd > 0) {
+            try {
+              const serviceClient = createClient(
+                Deno.env.get("SUPABASE_URL") ?? "",
+                Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+              );
+              await serviceClient.from("sports_card_prices").insert({
+                card_key: cardKey,
+                player: displayName,
+                year: id.year || null,
+                brand: id.brand || null,
+                set_name: id.set_name || null,
+                card_number: id.card_number || null,
+                sport: id.sport || null,
+                team: id.team || null,
+                variant: variantInfo,
+                estimated_usd: id.estimated_usd,
+                confidence: id.confidence || 0.5,
+                source: "ai",
+                scanned_by: user.id,
+              });
+              console.log(`[scan-card] Price estimate recorded: ${cardKey} = $${id.estimated_usd}`);
+            } catch (priceErr) {
+              console.error(`[scan-card] Failed to record price estimate:`, priceErr);
+            }
+          }
+
+          // Check if we have existing price data for this card
+          let indexedPrice = id.estimated_usd ? String(id.estimated_usd) : undefined;
+          let priceSource = id.estimated_usd ? "AI" : null;
+          try {
+            const serviceClient = createClient(
+              Deno.env.get("SUPABASE_URL") ?? "",
+              Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+            );
+            const { data: priceData } = await serviceClient
+              .from("sports_card_price_index")
+              .select("avg_price_usd, estimate_count")
+              .eq("card_key", cardKey)
+              .single();
+            if (priceData && priceData.estimate_count > 1) {
+              indexedPrice = String(priceData.avg_price_usd);
+              priceSource = "PlayMoreTCG";
+            }
+          } catch { /* use AI estimate */ }
+
           candidates.push({
             card_id: `sports-${crypto.randomUUID()}`,
             card_name: displayName,
@@ -468,8 +525,8 @@ If you cannot identify the card, set confidence to 0.`;
             description: `${variantInfo}${id.team ? ` · ${id.team}` : ""}`,
             rarity: variantInfo,
             confidence: id.confidence || 0.5,
-            prices: id.estimated_usd ? { usd: String(id.estimated_usd) } : undefined,
-            price_source: id.estimated_usd ? "AI" : null,
+            prices: indexedPrice ? { usd: indexedPrice } : undefined,
+            price_source: priceSource,
           });
         } catch (err) {
           console.error(`[scan-card] Sports card process failed:`, err);
