@@ -1,11 +1,55 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// --- Schema Definitions ---
+
+const SportsCardIdentificationSchema = z.object({
+  player: z.string().min(1),
+  year: z.string().optional().nullable(),
+  brand: z.string().optional().nullable(),
+  set_name: z.string().optional().nullable(),
+  card_number: z.string().optional().nullable(),
+  sport: z.string().optional().nullable(),
+  team: z.string().optional().nullable(),
+  variant: z.string().optional().nullable().default("Base"),
+  estimated_usd: z.number().optional().nullable(),
+  confidence: z.number().min(0).max(1),
+});
+
+type SportsCardIdentification = z.infer<typeof SportsCardIdentificationSchema>;
+
+const ScanRequestBodySchema = z.object({
+  image: z.string().min(100), // Basic sanity check for base64
+  game: z.enum(["mtg", "yugioh", "onepiece", "sports"]).default("mtg"),
+});
+
+// --- Utilities ---
+
+const normalizeKey = (parts: (string | null | undefined)[]) => {
+  return parts
+    .map(p => (p || "").toLowerCase().replace(/[^a-z0-9]/g, "").trim())
+    .join("|");
+};
+
+// Initialize Service Client once (lazy initialization)
+let _serviceClient: any = null;
+const getServiceClient = () => {
+  if (!_serviceClient) {
+    _serviceClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+  }
+  return _serviceClient;
+};
+
+// ... (other interfaces kept for reference or legacy)
 interface YgoCardIdentification {
   name: string;
   type: string;
@@ -40,20 +84,6 @@ interface OnepieceCardIdentification {
   confidence: number;
 }
 
-interface SportsCardIdentification {
-  name: string;
-  player: string;
-  year?: string;
-  brand?: string;
-  set_name?: string;
-  card_number?: string;
-  sport?: string;
-  team?: string;
-  variant?: string;
-  estimated_usd?: number;
-  confidence: number;
-}
-
 interface UniversalIdentification {
   game: "mtg" | "yugioh" | "onepiece" | "sports";
   data: Identification;
@@ -77,7 +107,7 @@ async function fetchWithTimeout(url: string, options: any, timeoutMs = 25000) {
   }
 }
 
-serve(async (req) => {
+serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -119,10 +149,19 @@ serve(async (req) => {
     }
 
     const body = await req.json();
-    const { image, game = "mtg" } = body;
+    const parseResult = ScanRequestBodySchema.safeParse(body);
+
+    if (!parseResult.success) {
+      console.error("[scan-card] Invalid request body:", parseResult.error);
+      return new Response(JSON.stringify({ error: "Invalid request body", details: parseResult.error }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { image, game } = parseResult.data;
 
     // Payload size validation (approx 5MB base64)
-    if (image && image.length > 5 * 1024 * 1024) {
+    if (image.length > 5 * 1024 * 1024) {
       return new Response(JSON.stringify({ error: "Image too large (max 5MB)" }), {
         status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -446,34 +485,39 @@ If you cannot identify the card, set confidence to 0.`;
         }
       }
     } else if (detectedGame === "sports") {
+      const serviceClient = getServiceClient();
+
       for (const rawId of identifications.slice(0, 3)) {
-        const id = rawId as SportsCardIdentification;
+        // Use Zod to parse/validate the AI output
+        const parseResult = SportsCardIdentificationSchema.safeParse(rawId);
+        if (!parseResult.success) {
+          console.warn("[scan-card] Invalid sports identification from AI:", parseResult.error);
+          continue;
+        }
+
+        const id = parseResult.data;
         try {
           const sportLabel = id.sport ? id.sport.charAt(0).toUpperCase() + id.sport.slice(1) : "Sports";
-          const displayName = id.player || id.name || "Unknown Player";
+          const displayName = id.player;
           const setInfo = [id.year, id.brand, id.set_name].filter(Boolean).join(" ");
           const variantInfo = id.variant || "Base";
 
           console.log(`[scan-card] Sports card identified: ${displayName} - ${setInfo} (${variantInfo})`);
 
-          // Build normalized card_key for price index
-          const cardKey = [
-            displayName.toLowerCase().trim(),
-            (id.year || "").trim(),
-            (id.brand || "").toLowerCase().trim(),
-            (id.set_name || "").toLowerCase().trim(),
-            (id.card_number || "").trim(),
-            (id.sport || "").toLowerCase().trim(),
-          ].join("|");
+          // Build robust normalized card_key
+          const cardKey = normalizeKey([
+            id.player,
+            id.year,
+            id.brand,
+            id.set_name,
+            id.card_number,
+            id.sport
+          ]);
 
           // Record AI price estimate in the price index
           if (id.estimated_usd && id.estimated_usd > 0) {
             try {
-              const serviceClient = createClient(
-                Deno.env.get("SUPABASE_URL") ?? "",
-                Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-              );
-              await serviceClient.from("sports_card_prices").insert({
+              const { error: insertError } = await serviceClient.from("sports_card_prices").insert({
                 card_key: cardKey,
                 player: displayName,
                 year: id.year || null,
@@ -484,34 +528,36 @@ If you cannot identify the card, set confidence to 0.`;
                 team: id.team || null,
                 variant: variantInfo,
                 estimated_usd: id.estimated_usd,
-                confidence: id.confidence || 0.5,
+                confidence: id.confidence,
                 source: "ai",
-                scanned_by: user.id,
+                scanned_by: user.id || null, // Ensure fallback to null if user missing (though auth check should prevent)
               });
+              if (insertError) throw insertError;
               console.log(`[scan-card] Price estimate recorded: ${cardKey} = $${id.estimated_usd}`);
             } catch (priceErr) {
-              console.error(`[scan-card] Failed to record price estimate:`, priceErr);
+              console.error(`[scan-card] Failed to record price estimate for ${cardKey}:`, priceErr);
+              // Non-fatal, continue processing
             }
           }
 
           // Check if we have existing price data for this card
           let indexedPrice = id.estimated_usd ? String(id.estimated_usd) : undefined;
           let priceSource = id.estimated_usd ? "AI" : null;
+
           try {
-            const serviceClient = createClient(
-              Deno.env.get("SUPABASE_URL") ?? "",
-              Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-            );
             const { data: priceData } = await serviceClient
               .from("sports_card_price_index")
               .select("avg_price_usd, estimate_count")
               .eq("card_key", cardKey)
-              .single();
-            if (priceData && priceData.estimate_count > 1) {
+              .maybeSingle(); // Better than .single() to avoid 406 on missing
+
+            if (priceData && priceData.estimate_count >= 2) {
               indexedPrice = String(priceData.avg_price_usd);
               priceSource = "PlayMoreTCG";
             }
-          } catch { /* use AI estimate */ }
+          } catch (indexErr) {
+            console.warn(`[scan-card] Failed to fetch price index for ${cardKey}:`, indexErr);
+          }
 
           candidates.push({
             card_id: `sports-${crypto.randomUUID()}`,
@@ -524,12 +570,12 @@ If you cannot identify the card, set confidence to 0.`;
             attribute: id.team || "",
             description: `${variantInfo}${id.team ? ` · ${id.team}` : ""}`,
             rarity: variantInfo,
-            confidence: id.confidence || 0.5,
+            confidence: id.confidence,
             prices: indexedPrice ? { usd: indexedPrice } : undefined,
             price_source: priceSource,
           });
         } catch (err) {
-          console.error(`[scan-card] Sports card process failed:`, err);
+          console.error(`[scan-card] Sports card process failed for candidate:`, err);
         }
       }
     }
