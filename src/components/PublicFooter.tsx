@@ -6,6 +6,7 @@ const footerSections = [
     title: "Product",
     links: [
       { to: "/features", label: "Features" },
+      { to: "/primal", label: "Primal Format" },
       { to: "/pricing", label: "Pricing" },
       { to: "/auth", label: "Get Started" },
     ],
