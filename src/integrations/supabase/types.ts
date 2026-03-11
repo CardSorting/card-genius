@@ -473,6 +473,45 @@ export type Database = {
         }
         Relationships: []
       }
+      global_scans: {
+        Row: {
+          card_image_url: string | null
+          card_name: string
+          card_number: string | null
+          card_set: string | null
+          created_at: string
+          estimated_usd: number | null
+          game: Database["public"]["Enums"]["game_type"]
+          id: string
+          rarity: string | null
+          scanned_by: string | null
+        }
+        Insert: {
+          card_image_url?: string | null
+          card_name: string
+          card_number?: string | null
+          card_set?: string | null
+          created_at?: string
+          estimated_usd?: number | null
+          game: Database["public"]["Enums"]["game_type"]
+          id?: string
+          rarity?: string | null
+          scanned_by?: string | null
+        }
+        Update: {
+          card_image_url?: string | null
+          card_name?: string
+          card_number?: string | null
+          card_set?: string | null
+          created_at?: string
+          estimated_usd?: number | null
+          game?: Database["public"]["Enums"]["game_type"]
+          id?: string
+          rarity?: string | null
+          scanned_by?: string | null
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           content: string
@@ -862,7 +901,12 @@ export type Database = {
           confidence: number
           created_at: string
           estimated_usd: number
+          grade: string | null
           id: string
+          image_url: string | null
+          is_autograph: boolean | null
+          is_graded: boolean | null
+          is_memorabilia: boolean | null
           player: string
           scanned_by: string | null
           set_name: string | null
@@ -879,7 +923,12 @@ export type Database = {
           confidence?: number
           created_at?: string
           estimated_usd: number
+          grade?: string | null
           id?: string
+          image_url?: string | null
+          is_autograph?: boolean | null
+          is_graded?: boolean | null
+          is_memorabilia?: boolean | null
           player: string
           scanned_by?: string | null
           set_name?: string | null
@@ -896,7 +945,12 @@ export type Database = {
           confidence?: number
           created_at?: string
           estimated_usd?: number
+          grade?: string | null
           id?: string
+          image_url?: string | null
+          is_autograph?: boolean | null
+          is_graded?: boolean | null
+          is_memorabilia?: boolean | null
           player?: string
           scanned_by?: string | null
           set_name?: string | null
@@ -1037,6 +1091,11 @@ export type Database = {
           card_key: string | null
           card_number: string | null
           estimate_count: number | null
+          grade: string | null
+          image_url: string | null
+          is_autograph: boolean | null
+          is_graded: boolean | null
+          is_memorabilia: boolean | null
           last_updated: string | null
           max_price_usd: number | null
           min_price_usd: number | null
@@ -1051,10 +1110,20 @@ export type Database = {
       }
     }
     Functions: {
+      get_sports_breakdown: {
+        Args: never
+        Returns: {
+          count: number
+          sport: string
+        }[]
+      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      normalize_sports_key: { Args: { val: string }; Returns: string }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
-      [_ in never]: never
+      game_type: "mtg" | "pokemon" | "yugioh" | "onepiece" | "sports"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1181,6 +1250,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      game_type: ["mtg", "pokemon", "yugioh", "onepiece", "sports"],
+    },
   },
 } as const
