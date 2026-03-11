@@ -4,6 +4,7 @@ import PublicFooter from "@/components/PublicFooter";
 import { Badge } from "@/components/ui/badge";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import SeoHead from "@/components/SeoHead";
 
 const faqCategories = [
   {
@@ -52,6 +53,24 @@ const FAQ = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <SeoHead title="FAQ — PlayMoreTCG Help Center" description="Find answers to common questions about PlayMoreTCG card scanning, deck building, collection management, billing, and technical support." ogUrl="https://playmoretcg.com/faq" />
+      {/* FAQ structured data for rich results */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faqCategories.flatMap((cat) =>
+              cat.items.map((item) => ({
+                "@type": "Question",
+                name: item.q,
+                acceptedAnswer: { "@type": "Answer", text: item.a },
+              }))
+            ),
+          }),
+        }}
+      />
       <PublicNavbar />
 
       <section className="relative overflow-hidden">

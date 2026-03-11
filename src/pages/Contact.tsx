@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, MessageSquare, Clock, MapPin, Send } from "lucide-react";
+import SeoHead from "@/components/SeoHead";
 
 const contactInfo = [
   { icon: Mail, title: "Email Us", detail: "support@cardvault.app", desc: "We respond within 24 hours." },
@@ -33,6 +34,7 @@ const Contact = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <SeoHead title="Contact PlayMoreTCG — Support & Inquiries" description="Get in touch with PlayMoreTCG. Reach our support team for questions about card scanning, deck building, or your account." ogUrl="https://playmoretcg.com/contact" />
       <PublicNavbar />
 
       <section className="relative overflow-hidden">
