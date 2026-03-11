@@ -1,10 +1,11 @@
 import { CheckCircle2 } from "lucide-react";
 
 const integrations = [
-  { name: "Shopify", logo: "/src/assets/logos/shopify.svg" },
+  { name: "Shopify", logo: "/src/assets/logos/icons8-shopify.svg" },
   { name: "eBay", logo: "/src/assets/logos/EBay_logo.svg" },
   { name: "TCGplayer", logo: "/src/assets/logos/TCGplayer_Logo.svg" },
-  { name: "WooCommerce", logo: "/src/assets/logos/woocommerce.svg" },
+  { name: "WooCommerce", logo: "/src/assets/logos/icons8-woocommerce.svg" },
+  { name: "Cardmarket", logo: "/src/assets/logos/cardmarket.svg" },
 ];
 
 const IntegrationsGrid = () => {
