@@ -39,7 +39,7 @@ const HeroSection = () => (
 
       {/* Value prop — specific, concrete */}
       <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg md:max-w-2xl md:text-xl font-medium">
-        Manual entry is a waste of your most valuable resource: <span className="text-foreground font-bold">Time</span>. <span className="font-bold text-foreground underline decoration-primary/30">PlayMoreTCG</span> eliminates the friction with lightning-fast scanning and automated inventory management. Turn your physical stacks into a digital powerhouse in seconds.
+        For professional stores, manual entry is a direct leak in profit. <span className="font-bold text-foreground underline decoration-primary/30">PlayMoreTCG</span> turns hours of labor into seconds of scanning. Populate your digital storefront—Shopify, eBay, TCGplayer—faster than your competition.
       </p>
 
       {/* Primary + Secondary CTA */}
@@ -49,7 +49,7 @@ const HeroSection = () => (
             size="lg"
             className="h-14 gap-2 rounded-full px-10 text-lg font-black shadow-2xl shadow-primary/30 transition-all hover:scale-[1.08] hover:shadow-primary/50 sm:px-12 bg-primary hover:bg-primary/90"
           >
-            Start Your Digital Shop Now
+            Scale Your Store Revenue
             <ArrowRight className="h-5 w-5" />
           </Button>
         </Link>

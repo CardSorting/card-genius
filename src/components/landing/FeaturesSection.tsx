@@ -4,11 +4,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ScanLine, DollarSign, Layers, Brain, Archive, Zap, Shield, ArrowRight } from "lucide-react";
 
 const features = [
-  { icon: Brain, title: "Precision Cataloging Assistant", desc: "Our advanced vision systems handle manual entry so you don't have to. Focus on building your business, not typing data.", tag: "Efficiency" },
-  { icon: Shield, title: "Modern Shop Protection", desc: "Stay competitive in a digital-first market. Advanced scanning speeds allow small teams to achieve institutional-grade results.", tag: "Growth" },
-  { icon: ScanLine, title: "Instant Inventory Sync", desc: "Sync your entire collection to leading marketplaces in minutes. Professional listing tools for every collector.", tag: "Liquidity" },
-  { icon: Zap, title: "Market Value Intelligence", desc: "Institutional-grade price tracking across all sets. Know the true value of your assets with precision-engineered data.", tag: "Intelligence" },
-  { icon: Archive, title: "Secure Inventory Vault", desc: "Financial-grade indexing protected by encrypted verification. Your collection, secured by the best in the business.", tag: "Security" },
+  { icon: Brain, title: "Precision Cataloging Assistant", desc: "Our advanced vision systems handle manual entry so you don't have to. Turn labor hours into revenue instead of data entry.", tag: "Revenue" },
+  { icon: Shield, title: "Professional Store Scaling", desc: "Populate your digital shelves faster than the competition. Advanced scanning allows small teams to achieve institutional-grade volume.", tag: "Store Growth" },
+  { icon: ScanLine, title: "Omnichannel Inventory Sync", desc: "Sync your inventory to Shopify, eBay, TCGplayer, WooCommerce, and Cardmarket in minutes. Professional reach for every store.", tag: "Integration" },
+  { icon: Zap, title: "Market-Leading Intelligence", desc: "Institutional-grade price tracking across all sets. Secure your margins with precision-engineered market data.", tag: "Market Edge" },
+  { icon: Archive, title: "Secure Inventory Vault", desc: "Financial-grade indexing protected by encrypted verification. Your store's most valuable assets, secured by the best.", tag: "Security" },
 ];
 
 const FeaturesSection = () => (
@@ -16,8 +16,8 @@ const FeaturesSection = () => (
     <div className="container">
       <div className="mb-16 text-center">
         <p className="mb-2 text-xs font-black uppercase tracking-[0.4em] text-primary">Advanced Business Tools</p>
-        <h2 className="text-3xl font-black tracking-tight md:text-6xl">Manual Entry is a Burden.</h2>
-        <p className="mt-3 text-muted-foreground text-xl">The market is evolving. Elevate your collection management with professional-grade tools.</p>
+        <h2 className="text-3xl font-black tracking-tight md:text-6xl text-foreground">Turn Hours into Money.</h2>
+        <p className="mt-3 text-muted-foreground text-xl">Manual entry is for the competition. Professional stores use <span className="text-primary font-bold italic">PlayMoreTCG</span> to dominate the digital shelf.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

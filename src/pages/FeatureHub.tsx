@@ -51,7 +51,7 @@ const FeatureHub = () => {
                 },
                 {
                     title: "My Shop",
-                    description: "Manage your inventory and sales",
+                    description: "Scale your store revenue with automated listing tools",
                     icon: Store,
                     to: "/dashboard/shop",
                     color: "bg-rose-500/10 text-rose-500 border-rose-500/20",
@@ -70,7 +70,7 @@ const FeatureHub = () => {
             features: [
                 {
                     title: "Professional Builder",
-                    description: "Auto-build optimized decks with advanced analysis",
+                    description: "Turn collections into tournament-ready inventory in seconds",
                     icon: Sparkles,
                     to: "/dashboard/decks/auto-builder",
                     color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
