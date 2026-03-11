@@ -14,11 +14,11 @@ const FinalCtaSection = () => (
       </div>
 
       <h2 className="mx-auto max-w-4xl text-4xl font-black tracking-tight md:text-7xl">
-        The Future Of <br />
-        <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent italic underline decoration-primary/30">Modern Collecting.</span>
+        The Revenue Engine <br />
+        <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent italic underline decoration-primary/30">For Modern Stores.</span>
       </h2>
       <p className="mx-auto mt-4 max-w-2xl text-muted-foreground text-xl">
-        Manual data entry is a burden—let us help. Focus on the <span className="text-foreground font-black uppercase">Game</span>, while our precision scanner handles the rest.
+        Stop leaking profit to manual labor. Join the high-volume sellers dominating the <span className="text-foreground font-black uppercase tracking-tight">Digital Shelf</span>.
       </p>
 
       <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
@@ -27,7 +27,7 @@ const FinalCtaSection = () => (
             size="lg"
             className="h-12 gap-2 rounded-full px-10 text-base font-semibold shadow-lg shadow-primary/25 transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/35"
           >
-            Build Your First Deck — Free <ArrowRight className="h-4 w-4" />
+            Scale Your Revenue — Free Account <ArrowRight className="h-4 w-4" />
           </Button>
         </Link>
       </div>

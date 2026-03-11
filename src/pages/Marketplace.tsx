@@ -9,16 +9,16 @@ import { Button } from "@/components/ui/button";
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
 import SeoHead from "@/components/SeoHead";
-import CustomPlaymatBanner from "@/components/marketplace/CustomPlaymatBanner";
 import MarketplaceToolbar from "@/components/marketplace/MarketplaceToolbar";
 import ListingCard, { type MarketListing } from "@/components/marketplace/ListingCard";
 import FusedHeroSection from "@/components/marketplace/FusedHeroSection";
+import RecentScansFeed from "@/components/landing/RecentScansFeed";
 import RecentScansTabs from "@/components/landing/RecentScansTabs";
 import FeaturesSection from "@/components/landing/FeaturesSection";
+import IntegrationsGrid from "@/components/landing/IntegrationsGrid";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
 import FinalCtaSection from "@/components/landing/FinalCtaSection";
-import HomePlaymatFaqSection from "@/components/marketplace/HomePlaymatFaqSection";
 
 const GAME_LABELS: Record<string, string> = {
   mtg: "Magic: The Gathering",
@@ -132,13 +132,15 @@ const Marketplace = () => {
       <PublicNavbar />
 
       <main className="flex-1 px-4 py-6 sm:px-6 max-w-7xl mx-auto w-full space-y-8">
-        {/* We only show the Fused Hero on the main homepage. If there is a search or a game query, we hide the main hero. */}
         {showHomepage && (
-          <FusedHeroSection
-            search={search}
-            onSearchChange={setSearch}
-            totalListings={listings?.length || 0}
-          />
+          <>
+            <FusedHeroSection
+              search={search}
+              onSearchChange={setSearch}
+              totalListings={listings?.length || 0}
+            />
+            <RecentScansFeed />
+          </>
         )}
 
         {/* Recent Scans Tabs - Replaces Category Cards */}
@@ -149,15 +151,7 @@ const Marketplace = () => {
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : showHomepage ? (
-          <>
-            {/* Custom Playmat Banner */}
-            <div className="pb-4">
-              <CustomPlaymatBanner />
-            </div>
-
-            {/* Playmat FAQ */}
-            <HomePlaymatFaqSection />
-          </>
+          <div className="pb-4" />
         ) : (
           <>
             {/* Filtered / Search results */}
@@ -224,6 +218,7 @@ const Marketplace = () => {
       {showHomepage && (
         <div className="w-full">
           <FeaturesSection />
+          <IntegrationsGrid />
           <HowItWorksSection />
           <TestimonialsSection />
           <FinalCtaSection />

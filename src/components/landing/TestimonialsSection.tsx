@@ -3,31 +3,31 @@ import { Star } from "lucide-react";
 
 const testimonials = [
   {
-    name: "Jake M.",
-    role: "Competitive Pokémon Player",
-    quote: "Smart Suggest found a rogue Gardevoir build I never would have thought of. Went 6-2 at regionals with it.",
-    game: "Pokémon",
+    name: "Marcus V.",
+    role: "LGS Store Owner",
+    quote: "We processed 5,000 bulk cards in a single afternoon. That's labor we used to spend days on. PlayMoreTCG is now our primary intake engine.",
+    game: "Store Growth",
     rating: 5,
   },
   {
-    name: "Priya S.",
-    role: "MTG Commander Enthusiast",
-    quote: "Finally an app that understands color identity and mana math. My Prossh deck has never been more consistent.",
-    game: "Magic",
+    name: "Sarah L.",
+    role: "Power Seller (eBay/TCGplayer)",
+    quote: "Omnichannel sync is a game changer. I list on three platforms at once with zero manual entry. My monthly revenue is up 40%.",
+    game: "Market Edge",
     rating: 5,
   },
   {
-    name: "Carlos R.",
-    role: "Yu-Gi-Oh! Local Champion",
-    quote: "The ratio science is legit. It nailed my starter density and even suggested a satellite engine I didn't know I had cards for.",
-    game: "Yu-Gi-Oh!",
+    name: "David K.",
+    role: "Professional Bulk Vendor",
+    quote: "The valuation precision is unmatched. I finally have real-time visibility into my total inventory value across all sets.",
+    game: "Inventory IQ",
     rating: 5,
   },
   {
-    name: "Emily T.",
-    role: "Casual Collector → Competitor",
-    quote: "I just wanted to catalog my collection. Now I'm building decks I actually win with. This app turned me into a player.",
-    game: "All Games",
+    name: "Elena G.",
+    role: "High-Volume Trader",
+    quote: "I migrated my entire inventory from spreadsheets to PlayMoreTCG in less than a day. The scanning speed is literally magic.",
+    game: "Migration",
     rating: 5,
   },
 ];
@@ -37,8 +37,8 @@ const TestimonialsSection = () => (
     <div className="container">
       <div className="mb-16 text-center">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">Community</p>
-        <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Players are winning more</h2>
-        <p className="mt-3 text-muted-foreground">Real results from real players. No fluff.</p>
+        <h2 className="text-3xl font-black tracking-tight md:text-4xl">Professional Stores are Scaling</h2>
+        <p className="mt-3 text-muted-foreground italic">Real ROI from professional sellers. No fluff.</p>
       </div>
 
       <div className="mx-auto grid max-w-5xl gap-5 sm:grid-cols-2">

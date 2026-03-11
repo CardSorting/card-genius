@@ -33,13 +33,13 @@ const HeroSection = () => (
         Stop Deckbuilding in the Dark.
         <br />
         <span className="bg-gradient-to-r from-primary via-primary/80 to-accent bg-clip-text text-transparent italic underline decoration-primary/30">
-          Scan Your Success.
+          Populate Your Shop.
         </span>
       </h1>
 
       {/* Value prop — specific, concrete */}
       <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg md:max-w-2xl md:text-xl font-medium">
-        For professional stores, manual entry is a direct leak in profit. <span className="font-bold text-foreground underline decoration-primary/30">PlayMoreTCG</span> turns hours of labor into seconds of scanning. Populate your digital storefront—Shopify, eBay, TCGplayer—faster than your competition.
+        Manual entry is a business failure. <span className="font-bold text-foreground underline decoration-primary/30 italic">PlayMoreTCG</span> turns physical bulk into liquid digital assets in seconds. Scale your storefront across all major marketplaces with zero friction.
       </p>
 
       {/* Primary + Secondary CTA */}

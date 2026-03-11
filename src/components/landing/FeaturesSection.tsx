@@ -6,7 +6,7 @@ import { ScanLine, DollarSign, Layers, Brain, Archive, Zap, Shield, ArrowRight }
 const features = [
   { icon: Brain, title: "Precision Cataloging Assistant", desc: "Our advanced vision systems handle manual entry so you don't have to. Turn labor hours into revenue instead of data entry.", tag: "Revenue" },
   { icon: Shield, title: "Professional Store Scaling", desc: "Populate your digital shelves faster than the competition. Advanced scanning allows small teams to achieve institutional-grade volume.", tag: "Store Growth" },
-  { icon: ScanLine, title: "Omnichannel Inventory Sync", desc: "Sync your inventory to Shopify, eBay, TCGplayer, WooCommerce, and Cardmarket in minutes. Professional reach for every store.", tag: "Integration" },
+  { icon: ScanLine, title: "Omnichannel Listing Engine", desc: "Native sync with Shopify, eBay, TCGplayer, WooCommerce, and Cardmarket. Turn a single scan into 5 live listings instantly.", tag: "Seamless" },
   { icon: Zap, title: "Market-Leading Intelligence", desc: "Institutional-grade price tracking across all sets. Secure your margins with precision-engineered market data.", tag: "Market Edge" },
   { icon: Archive, title: "Secure Inventory Vault", desc: "Financial-grade indexing protected by encrypted verification. Your store's most valuable assets, secured by the best.", tag: "Security" },
 ];

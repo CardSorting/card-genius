@@ -6,20 +6,20 @@ const steps = [
   {
     step: "01",
     icon: Camera,
-    title: "Scan Any Card",
-    desc: "Point your phone camera or type a name. Our system identifies the card, set, and edition instantly across Pokémon, Magic, and Yu-Gi-Oh!.",
+    title: "Digital Asset Intake",
+    desc: "Rapid scanning identifies card, set, and edition instantly across Pokémon, Magic, and Yu-Gi-Oh!. Turn physical bulk into digital assets in seconds.",
   },
   {
     step: "02",
     icon: DollarSign,
-    title: "Set Your Price",
-    desc: "Add your own custom price to each card. Track your collection's total value at a glance — your prices, your way.",
+    title: "Market-Sync Valuation",
+    desc: "Automated price tracking ensures your inventory is always valued at peak market rates. Secure your margins with institutional-grade data.",
   },
   {
     step: "03",
     icon: Layers,
-    title: "Build & Compete",
-    desc: "For MTG & Yu-Gi-Oh! players — our platform builds tournament-ready decks from your actual collection, optimized for synergies and the current meta.",
+    title: "Omnichannel Deployment",
+    desc: "Push your inventory to Shopify, eBay, and TCGplayer instantly. Professional reach for high-volume sellers with zero manual friction.",
   },
 ];
 
@@ -30,11 +30,11 @@ const HowItWorksSection = () => (
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
           How It Works
         </p>
-        <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
-          Scan, price, and play in three steps
+        <h2 className="text-3xl font-black tracking-tight md:text-4xl text-foreground">
+          Your Digital Revenue Engine
         </h2>
         <p className="mt-3 text-muted-foreground">
-          No setup. No learning curve. Just smarter collecting.
+          Zero manual entry. Infinite market reach. Scalable business growth.
         </p>
       </div>
 

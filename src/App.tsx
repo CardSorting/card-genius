@@ -6,7 +6,6 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { GameProvider } from "@/hooks/useGameContext";
 import AppLayout from "@/components/AppLayout";
-import Landing from "@/pages/Landing";
 import Index from "@/pages/Index";
 import Features from "@/pages/Features";
 import About from "@/pages/About";
@@ -66,8 +65,9 @@ const App = () => (
           <BrowserRouter>
             <Routes>
               {/* Public marketing pages */}
+              {/* Public marketing pages (Unified Home) */}
               <Route path="/" element={<Marketplace />} />
-              <Route path="/landing" element={<Landing />} />
+              <Route path="/landing" element={<Navigate to="/" replace />} />
               <Route path="/features" element={<Features />} />
               <Route path="/about" element={<About />} />
               <Route path="/blog" element={<Blog />} />
