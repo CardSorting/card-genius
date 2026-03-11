@@ -69,10 +69,10 @@ const FeatureHub = () => {
             title: "Deck Building",
             features: [
                 {
-                    title: "AI Deck Builder",
-                    description: "Auto-build optimized decks with AI analysis",
+                    title: "Professional Builder",
+                    description: "Auto-build optimized decks with advanced analysis",
                     icon: Sparkles,
-                    to: "/dashboard/decks/ai-builder",
+                    to: "/dashboard/decks/auto-builder",
                     color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
                 },
                 {
@@ -109,7 +109,7 @@ const FeatureHub = () => {
             title: "Tools & Resources",
             features: [
                 {
-                    title: "AI Judge",
+                    title: "Rules Expert",
                     description: "Get instant rule clarifications",
                     icon: Gavel,
                     to: "/dashboard/judge",

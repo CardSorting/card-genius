@@ -14,19 +14,19 @@ const featureCategories = [
   {
     title: "Collection Management",
     features: [
-      { icon: Camera, title: "AI Card Scanner", desc: "Use your phone camera to instantly identify cards with our AI vision model. Supports all three games with high accuracy." },
+      { icon: Camera, title: "Automatic Card Scanner", desc: "Use your phone camera to instantly identify cards with our advanced vision model. Supports all three games with high accuracy." },
       { icon: Search, title: "Card Database Search", desc: "Search through millions of cards across Pokémon, MTG, and Yu-Gi-Oh! databases. Add directly to your collection." },
       { icon: Archive, title: "Smart Organization", desc: "Filter by type, energy, color identity, attribute, rarity, and more. See your collection stats at a glance." },
       { icon: BarChart3, title: "Collection Analytics", desc: "Track your collection's growth, type distribution, and value over time with visual dashboards." },
     ],
   },
   {
-    title: "AI Deck Building",
+    title: "Instant Deck Building",
     features: [
-      { icon: Brain, title: "Smart Suggest", desc: "Our AI analyzes your entire collection and recommends the strongest possible deck strategies with confidence ratings." },
-      { icon: Layers, title: "Archetype Templates", desc: "Choose from curated archetypes for each game — Aggro, Control, Combo, and more — and let AI fill the slots." },
-      { icon: Sparkles, title: "Freestyle Mode", desc: "Describe your dream deck in plain English and watch the AI bring it to life using cards you actually own." },
-      { icon: RefreshCw, title: "Archetype Fusion", desc: "AI discovers hidden bridges between partial archetypes and fuses them into creative, competitive builds." },
+      { icon: Brain, title: "Smart Suggest", desc: "Our engine analyzes your entire collection and recommends the strongest possible deck strategies with confidence ratings." },
+      { icon: Layers, title: "Archetype Templates", desc: "Choose from curated archetypes for each game — Aggro, Control, Combo, and more — and let the engine fill the slots." },
+      { icon: Sparkles, title: "Freestyle Mode", desc: "Describe your dream deck in plain English and watch the system bring it to life using cards you actually own." },
+      { icon: RefreshCw, title: "Archetype Fusion", desc: "The engine discovers hidden bridges between partial archetypes and fuses them into creative, competitive builds." },
     ],
   },
   {

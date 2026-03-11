@@ -24,7 +24,7 @@ const MarketplaceHero = ({ search, onSearchChange, totalListings }: MarketplaceH
           Buy & Sell TCG Cards
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground max-w-lg mb-6">
-          Browse {totalListings.toLocaleString()}+ cards from verified sellers. Magic, Yu-Gi-Oh!, Pokémon & One Piece — all in one place.
+          Professional inventory control with zero manual entry. Browse {totalListings.toLocaleString()}+ cards from verified sellers. Magic, Yu-Gi-Oh!, Pokémon & One Piece.
         </p>
 
         {/* Search bar */}

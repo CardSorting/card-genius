@@ -270,26 +270,26 @@ export function ResultView({
 
                         <Card className="bg-card/50 border-primary/10 overflow-hidden">
                             <CardHeader className="py-3 px-4">
-                                <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground italic">Emergent Power Metrics</CardTitle>
+                                <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground italic">Strategy Performance Metrics</CardTitle>
                             </CardHeader>
                             <CardContent className="px-4 pb-4">
                                 <div className="space-y-2">
                                     {result.phase16_metrics ? (
                                         <>
                                             <div className="flex justify-between items-center text-sm">
-                                                <span className="text-muted-foreground flex items-center gap-1">Emergent Power <Star className="h-3 w-3 text-purple-500" /></span>
+                                                <span className="text-muted-foreground flex items-center gap-1">Synergy Power <Star className="h-3 w-3 text-purple-500" /></span>
                                                 <span className="font-bold text-purple-600 bg-purple-500/10 px-1.5 py-0.5 rounded text-[10px]">
                                                     {result.phase16_metrics.emergent_power_score}/10
                                                 </span>
                                             </div>
                                             <div className="flex justify-between items-center text-sm">
-                                                <span className="text-muted-foreground flex items-center gap-1">Scenario Coverage <Activity className="h-3 w-3 text-green-500" /></span>
+                                                <span className="text-muted-foreground flex items-center gap-1">Meta Coverage <Activity className="h-3 w-3 text-green-500" /></span>
                                                 <span className="font-bold text-green-600 bg-green-500/10 px-1.5 py-0.5 rounded text-[10px]">
                                                     {result.phase16_metrics.scenario_coverage}/10
                                                 </span>
                                             </div>
                                             <div className="flex justify-between items-center text-sm">
-                                                <span className="text-muted-foreground flex items-center gap-1">Bulk Integration <GitBranch className="h-3 w-3 text-blue-500" /></span>
+                                                <span className="text-muted-foreground flex items-center gap-1">Collection Fit <GitBranch className="h-3 w-3 text-blue-500" /></span>
                                                 <span className="font-bold text-blue-600 bg-blue-500/10 px-1.5 py-0.5 rounded text-[10px]">
                                                     {result.phase16_metrics.bulk_integration_efficiency}/10
                                                 </span>
@@ -339,7 +339,7 @@ export function ResultView({
                     {result.robustness_assessment && (
                         <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-5 space-y-3">
                             <p className="text-[10px] font-bold uppercase tracking-widest text-blue-600 flex items-center gap-2">
-                                <ShieldAlert className="h-3.5 w-3.5" /> Logical Robustness Assessment
+                                <ShieldAlert className="h-3.5 w-3.5" /> Deck Consistency Assessment
                             </p>
                             <p className="text-xs leading-relaxed text-foreground/90">
                                 {result.robustness_assessment}
@@ -415,7 +415,7 @@ export function ResultView({
                                     </div>
                                 </div>
                             ) : (
-                                <p className="text-xs text-muted-foreground italic">AI analysis in progress...</p>
+                                <p className="text-xs text-muted-foreground italic">Analysis in progress...</p>
                             )}
                         </div>
 

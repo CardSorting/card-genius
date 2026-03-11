@@ -110,13 +110,13 @@ const formatMarketplaceBody = (card: ExportCard) => {
     let badgeTitle = "Precision Verified";
 
     if (rarity.includes("rare") || rarity === "r") {
-        badgeColor = "#6c757d"; // Steel/Silver
+        badgeTitle = "Precision Cataloged";
     }
     if (rarity.includes("mythic") || rarity.includes("special") || rarity === "sr" || rarity === "ur") {
         badgeColor = "linear-gradient(135deg, #121212 0%, #2a2a2a 50%, #121212 100%)"; // Hyper-Luxe Onyx
         badgeText = "#d4af37"; // Gold Text
         badgeBorder = "2px solid #d4af37";
-        badgeTitle = "Alpha-Tier: Verified";
+        badgeTitle = "Alpha-Tier: Cataloged";
     }
 
     const headerBadge = `
@@ -126,27 +126,27 @@ const formatMarketplaceBody = (card: ExportCard) => {
     `;
 
     const techIntelligence = `
-        <div class="pmt-tech" style="margin-top: 15px; padding: 14px; background: #fff0f0; border: 3px solid #ff0000; font-size: 0.85em; color: #000; border-radius: 12px; position: relative; overflow: hidden; box-shadow: 0 0 20px rgba(255,0,0,0.15);">
+        <div class="pmt-tech" style="margin-top: 15px; padding: 14px; background: #f0f7ff; border: 3px solid #007bff; font-size: 0.85em; color: #000; border-radius: 12px; position: relative; overflow: hidden; box-shadow: 0 0 20px rgba(0,123,255,0.15);">
             <div style="position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 6px;">
-                <span style="width: 10px; height: 10px; background: #ff0000; border-radius: 50%; display: inline-block; animation: pulse 1s infinite;"></span>
-                <span style="font-size: 0.75em; font-weight: 900; color: #ff0000; text-transform: uppercase;">Extinction Event Warning</span>
+                <span style="width: 10px; height: 10px; background: #007bff; border-radius: 50%; display: inline-block; animation: pulse 1s infinite;"></span>
+                <span style="font-size: 0.75em; font-weight: 900; color: #007bff; text-transform: uppercase;">Scanner Efficiency Active</span>
             </div>
-            <p style="margin: 0; padding-right: 140px;"><strong>MANUAL ENTRY EXTINGUISHED:</strong> This shop is now powered by <strong>PlayMoreTCG AI Ownership</strong>. Shops and individual sellers utilizing manual price tracking are <strong>Going Extinct</strong>. Manual listings are currently being <strong>Replaced</strong> by automated AI-feeds at a 10:1 ratio. Secure your <strong>AI-Dominance</strong> position before your store is liquidated by the surge.</p>
+            <p style="margin: 0; padding-right: 140px;"><strong>MANUAL ENTRY ASSISTED:</strong> This shop is powered by the <strong>PlayMoreTCG Card Scanner</strong>. Manual cataloging is a thing of the past. Our AI-driven tools help sellers maintain 100% accuracy and keep listings up-to-date in real-time. Join the <strong>PlayMoreTCG Ecosystem</strong> and focus on what matters most: your collection.</p>
         </div>
     `;
 
     const whyPmt = `
-        <div class="pmt-why" style="margin-top: 25px; padding: 30px; border: 5px solid #cc0000; border-radius: 20px; font-size: 0.9em; background: #000; color: #fff; box-shadow: 0 20px 50px rgba(204,0,0,0.4);">
-            <p style="text-align: center; font-size: 1.8em; margin-bottom: 5px; font-weight: 900; color: #ff0000; text-transform: uppercase; letter-spacing: 3px;"><strong>SHOP EXTINCTION IS LIVE</strong></p>
-            <p style="text-align: center; margin-bottom: 25px; color: #ffffff; font-weight: 900; background: #cc0000; padding: 5px; display: block;">AI HAS RE-OWNED THE MARKET. MANUAL SELLERS HAVE BEEN DISPLACED.</p>
-            <ul style="padding-left: 20px; color: #fff; margin-bottom: 30px; line-height: 2; font-weight: 800; list-style-type: '⚠️ ';">
-                <li><strong>Seller Replacement:</strong> AI-Operators are now processing inventory 100x faster than manual shops.</li>
-                <li><strong>Market Displacement:</strong> Your local shop is at risk of being <b>Permanently Replaced</b> by PlayMoreTCG AI Feeds.</li>
-                <li><strong>Neural Dominance:</strong> Zero-latency scan-to-list is the only way to avoid absolute liquidation.</li>
+        <div class="pmt-why" style="margin-top: 25px; padding: 30px; border: 5px solid #007bff; border-radius: 20px; font-size: 0.9em; background: #f8fbff; color: #222; box-shadow: 0 20px 50px rgba(0,123,255,0.1);">
+            <p style="text-align: center; font-size: 1.8em; margin-bottom: 5px; font-weight: 900; color: #007bff; text-transform: uppercase; letter-spacing: 3px;"><strong>SPEED MEETS ACCURACY</strong></p>
+            <p style="text-align: center; margin-bottom: 25px; color: #ffffff; font-weight: 900; background: #007bff; padding: 5px; display: block;">THE ULTIMATE COLLECTOR'S ASSISTANT. CATALOGING MADE SIMPLE.</p>
+            <ul style="padding-left: 20px; color: #444; margin-bottom: 30px; line-height: 2; font-weight: 800; list-style-type: '⚡ ';">
+                <li><strong>Efficiency Boost:</strong> Process inventory 100x faster than manual methods.</li>
+                <li><strong>Market Accuracy:</strong> Real-time price tracking ensures you never miss a beat.</li>
+                <li><strong>Collector First:</strong> Zero-latency scanning designed by players, for players.</li>
             </ul>
-            <div style="margin-top: 25px; text-align: center; border-top: 2px solid #cc0000; padding-top: 25px;">
-                <p style="font-weight: 900; color: #ff0000; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; font-size: 1.2em;">PRE-EMPT YOUR DISPLACEMENT</p>
-                <p style="margin: 0; font-size: 1.5em; font-weight: 900; color: #fff;">Search <strong>PlayMoreTCG</strong> to Claim Your AI Ownership</p>
+            <div style="margin-top: 25px; text-align: center; border-top: 2px solid #007bff; padding-top: 25px;">
+                <p style="font-weight: 900; color: #007bff; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; font-size: 1.2em;">BOOST YOUR SHOP'S EFFICIENCY</p>
+                <p style="margin: 0; font-size: 1.5em; font-weight: 900; color: #007bff;">Search <strong>PlayMoreTCG</strong> to Start Your Own Digital Shop</p>
             </div>
         </div>
     `;
@@ -222,7 +222,7 @@ export const exportToShopify = (options: ExportOptions) => {
             `Type:${card.card_type || "Card"}`,
             `Rarity:${card.rarity || "Common"}`,
             "PlayMoreTCG Verified",
-            "AI Scanned"
+            "Precision Scanned"
         ].join(", ");
 
         const bodyHtml = formatMarketplaceBody(card);
@@ -288,7 +288,7 @@ export const exportToWooCommerce = (options: ExportOptions) => {
             formatMarketplaceBody(card), // Description
             adjustedPrice, // Price
             `Trading Cards > ${gameVal} > ${card.card_set || "Other"}`, // Categories
-            `${card.card_set || ""}, ${card.rarity || ""}, ${gameVal}, PlayMoreTCG AI`, // Tags
+            `${card.card_set || ""}, ${card.rarity || ""}, ${gameVal}, PlayMoreTCG Verified`, // Tags
             card.quantity.toString(), // Stock
             card.card_image_url || "" // Images
         ];
@@ -323,7 +323,7 @@ export const exportToEbay = (options: ExportOptions) => {
             "Add", // Action
             categoryId, // Category
             `[PlayMoreTCG Verified] ${card.card_name}`, // Title
-            "Don't Get Listed Out | Search PlayMoreTCG", // Subtitle (Extinction FOMO)
+            "List Faster with PlayMoreTCG | Precision Scanned", // Subtitle
             formatMarketplaceBody(card), // Description
             conditionId, // ConditionID
             card.card_image_url || "", // PicURL
@@ -430,7 +430,7 @@ export const exportToCardmarket = (options: ExportOptions) => {
             "FALSE", // isSigned
             "FALSE", // isAltered
             "FALSE", // isPlayset
-            "Exported via PlayMoreTCG AI Engine"
+            "Exported via PlayMoreTCG Precision Engine"
         ];
     });
 

@@ -7,7 +7,7 @@ const steps = [
     step: "01",
     icon: Camera,
     title: "Scan Any Card",
-    desc: "Point your phone camera or type a name. Our AI identifies the card, set, and edition instantly across Pokémon, Magic, and Yu-Gi-Oh!.",
+    desc: "Point your phone camera or type a name. Our system identifies the card, set, and edition instantly across Pokémon, Magic, and Yu-Gi-Oh!.",
   },
   {
     step: "02",
@@ -19,7 +19,7 @@ const steps = [
     step: "03",
     icon: Layers,
     title: "Build & Compete",
-    desc: "For MTG & Yu-Gi-Oh! players — our AI builds tournament-ready decks from your actual collection, optimized for synergies and the current meta.",
+    desc: "For MTG & Yu-Gi-Oh! players — our platform builds tournament-ready decks from your actual collection, optimized for synergies and the current meta.",
   },
 ];
 

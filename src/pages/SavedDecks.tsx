@@ -143,13 +143,13 @@ const SavedDecks = () => {
           <div className="space-y-2 max-w-xs">
             <h2 className="text-lg font-bold">No decks yet</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Build your first deck using our AI builder or create one manually card by card.
+              Build your first deck using our auto-builder or create one manually card by card.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 w-full max-w-xs">
-            <Button className="flex-1 gap-2 font-bold" onClick={() => navigate("/dashboard/decks/ai-builder")}>
+            <Button className="flex-1 gap-2 font-bold" onClick={() => navigate("/dashboard/decks/auto-builder")}>
               <Sparkles className="h-4 w-4" />
-              AI Builder
+              Auto-Builder
             </Button>
             <Button variant="outline" className="flex-1 gap-2 font-bold" onClick={() => navigate("/dashboard/decks/manual-builder")}>
               <Layers className="h-4 w-4" />

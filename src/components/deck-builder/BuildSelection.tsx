@@ -105,10 +105,10 @@ export function BuildSelection({
                         <CardHeader className="p-3 sm:pb-4 sm:p-6">
                             <CardTitle className="text-base sm:text-xl flex items-center gap-2">
                                 <Rocket className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-                                Auto-Pilot
+                                Auto-Build
                             </CardTitle>
                             <CardDescription className="text-xs sm:text-base hidden sm:block">
-                                One-click analysis and construction. AI will find your best strategy and build the deck for you.
+                                One-click analysis and construction. Our systems will find your best strategy and build the deck for you.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0 space-y-4">
@@ -155,7 +155,7 @@ export function BuildSelection({
                             <h3 className="text-sm sm:text-lg font-bold">Beginner's Path</h3>
                         </div>
                         <p className="text-xs text-muted-foreground mb-3 sm:mb-6 leading-relaxed hidden sm:block">
-                            Looking for a place to start? AI will find the most powerful, easy-to-play strategies compatible with your collection.
+                            Looking for a place to start? Our systems will find the most powerful, easy-to-play strategies compatible with your collection.
                         </p>
                         <Button onClick={() => analyzeCollection(true)} className="w-full gap-2 font-bold text-xs sm:text-sm" size="default">
                             <Compass className="h-4 w-4" /> Find Strategies

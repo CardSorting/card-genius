@@ -37,7 +37,7 @@ export const PrimalHero = () => {
 
                     <div className="mt-12 flex flex-wrap justify-center gap-6">
                         <Button asChild size="lg" className="h-14 rounded-2xl bg-primary px-10 text-lg font-bold shadow-xl shadow-primary/20 transition-all hover:scale-105 hover:bg-primary/90">
-                            <Link to="/dashboard/decks/ai-builder">
+                            <Link to="/dashboard/decks/auto-builder">
                                 Build Your Deck <ArrowRight className="ml-2 h-5 w-5" />
                             </Link>
                         </Button>

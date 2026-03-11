@@ -29,7 +29,7 @@ const Privacy = () => {
                         <div className="space-y-4">
                             <h3 className="font-bold text-foreground uppercase text-sm">A. Camera Access</h3>
                             <p className="text-muted-foreground leading-relaxed">
-                                Our app uses your device's camera to scan trading cards and add them to your collection. Camera data is processed locally on your device or via our secure neural models to identify cards. Images are not stored on our servers unless you explicitly upload them as part of a listing or profile.
+                                Our app uses your device's camera to scan trading cards and add them to your collection. Camera data is processed locally on your device or via our secure recognition systems to identify cards. Images are not stored on our servers unless you explicitly upload them as part of a listing or profile.
                             </p>
 
                             <h3 className="font-bold text-foreground uppercase text-sm">B. Account Information</h3>

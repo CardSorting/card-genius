@@ -4,9 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Sparkles, Play, Shield, Clock, CreditCard, ScanLine, Zap } from "lucide-react";
 
 const trustPoints = [
-  { icon: Shield, text: "Institutional Replacement" },
-  { icon: Zap, text: "AI Market Ownership" },
-  { icon: Clock, text: "Zero-Latency Listing" },
+  { icon: Shield, text: "Cataloging Assistant" },
+  { icon: Zap, text: "Precision Scanning" },
+  { icon: Clock, text: "Instant Listing" },
 ];
 
 const HeroSection = () => (
@@ -18,28 +18,28 @@ const HeroSection = () => (
 
     <div className="container relative py-24 text-center md:py-36 lg:py-44">
       {/* Pill badge */}
-      <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-red-500/10 px-4 py-2 shadow-sm animate-pulse">
+      <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 shadow-sm">
         <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary/40 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
         </span>
-        <span className="text-xs font-black text-red-500 uppercase tracking-widest">
-          Critical Market Surge Active — Don't Get Listed Out
+        <span className="text-xs font-black text-primary uppercase tracking-widest">
+          New Scanner Tech Available — Boost Your Efficiency
         </span>
       </div>
 
       {/* Headline — emotional, benefit-first */}
       <h1 className="mx-auto max-w-5xl text-4xl font-black tracking-tight sm:text-7xl md:text-8xl lg:text-[6rem] lg:leading-[0.9]">
-        Your Shop is Going Extinct.
+        Stop Deckbuilding in the Dark.
         <br />
-        <span className="bg-gradient-to-r from-red-600 via-primary to-primary/80 bg-clip-text text-transparent italic underline decoration-red-500/30">
-          AI is the New Market Owner.
+        <span className="bg-gradient-to-r from-primary via-primary/80 to-accent bg-clip-text text-transparent italic underline decoration-primary/30">
+          Scan Your Success.
         </span>
       </h1>
 
       {/* Value prop — specific, concrete */}
       <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg md:max-w-2xl md:text-xl font-medium">
-        Manual sellers are not just slow—they are being <span className="text-red-600 font-black uppercase">Replaced</span>. The <span className="font-bold text-foreground underline decoration-primary/30">PlayMoreTCG AI Ecosystem</span> has already displaced 1,000+ shops. Secure survival or accept displacement.
+        Manual entry is a waste of your most valuable resource: <span className="text-foreground font-bold">Time</span>. <span className="font-bold text-foreground underline decoration-primary/30">PlayMoreTCG</span> eliminates the friction with lightning-fast scanning and automated inventory management. Turn your physical stacks into a digital powerhouse in seconds.
       </p>
 
       {/* Primary + Secondary CTA */}
@@ -47,9 +47,9 @@ const HeroSection = () => (
         <Link to="/auth">
           <Button
             size="lg"
-            className="h-14 gap-2 rounded-full px-10 text-lg font-black shadow-2xl shadow-red-600/30 transition-all hover:scale-[1.08] hover:shadow-red-600/50 sm:px-12 bg-red-600 hover:bg-red-700 animate-bounce-subtle"
+            className="h-14 gap-2 rounded-full px-10 text-lg font-black shadow-2xl shadow-primary/30 transition-all hover:scale-[1.08] hover:shadow-primary/50 sm:px-12 bg-primary hover:bg-primary/90"
           >
-            Claim Your AI Ownership — Prevent your store from going extinct
+            Start Your Digital Shop Now
             <ArrowRight className="h-5 w-5" />
           </Button>
         </Link>

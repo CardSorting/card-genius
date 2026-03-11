@@ -477,7 +477,7 @@ const Judge = () => {
               </div>
               
               <div className="mt-12 flex items-center gap-2 text-[11px] text-muted-foreground/50 font-medium">
-                <Badge variant="outline" className="h-5 px-1.5 text-[9px] border-border/40 font-black uppercase tracking-tighter">AI AGENT</Badge>
+                <Badge variant="outline" className="h-5 px-1.5 text-[9px] border-border/40 font-black uppercase tracking-tighter">OFFICIAL ENGINE</Badge>
                 Specialized in {getGameLabel(judgeGame)} Rules
               </div>
             </div>
@@ -571,7 +571,7 @@ const Judge = () => {
           </div>
           
           <p className="text-[11px] text-center mt-3 text-muted-foreground/40 font-medium tracking-tight">
-            AI can make mistakes. Check important info with official rulebooks.
+            Our systems can make mistakes. Check important info with official rulebooks.
           </p>
         </div>
       </div>

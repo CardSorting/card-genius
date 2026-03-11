@@ -14,11 +14,11 @@ const FinalCtaSection = () => (
       </div>
 
       <h2 className="mx-auto max-w-4xl text-4xl font-black tracking-tight md:text-7xl">
-        AI is Re-Owning the Market. <br />
-        <span className="bg-gradient-to-r from-red-600 to-primary bg-clip-text text-transparent italic underline decoration-red-500/30">Don't be Replaced.</span>
+        The Future Of <br />
+        <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent italic underline decoration-primary/30">Modern Collecting.</span>
       </h2>
       <p className="mx-auto mt-4 max-w-2xl text-muted-foreground text-xl">
-        Manual entry is no longer a business model—it's a path to extinction. Secure your <span className="text-foreground font-black uppercase">AI Market Ownership</span> position today.
+        Manual data entry is a burden—let us help. Focus on the <span className="text-foreground font-black uppercase">Game</span>, while our precision scanner handles the rest.
       </p>
 
       <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">

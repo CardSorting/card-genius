@@ -40,7 +40,7 @@ const PublicFooter = () => (
             PlayMoreTCG
           </Link>
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-            The AI-powered TCG companion for players who want to build better decks and manage their collections smarter.
+            The professional TCG companion for players who want to build better decks and manage their collections smarter.
           </p>
         </div>
 

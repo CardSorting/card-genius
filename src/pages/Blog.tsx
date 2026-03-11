@@ -8,9 +8,9 @@ import { ArrowRight, Clock } from "lucide-react";
 
 const posts = [
   {
-    slug: "ai-deck-building-guide",
-    title: "How Our AI Builds Championship-Level Decks",
-    excerpt: "A deep dive into the reasoning engine behind PlayMoreTCG's Smart Suggest and Freestyle deck builder modes.",
+    slug: "expert-deck-building-guide",
+    title: "How Our Systems Build Championship-Level Decks",
+    excerpt: "A deep dive into the reasoning engine behind PlayMoreTCG's Auto Suggest and Freestyle deck builder modes.",
     category: "Product",
     date: "Feb 8, 2026",
     readTime: "6 min read",
@@ -26,7 +26,7 @@ const posts = [
   {
     slug: "yugioh-ratio-science",
     title: "Yu-Gi-Oh! Ratio Science: The Math Behind 40-Card Perfection",
-    excerpt: "Why competitive players obsess over card ratios and how our AI applies starter density calculations.",
+    excerpt: "Why competitive players obsess over card ratios and how our engine applies starter density calculations.",
     category: "Strategy",
     date: "Jan 28, 2026",
     readTime: "7 min read",

@@ -74,7 +74,7 @@ const RecentScansTabs = () => {
                         Real Scans. Real Time.
                     </h2>
                     <p className="max-w-2xl mx-auto text-muted-foreground text-lg italic">
-                        "Stop guessing. Start scanning. The world's first multi-game AI pricing engine is active."
+                        "Stop guessing. Start scanning. The world's first multi-game pricing engine is active."
                     </p>
                 </div>
 
@@ -138,7 +138,7 @@ const RecentScansTabs = () => {
                                                             {scan.estimated_usd ? `$${scan.estimated_usd.toFixed(2)}` : "Price Found"}
                                                         </div>
                                                         <div className="text-[10px] text-muted-foreground bg-muted/50 px-2 py-0.5 rounded uppercase font-medium">
-                                                            VerifiedAI
+                                                            Verified
                                                         </div>
                                                     </div>
                                                 </div>

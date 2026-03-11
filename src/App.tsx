@@ -53,7 +53,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     );
   }
   if (!session) return <Navigate to="/auth" replace />;
-  return <>{children}</>;
+  return children;
 };
 
 const App = () => (
@@ -105,13 +105,13 @@ const App = () => (
                 <Route path="/dashboard/scanner" element={<Scanner />} />
                 <Route path="/dashboard/hub" element={<FeatureHub />} />
                 <Route path="/dashboard/marketplace" element={<DashboardMarketplace />} />
-                <Route path="/dashboard/decks/ai-builder" element={<DeckBuilder />} />
+                <Route path="/dashboard/decks/auto-builder" element={<DeckBuilder />} />
                 <Route path="/dashboard/decks/manual-builder" element={<ManualDeckBuilder />} />
                 <Route path="/dashboard/decks" element={<SavedDecks />} />
                 <Route path="/dashboard/decks/compare" element={<DeckCompare />} />
                 <Route path="/dashboard/decks/community" element={<CommunityDecks />} />
                 {/* Legacy redirects */}
-                <Route path="/dashboard/deck-builder" element={<Navigate to="/dashboard/decks/ai-builder" replace />} />
+                <Route path="/dashboard/deck-builder" element={<Navigate to="/dashboard/decks/auto-builder" replace />} />
                 <Route path="/dashboard/manual-builder" element={<Navigate to="/dashboard/decks/manual-builder" replace />} />
                 <Route path="/dashboard/compare" element={<Navigate to="/dashboard/decks/compare" replace />} />
                 <Route path="/dashboard/community" element={<Navigate to="/dashboard/decks/community" replace />} />

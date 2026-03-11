@@ -4,20 +4,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ScanLine, DollarSign, Layers, Brain, Archive, Zap, Shield, ArrowRight } from "lucide-react";
 
 const features = [
-  { icon: Brain, title: "Market Displacement Shield", desc: "Our AI-driven feeds displace 10 manual sellers per second. Ensure you're the one holding the trigger.", tag: "Ownership" },
-  { icon: Shield, title: "Manual Obsolescence", desc: "Local shops are closing. AI-neutralizing scan speeds allow 1 person to do the work of a 10-man team.", tag: "Efficiency" },
-  { icon: ScanLine, title: "Instant Liquidity Event", desc: "Total store liquidation enabled in minutes. Beat the permanent market cooldown with AI listing velocity.", tag: "Liquidity" },
-  { icon: Zap, title: "Neural Arbitrage Engine", desc: "Institutional-grade delta detection. Exploit buy/sell gaps before manual sellers even check the price.", tag: "Extinguish" },
-  { icon: Archive, title: "AI-Dominance Vault", desc: "Financial-grade indexing protected by neural hash verification. Your assets, secured by the best.", tag: "Control" },
+  { icon: Brain, title: "Precision Cataloging Assistant", desc: "Our advanced vision systems handle manual entry so you don't have to. Focus on building your business, not typing data.", tag: "Efficiency" },
+  { icon: Shield, title: "Modern Shop Protection", desc: "Stay competitive in a digital-first market. Advanced scanning speeds allow small teams to achieve institutional-grade results.", tag: "Growth" },
+  { icon: ScanLine, title: "Instant Inventory Sync", desc: "Sync your entire collection to leading marketplaces in minutes. Professional listing tools for every collector.", tag: "Liquidity" },
+  { icon: Zap, title: "Market Value Intelligence", desc: "Institutional-grade price tracking across all sets. Know the true value of your assets with precision-engineered data.", tag: "Intelligence" },
+  { icon: Archive, title: "Secure Inventory Vault", desc: "Financial-grade indexing protected by encrypted verification. Your collection, secured by the best in the business.", tag: "Security" },
 ];
 
 const FeaturesSection = () => (
   <section id="features" className="border-t py-24">
     <div className="container">
       <div className="mb-16 text-center">
-        <p className="mb-2 text-xs font-black uppercase tracking-[0.4em] text-red-600">Total Market Displacement</p>
-        <h2 className="text-3xl font-black tracking-tight md:text-6xl">Manual Entry is Dead.</h2>
-        <p className="mt-3 text-muted-foreground text-xl">The market is being re-owned by AI operators. Reclaim your position or get replaced.</p>
+        <p className="mb-2 text-xs font-black uppercase tracking-[0.4em] text-primary">Advanced Business Tools</p>
+        <h2 className="text-3xl font-black tracking-tight md:text-6xl">Manual Entry is a Burden.</h2>
+        <p className="mt-3 text-muted-foreground text-xl">The market is evolving. Elevate your collection management with professional-grade tools.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

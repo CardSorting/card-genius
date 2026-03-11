@@ -295,7 +295,7 @@ const Scanner = () => {
       if (errorMessage.includes("429") || errorMessage.toLowerCase().includes("rate limit")) {
         errorMessage = "Slow down! You're scanning too fast. Please wait a minute.";
       } else if (errorMessage.includes("402") || errorMessage.toLowerCase().includes("credits")) {
-        errorMessage = "Daily AI scan limit reached. Please try again tomorrow.";
+        errorMessage = "Daily scan limit reached. Please try again tomorrow.";
       } else if (errorMessage.includes("413") || errorMessage.toLowerCase().includes("too large")) {
         errorMessage = "Image file is too large. Try taking a closer photo.";
       } else if (errorMessage.includes("401") || errorMessage.toLowerCase().includes("unauthorized")) {

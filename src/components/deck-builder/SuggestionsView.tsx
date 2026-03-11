@@ -30,9 +30,9 @@ export function SuggestionsView({
             </Button>
 
             <div className="space-y-1">
-                <h2 className="text-xl font-bold tracking-tight">AI-Recommended Strategic Paths</h2>
+                <h2 className="text-xl font-bold tracking-tight">Recommended Strategic Paths</h2>
                 <p className="text-sm text-muted-foreground">
-                    Phase 16 Adaptive Emergence Analysis of your {collectionCount} cards.
+                    Advanced strategy analysis of your {collectionCount} cards.
                 </p>
             </div>
 
@@ -62,17 +62,17 @@ export function SuggestionsView({
                                     <>
                                         <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
                                             <Star className="h-3 w-3 text-purple-500" />
-                                            <span>Emergent Power:</span>
+                                            <span>Synergy Power:</span>
                                             <span className="text-purple-600">{s.phase16_metrics.emergent_power_score}/10</span>
                                         </div>
                                         <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
                                             <Activity className="h-3 w-3 text-green-500" />
-                                            <span>Coverage:</span>
+                                            <span>Meta Coverage:</span>
                                             <span className="text-green-600">{s.phase16_metrics.scenario_coverage}/10</span>
                                         </div>
                                         <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
                                             <GitBranch className="h-3 w-3 text-blue-500" />
-                                            <span>Bulk Efficiency:</span>
+                                            <span>Collection Fit:</span>
                                             <span className="text-blue-600">{s.phase16_metrics.bulk_integration_efficiency}/10</span>
                                         </div>
                                     </>

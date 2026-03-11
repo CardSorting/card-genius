@@ -85,13 +85,13 @@ const DeckBuilder = () => {
           <div className="text-center space-y-2">
             <p className="font-bold text-lg">
               {autoBuilding
-                ? "Auto-Pilot engaged: Finding your best deck..."
+                ? "Auto-Build engaged: Finding your best deck..."
                 : analyzing
                   ? "Analyzing collection strategies..."
                   : "Constructing your deck list..."}
             </p>
             <p className="text-sm text-muted-foreground animate-pulse">
-              Consulting the grandmasters...
+              Calculating optimal strategies...
             </p>
           </div>
         </div>

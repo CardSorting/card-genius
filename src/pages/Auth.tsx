@@ -80,7 +80,7 @@ const Auth = () => {
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 py-1.5">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             <span className="text-xs font-medium text-foreground/70">
-              AI-powered deck building
+              Professional deck building
             </span>
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight">

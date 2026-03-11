@@ -9,19 +9,19 @@ const faqCategories = [
   {
     category: "Getting Started",
     items: [
-      { q: "What is CardVault?", a: "CardVault is an AI-powered platform for managing your trading card game collections and building optimized decks. We support Pokémon TCG, Magic: The Gathering, and Yu-Gi-Oh!" },
-      { q: "Is CardVault free to use?", a: "Yes! Our Free plan lets you track up to 100 cards and save 1 deck. Upgrade to Pro for unlimited cards, AI scanning, smart deck building, and cloud sync." },
+      { q: "What is PlayMoreTCG?", a: "PlayMoreTCG is an advanced platform for managing your trading card game collections and building optimized decks. We support Pokémon TCG, Magic: The Gathering, and Yu-Gi-Oh!" },
+      { q: "Is PlayMoreTCG free to use?", a: "Yes! Our Free plan lets you track up to 100 cards and save 1 deck. Upgrade to Pro for unlimited cards, professional scanning, automated deck building, and cloud sync." },
       { q: "Which games do you support?", a: "We currently support Pokémon TCG, Magic: The Gathering, and Yu-Gi-Oh! with deep integration for each game's unique mechanics, card types, and deck building rules." },
-      { q: "How do I add cards to my collection?", a: "You can scan cards using your phone camera with our AI scanner (Pro plan), search and add cards manually, or use our card search database. All cards are synced to the cloud." },
+      { q: "How do I add cards to my collection?", a: "You can scan cards using your phone camera (Pro plan), search and add cards manually, or use our card search database. All cards are synced to the cloud." },
     ],
   },
   {
-    category: "AI & Deck Building",
+    category: "Professional Deck Building",
     items: [
-      { q: "How does the AI deck builder work?", a: "Our AI analyzes your entire collection, identifies synergies and archetypes, then constructs tournament-ready decks following competitive heuristics — ratio science for Yu-Gi-Oh!, mana math for MTG, and prize trade theory for Pokémon." },
-      { q: "What is Smart Suggest?", a: "Smart Suggest lets the AI analyze your collection and recommend the best possible deck strategies based on your available cards. It identifies hidden synergies and even fuses partial archetypes into creative builds." },
-      { q: "Can I customize AI-generated decks?", a: "Yes! You can use Freestyle mode to give the AI custom instructions, or choose from preset archetypes. After generation, you can save the deck and manually adjust it." },
-      { q: "How accurate is the card scanner?", a: "Our AI scanner identifies cards with high accuracy across all three supported games. It works best with good lighting and a clear view of the card face. Multiple candidates are shown so you can pick the right one." },
+      { q: "How does the deck builder work?", a: "Our system analyzes your entire collection, identifies synergies and archetypes, then constructs tournament-ready decks following competitive heuristics — ratio science for Yu-Gi-Oh!, mana math for MTG, and prize trade theory for Pokémon." },
+      { q: "What is Strategy Pro?", a: "Strategy Pro lets our systems analyze your collection and recommend the best possible deck strategies based on your available cards. It identifies hidden synergies and even fuses partial archetypes into creative builds." },
+      { q: "Can I customize generated decks?", a: "Yes! You can use Freestyle mode to give the system custom instructions, or choose from preset archetypes. After generation, you can save the deck and manually adjust it." },
+      { q: "How accurate is the card scanner?", a: "Our advanced scanner identifies cards with high accuracy across all three supported games. It works best with good lighting and a clear view of the card face. Multiple candidates are shown so you can pick the right one." },
     ],
   },
   {

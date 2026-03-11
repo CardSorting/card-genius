@@ -18,14 +18,14 @@ const stats = [
 
 const values = [
   { icon: Heart, title: "Community First", desc: "We build for the player community. Every feature starts with real feedback from TCG enthusiasts." },
-  { icon: Target, title: "Precision Engineering", desc: "Our AI doesn't just suggest — it reasons through card interactions like a championship-level player." },
+  { icon: Target, title: "Precision Engineering", desc: "Our systems don't just suggest — they reason through card interactions like a championship-level player." },
   { icon: Globe, title: "Accessible to All", desc: "From casual collectors to competitive grinders, CardVault scales to your playstyle." },
   { icon: Zap, title: "Always Evolving", desc: "New sets, new metas, new features. We ship updates weekly to stay ahead of the game." },
 ];
 
 const team = [
   { name: "Alex Chen", role: "Founder & CEO", bio: "Former competitive MTG player turned product builder. 15 years in TCG." },
-  { name: "Sarah Kim", role: "Head of AI", bio: "ML engineer passionate about game theory and pattern recognition systems." },
+  { name: "Sarah Kim", role: "Head of Engineering", bio: "ML engineer passionate about game theory and pattern recognition systems." },
   { name: "Marcus Rivera", role: "Lead Engineer", bio: "Full-stack developer and Pokémon TCG judge. Ships code and prizes." },
   { name: "Yuki Tanaka", role: "Design Lead", bio: "UX designer and Yu-Gi-Oh! enthusiast. Makes complex tools feel simple." },
 ];
@@ -70,7 +70,7 @@ const About = () => (
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight">Our Mission</h2>
           <p className="mt-4 text-muted-foreground leading-relaxed">
-            We believe every TCG player deserves pro-level tools. Whether you're cracking your first booster pack or tuning a deck for regionals, PlayMoreTCG gives you the intelligence edge — powered by AI that understands the game as deeply as you do.
+            We believe every TCG player deserves pro-level tools. Whether you're cracking your first booster pack or tuning a deck for regionals, PlayMoreTCG gives you the intelligence edge — powered by systems that understand the game as deeply as you do.
           </p>
         </div>
       </div>
