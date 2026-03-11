@@ -1,6 +1,7 @@
 import React from "react";
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
+import SeoHead from "@/components/SeoHead";
 import { PrimalHero } from "@/components/primal-format/PrimalHero";
 import { PrimalIntro } from "@/components/primal-format/PrimalIntro";
 import { PrimalComparison } from "@/components/primal-format/PrimalComparison";

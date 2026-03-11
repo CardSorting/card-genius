@@ -4,6 +4,7 @@ import PublicFooter from "@/components/PublicFooter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import SeoHead from "@/components/SeoHead";
 import {
   ScanLine, Layers, Brain, Archive, Zap, Shield, ArrowRight,
   Camera, Search, BarChart3, Globe, Lock, Sparkles, RefreshCw,

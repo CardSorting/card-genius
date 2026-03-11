@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, MessageSquare, Clock, MapPin, Send } from "lucide-react";
+import SeoHead from "@/components/SeoHead";
 
 const contactInfo = [
   { icon: Mail, title: "Email Us", detail: "support@cardvault.app", desc: "We respond within 24 hours." },

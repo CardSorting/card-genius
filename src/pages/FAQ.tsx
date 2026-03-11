@@ -4,6 +4,7 @@ import PublicFooter from "@/components/PublicFooter";
 import { Badge } from "@/components/ui/badge";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import SeoHead from "@/components/SeoHead";
 
 const faqCategories = [
   {
