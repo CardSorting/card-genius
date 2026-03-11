@@ -37,16 +37,16 @@ const FusedHeroSection = ({ search, onSearchChange, totalListings }: FusedHeroSe
 
                 {/* Headline — aggressive fusion */}
                 <h1 className="mx-auto max-w-4xl text-4xl font-black tracking-tight sm:text-6xl md:text-7xl lg:text-[5.5rem] lg:leading-[0.9]">
-                    Stop Grinding Data.
+                    Turn Hours into Money.
                     <br />
                     <span className="bg-gradient-to-r from-primary via-primary/80 to-accent bg-clip-text text-transparent italic underline decoration-primary/30">
-                        Scan Your Success.
+                        Scan for Profit.
                     </span>
                 </h1>
 
                 {/* Value prop — specific, concrete */}
                 <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg md:text-xl font-medium">
-                    Manual entry is a waste of your most valuable resource: Time. <span className="font-bold text-foreground underline decoration-primary/30">PlayMoreTCG</span> eliminates the friction with lightning-fast scanning and automated inventory management.
+                    Stop Grinding Data. <span className="text-foreground font-bold italic">Scan for Profit.</span> Populate your shop faster than the competition with institutional-grade scanning and automated inventory management.
                 </p>
 
                 {/* Primary Buyer Action: The Search Bar embedded right in the hero */}
@@ -79,7 +79,7 @@ const FusedHeroSection = ({ search, onSearchChange, totalListings }: FusedHeroSe
                             size="lg"
                             className="h-14 gap-2 rounded-full px-8 text-base sm:text-lg font-black shadow-2xl shadow-primary/30 transition-all hover:scale-[1.05] hover:shadow-primary/50 bg-primary hover:bg-primary/90"
                         >
-                            Start Your Digital Shop Now
+                            Scale Your Store Revenue
                             <ArrowRight className="h-5 w-5" />
                         </Button>
                     </Link>

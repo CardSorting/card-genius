@@ -21,10 +21,10 @@ const MarketplaceHero = ({ search, onSearchChange, totalListings }: MarketplaceH
           PlayMoreTCG Marketplace
         </p>
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground leading-[1.1] mb-3">
-          Buy & Sell TCG Cards
+          Build Your Shop. Beat the Market.
         </h1>
-        <p className="text-sm sm:text-base text-muted-foreground max-w-lg mb-6">
-          Professional inventory control with zero manual entry. Browse {totalListings.toLocaleString()}+ cards from verified sellers. Magic, Yu-Gi-Oh!, Pokémon & One Piece.
+        <p className="text-sm sm:text-base text-muted-foreground max-w-lg mb-6 leading-relaxed">
+          Professional inventory control that turns scanning hours into selling dollars. <span className="text-foreground font-bold">Zero manual entry, 100% market dominance.</span>
         </p>
 
         {/* Search bar */}
