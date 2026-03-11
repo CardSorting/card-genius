@@ -33,6 +33,7 @@ const team = [
 
 const About = () => (
   <div className="flex min-h-screen flex-col bg-background">
+    <SeoHead title="About PlayMoreTCG — Our Mission & Team" description="Learn about PlayMoreTCG, the team behind the leading TCG collection manager and deck builder for Pokémon, MTG, and Yu-Gi-Oh! players." ogUrl="https://playmoretcg.com/about" />
     <PublicNavbar />
 
     {/* Hero */}

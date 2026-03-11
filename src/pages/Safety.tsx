@@ -5,6 +5,7 @@ import SeoHead from "@/components/SeoHead";
 const Safety = () => {
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
+            <SeoHead title="Safety Standards — PlayMoreTCG" description="PlayMoreTCG safety standards for marketplace transactions and user protection. Trade with confidence." ogUrl="https://playmoretcg.com/safety-standards" />
             <PublicNavbar />
 
             <main className="container flex-1 py-12 md:py-24">

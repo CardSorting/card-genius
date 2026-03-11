@@ -68,6 +68,7 @@ const categoryColors: Record<string, string> = {
 
 const Blog = () => (
   <div className="flex min-h-screen flex-col bg-background">
+    <SeoHead title="PlayMoreTCG Blog — TCG News, Guides & Meta Updates" description="Stay up to date with trading card game news, deck building guides, meta analysis, and PlayMoreTCG product updates." ogUrl="https://playmoretcg.com/blog" />
     <PublicNavbar />
 
     <section className="relative overflow-hidden">

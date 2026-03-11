@@ -45,6 +45,7 @@ const featureCategories = [
 
 const Features = () => (
   <div className="flex min-h-screen flex-col bg-background">
+    <SeoHead title="Features — PlayMoreTCG Scanner, Deck Builder & More" description="Explore PlayMoreTCG features: AI card scanner, automated deck builder, collection analytics, and multi-game support for Pokémon, MTG, and Yu-Gi-Oh!" ogUrl="https://playmoretcg.com/features" />
     <PublicNavbar />
 
     <section className="relative overflow-hidden">

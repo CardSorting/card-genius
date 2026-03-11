@@ -34,6 +34,7 @@ const Contact = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <SeoHead title="Contact PlayMoreTCG — Support & Inquiries" description="Get in touch with PlayMoreTCG. Reach our support team for questions about card scanning, deck building, or your account." ogUrl="https://playmoretcg.com/contact" />
       <PublicNavbar />
 
       <section className="relative overflow-hidden">

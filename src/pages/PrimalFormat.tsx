@@ -12,6 +12,7 @@ import { PrimalBanlist } from "@/components/primal-format/PrimalBanlist";
 const PrimalFormat = () => {
     return (
         <div className="flex min-h-screen flex-col bg-background selection:bg-primary/30">
+            <SeoHead title="Primal Format — A New Way to Play Pokémon TCG" description="Discover Primal Format, a community-driven Pokémon TCG format with unique rules, banned cards, and competitive play. Built by PlayMoreTCG." ogUrl="https://playmoretcg.com/primal" />
             <PublicNavbar />
 
             <PrimalHero />
