@@ -46,7 +46,7 @@ const Scanner = () => {
   const { toast } = useToast();
   const { videoRef, canvasRef, cameraActive, startCamera } = useScannerCamera();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+
 
   const [scanStatus, setScanStatus] = useState<ScanStatus>('idle');
   const [lastAutoAddedMarketPrice, setLastAutoAddedMarketPrice] = useState<string | null>(null);
@@ -60,17 +60,19 @@ const Scanner = () => {
   const [frameStability, setFrameStability] = useState(0);
   const [proximityWarning, setProximityWarning] = useState(false);
   const [glareWarning, setGlareWarning] = useState(false);
+  const [tiltWarning, setTiltWarning] = useState(false);
   const [flyOffCard, setFlyOffCard] = useState<string | null>(null);
   const [lastAddedPrice, setLastAddedPrice] = useState<string>("");
   const [manualPrice, setManualPrice] = useState<string>("");
   const [scanToSubcollection, setScanToSubcollection] = useState<string | null>(null);
-  
+
   const [quantity, setQuantity] = useState(1);
 
 
 
 
   const successSound = useRef<HTMLAudioElement | null>(null);
+  const processingSound = useRef<HTMLAudioElement | null>(null);
   const hasMovedRef = useRef(false);
   const lastScannedHash = useRef<string | null>(null);
   const scanRingBuffer = useRef<string[]>([]);
@@ -91,21 +93,30 @@ const Scanner = () => {
   useEffect(() => {
     successSound.current = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
     successSound.current.volume = 0.3;
+
+    // Low hum for processing
+    processingSound.current = new Audio("https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3");
+    processingSound.current.volume = 0.15;
+    processingSound.current.loop = true;
   }, []);
 
-  const triggerHaptic = async (type: "success" | "error" | "click" = "success") => {
+  const triggerHaptic = async (type: "success" | "error" | "click" | "processing" = "success") => {
     try {
       if (type === "success") {
         await Haptics.notification({ type: NotificationType.Success });
       } else if (type === "click") {
-        await Haptics.impact({ style: ImpactStyle.Light });
+        await Haptics.impact({ style: ImpactStyle.Medium });
       } else if (type === "error") {
         await Haptics.notification({ type: NotificationType.Error });
+      } else if (type === "processing") {
+        await Haptics.impact({ style: ImpactStyle.Light });
+        setTimeout(() => Haptics.impact({ style: ImpactStyle.Light }), 150);
       }
     } catch (e) {
       if (navigator.vibrate) {
         if (type === "success") navigator.vibrate(200);
         else if (type === "click") navigator.vibrate(50);
+        else if (type === "processing") navigator.vibrate([50, 100, 50]);
         else navigator.vibrate([100, 50, 100]);
       }
     }
@@ -238,6 +249,8 @@ const Scanner = () => {
       }
 
       setScanStatus('scanning');
+      triggerHaptic("processing");
+      if (processingSound.current) processingSound.current.play().catch(() => { });
 
       // 2. Pre-processing & Validation
       let processedUrl = await resizeImage(originalDataUrl, 800);
@@ -250,6 +263,10 @@ const Scanner = () => {
         toast({ title: "Already scanned", description: "This card is already indexed.", duration: 2000 });
         setScanStatus('idle');
         setFrozenFrame(null);
+        if (processingSound.current) {
+          processingSound.current.pause();
+          processingSound.current.currentTime = 0;
+        }
         return;
       }
 
@@ -259,37 +276,80 @@ const Scanner = () => {
         lastScannedHash.current = currentHash;
         addToRingBuffer(currentHash);
         handleScanResults(cached, originalDataUrl);
+        if (processingSound.current) {
+          processingSound.current.pause();
+          processingSound.current.currentTime = 0;
+        }
         return;
       }
 
       // 4. Remote Scan
-      let { data, error } = await supabase.functions.invoke("scan-card", { body: { image: processedUrl, game } });
-      if (error) throw error;
+      let scanResponse = await supabase.functions.invoke("scan-card", { body: { image: processedUrl, game } });
 
-      const detectedGame = data.detectedGame;
+      if (scanResponse.error) {
+        console.error("Supabase function invoke error:", scanResponse.error);
+        throw scanResponse.error;
+      }
+
+      let scanData = scanResponse.data;
+
+      // Handle application-level errors returned as 200 with error field
+      if (scanData?.error) {
+        console.error("Application error from scan-card:", scanData.error, scanData.details);
+        let msg = scanData.error;
+        if (scanData.details) msg += `: ${scanData.details}`;
+        if (scanData.raw_content_preview) msg += `\n\nAI Response Preview: ${scanData.raw_content_preview}`;
+
+        throw new Error(msg);
+      }
+
+      const detectedGame = scanData.detectedGame;
 
       // 5. Sequential Retry (High Contrast) if confidence is marginal
-      if (data.candidates?.length > 0 && data.candidates[0].confidence < 0.7 && data.candidates[0].confidence > 0.3) {
+      if (scanData.candidates?.length > 0 && scanData.candidates[0].confidence < 0.7 && scanData.candidates[0].confidence > 0.3) {
         const highContrastUrl = await applyHighContrastFilter(processedUrl);
         const retryResult = await supabase.functions.invoke("scan-card", { body: { image: highContrastUrl, game: detectedGame || game } });
-        if (!retryResult.error && retryResult.data.candidates?.[0]?.confidence > data.candidates[0].confidence) {
-          data = retryResult.data;
+        if (!retryResult.error && retryResult.data.candidates?.[0]?.confidence > scanData.candidates[0].confidence) {
+          scanData = retryResult.data;
         }
       }
 
       // 6. Final Processing
       lastScannedHash.current = currentHash;
-      if (data.candidates?.length > 0 && data.candidates[0].confidence >= 0.85) {
-        setCachedScan(detectedGame || game, currentHash, data);
+      if (scanData.candidates?.length > 0 && scanData.candidates[0].confidence >= 0.85) {
+        setCachedScan(detectedGame || game, currentHash, scanData);
         addToRingBuffer(currentHash);
-        if (data.tip) setAiTip(data.tip);
+        if (scanData.tip) setAiTip(scanData.tip);
       }
 
-      handleScanResults(data, originalDataUrl, detectedGame);
+      handleScanResults(scanData, originalDataUrl, detectedGame);
+      if (processingSound.current) {
+        processingSound.current.pause();
+        processingSound.current.currentTime = 0;
+      }
 
     } catch (error: any) {
-      console.error("Scan error:", error);
+      console.error("Scan error details:", error);
+      if (processingSound.current) {
+        processingSound.current.pause();
+        processingSound.current.currentTime = 0;
+      }
       let errorMessage = error.message || "An unexpected error occurred.";
+      let errorTitle = "Scan failed";
+
+      // Handle Supabase-specific function errors
+      if (error.name === 'FunctionsHttpError') {
+        const status = error.context?.status;
+        errorTitle = `Scan Error (${status || 'HTTP'})`;
+
+        try {
+          const body = await error.context?.json();
+          if (body?.error) errorMessage = body.error;
+          if (body?.details) console.error("Error details:", body.details);
+        } catch (e) {
+          // If we can't parse the error body, stick with the generic message
+        }
+      }
 
       // Map common error codes to user-friendly messages
       if (errorMessage.includes("429") || errorMessage.toLowerCase().includes("rate limit")) {
@@ -302,12 +362,27 @@ const Scanner = () => {
         errorMessage = "Session expired. Please log in again.";
       }
 
-      toast({ title: "Scan failed", description: errorMessage, variant: "destructive" });
+      toast({ title: errorTitle, description: errorMessage, variant: "destructive" });
       triggerHaptic("error");
       setScanStatus('error');
       setFrozenFrame(null);
     }
   }, [scanStatus, game, toast, addCardToCollection]);
+
+  // Frame Analysis Loop for Visual Hints (Non-blocking)
+  // Accelerometer for perspective guidance
+  useEffect(() => {
+    if (!cameraActive || !window.DeviceOrientationEvent) return;
+
+    const handleOrientation = (e: DeviceOrientationEvent) => {
+      // Check if phone is relatively flat (beta and gamma near 0)
+      const isTilted = Math.abs(e.beta || 0) > 15 || Math.abs(e.gamma || 0) > 15;
+      setTiltWarning(isTilted);
+    };
+
+    window.addEventListener("deviceorientation", handleOrientation);
+    return () => window.removeEventListener("deviceorientation", handleOrientation);
+  }, [cameraActive]);
 
   // Frame Analysis Loop for Visual Hints (Non-blocking)
   useEffect(() => {
@@ -483,6 +558,7 @@ const Scanner = () => {
           stability={frameStability}
           proximityWarning={proximityWarning}
           glareWarning={glareWarning}
+          tiltWarning={tiltWarning}
         />
 
         {(scanStatus === 'scanning' || scanStatus === 'processing') && <div className="scan-animation" />}

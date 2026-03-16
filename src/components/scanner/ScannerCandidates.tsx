@@ -111,10 +111,32 @@ export const ScannerCandidates = ({
                           Consensus
                         </Badge>
                       )}
-                      <Badge variant={selectedCard?.card_id === c.card_id ? "secondary" : "outline"} className="text-[8px] h-3.5 px-1 bg-white/5 border-white/10 font-black">
-                        {Math.round(c.confidence * 100)}%
+                      <Badge
+                        variant={selectedCard?.card_id === c.card_id ? "secondary" : "outline"}
+                        className={cn(
+                          "text-[8px] h-3.5 px-1 font-black",
+                          selectedCard?.card_id === c.card_id
+                            ? "bg-white/20"
+                            : c.confidence > 0.8
+                              ? "text-emerald-400 border-emerald-400/30 bg-emerald-400/10"
+                              : c.confidence > 0.5
+                                ? "text-amber-400 border-amber-400/30 bg-amber-400/10"
+                                : "text-rose-400 border-rose-400/30 bg-rose-400/10"
+                        )}
+                      >
+                        {Math.round(c.confidence * 100)}% Match
                       </Badge>
                     </div>
+                  </div>
+                  {/* Confidence Bar */}
+                  <div className="w-full h-1 bg-white/5 rounded-full mt-1.5 overflow-hidden">
+                    <div
+                      className={cn(
+                        "h-full transition-all duration-500",
+                        c.confidence > 0.8 ? "bg-emerald-500" : c.confidence > 0.5 ? "bg-amber-500" : "bg-rose-500"
+                      )}
+                      style={{ width: `${c.confidence * 100}%` }}
+                    />
                   </div>
                   <p className={cn("text-[10px] mt-1 font-black uppercase tracking-wider opacity-50 truncate")}>
                     {c.card_set} · #{c.card_number}

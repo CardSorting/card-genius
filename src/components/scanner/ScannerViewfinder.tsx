@@ -9,6 +9,7 @@ interface ScannerViewfinderProps {
   stability?: number;
   proximityWarning?: boolean;
   glareWarning?: boolean;
+  tiltWarning?: boolean;
 }
 
 export const ScannerViewfinder = ({
@@ -18,6 +19,7 @@ export const ScannerViewfinder = ({
   stability = 1,
   proximityWarning = false,
   glareWarning = false,
+  tiltWarning = false,
 }: ScannerViewfinderProps) => {
   if (!cameraActive || candidatesCount > 0) return null;
 
@@ -110,6 +112,11 @@ export const ScannerViewfinder = ({
           {stability === 0 && (
             <Badge variant="outline" className="bg-blue-500/10 text-blue-400 border-blue-500/30 uppercase text-[9px] tracking-widest font-black py-0.5 px-2">
               Hold Steady
+            </Badge>
+          )}
+          {tiltWarning && (
+            <Badge variant="outline" className="bg-purple-500/10 text-purple-400 border-purple-500/30 uppercase text-[9px] tracking-widest font-black py-0.5 px-2 animate-bounce">
+              Hold Phone Flat
             </Badge>
           )}
           <p className="text-[11px] font-medium text-white/30 uppercase tracking-[0.3em]">

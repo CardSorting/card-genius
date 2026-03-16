@@ -173,8 +173,25 @@ export const DeckScanner = ({ onCardScanned, onClose }: DeckScannerProps) => {
 
         handleScanResults(data, originalDataUrl);
       } catch (error: any) {
-        console.error("Scan error:", error);
-        toast({ title: "Scan failed", description: error.message || "Unexpected error.", variant: "destructive" });
+        console.error("Scan error details:", error);
+        let errorMessage = error.message || "An unexpected error occurred.";
+        let errorTitle = "Scan failed";
+
+        // Handle Supabase-specific function errors
+        if (error.name === 'FunctionsHttpError') {
+          const status = error.context?.status;
+          errorTitle = `Scan Error (${status || 'HTTP'})`;
+          
+          try {
+            const body = await error.context?.json();
+            if (body?.error) errorMessage = body.error;
+            if (body?.details) console.error("Error details:", body.details);
+          } catch (e) {
+            // Fallback to message
+          }
+        }
+
+        toast({ title: errorTitle, description: errorMessage, variant: "destructive" });
         triggerHaptic("error");
         setScanStatus("error");
         setFrozenFrame(null);

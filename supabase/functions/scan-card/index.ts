@@ -9,6 +9,47 @@ const corsHeaders = {
 
 // --- Schema Definitions ---
 
+const BaseCardSchema = z.object({
+  name: z.string().min(1),
+  confidence: z.number().min(0).max(1),
+  estimated_usd: z.number().optional().nullable(),
+});
+
+const MtgCardSchema = BaseCardSchema.extend({
+  set: z.string().optional().nullable(),
+  number: z.string().optional().nullable(),
+  type: z.string().optional().nullable(),
+  mana_cost: z.string().optional().nullable(),
+  color_identity: z.array(z.string()).optional().nullable(),
+});
+
+const PokemonCardSchema = BaseCardSchema.extend({
+  set: z.string().optional().nullable(),
+  number: z.string().optional().nullable(),
+  type: z.string().optional().nullable(),
+  rarity: z.string().optional().nullable(),
+});
+
+const YgoCardSchema = BaseCardSchema.extend({
+  type: z.string().optional().nullable(),
+  attribute: z.string().optional().nullable(),
+  level: z.number().optional().nullable(),
+  atk: z.number().optional().nullable(),
+  def: z.number().optional().nullable(),
+  race: z.string().optional().nullable(),
+  passcode: z.string().optional().nullable(),
+  set_code: z.string().optional().nullable(),
+});
+
+const OnepieceCardSchema = BaseCardSchema.extend({
+  card_id: z.string().optional().nullable(),
+  type: z.string().optional().nullable(),
+  color: z.string().optional().nullable(),
+  cost: z.number().optional().nullable(),
+  power: z.number().optional().nullable(),
+  counter: z.number().optional().nullable(),
+});
+
 const SportsCardIdentificationSchema = z.object({
   player: z.string().min(1),
   year: z.string().optional().nullable(),
@@ -24,6 +65,13 @@ const SportsCardIdentificationSchema = z.object({
   is_memorabilia: z.boolean().optional().nullable().default(false),
   estimated_usd: z.number().optional().nullable(),
   confidence: z.number().min(0).max(1),
+});
+
+const AIResponseSchema = z.object({
+  game: z.enum(["mtg", "pokemon", "yugioh", "onepiece", "sports"]),
+  confidence: z.number().min(0).max(1),
+  tip: z.string().optional().nullable(),
+  candidates: z.array(z.any()),
 });
 
 type SportsCardIdentification = z.infer<typeof SportsCardIdentificationSchema>;
@@ -78,8 +126,8 @@ let _serviceClient: any = null;
 const getServiceClient = () => {
   if (!_serviceClient) {
     _serviceClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      (globalThis as any).Deno.env.get("SUPABASE_URL") ?? "",
+      (globalThis as any).Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
   }
   return _serviceClient;
@@ -152,6 +200,36 @@ async function fetchWithTimeout(url: string, options: any, timeoutMs = 25000) {
   }
 }
 
+/**
+ * Robust fetch with exponential backoff for 429 errors
+ */
+async function fetchWithRetry(url: string, options: any, maxRetries = 3) {
+  let lastError;
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      const response = await fetchWithTimeout(url, options);
+
+      // If 429, retry with backoff
+      if (response.status === 429 && i < maxRetries - 1) {
+        const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+        console.warn(`[scan-card] Rate limited (429). Retrying in ${Math.round(delay)}ms... (Attempt ${i + 1}/${maxRetries})`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        continue;
+      }
+
+      return response;
+    } catch (err) {
+      lastError = err;
+      if (i < maxRetries - 1) {
+        const delay = Math.pow(2, i) * 1000;
+        await new Promise(resolve => setTimeout(resolve, delay));
+        continue;
+      }
+    }
+  }
+  throw lastError || new Error("Max retries reached");
+}
+
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -165,8 +243,8 @@ serve(async (req: Request) => {
 
     const accessToken = authHeader.replace("Bearer ", "").trim();
     const supabaseClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? ""
+      (globalThis as any).Deno.env.get("SUPABASE_URL") ?? "",
+      (globalThis as any).Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? (globalThis as any).Deno.env.get("SUPABASE_ANON_KEY") ?? ""
     );
 
     const { data: { user }, error: authError } = await supabaseClient.auth.getUser(accessToken);
@@ -222,24 +300,53 @@ serve(async (req: Request) => {
       });
     }
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const LOVABLE_API_KEY = (globalThis as any).Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    const UNIVERSAL_SYSTEM_PROMPT = `TCG/Sports Card Identifier (MTG, Pokemon, YGO, One Piece, Sports). Extract data as JSON.
-Format: { "game": string, "confidence": float, "tip": string, "candidates": [{ "name": string, "estimated_usd": float, "confidence": float, ...extras }] }
-Extras by Game:
-- MTG: set, number, type, mana_cost, color_identity
-- Pokemon: set, number, type, rarity
-- YGO: type, attribute, level, atk, def, race, passcode (8 digits), set_code
-- One Piece: card_id, type, color, cost, power, counter
-- Sports: player, year, brand, set_name, card_number, sport, team, variant, is_graded, grade, is_autograph, is_memorabilia`;
+    const UNIVERSAL_SYSTEM_PROMPT = `You are a professional TCG and Sports Card identification expert. Your task is to identify the card in the provided image and return structured data.
+
+GUIDANCE FOR IDENTIFICATION:
+- MTG: Focus on the card name at the top left and the expansion symbol/collector number at the bottom left/right.
+- Pokemon: Focus on the card name, set symbol at the bottom, and the set number (e.g., 123/456).
+- Yu-Gi-Oh!: Focus on the card name, the 8-digit passcode at the very bottom left, and the set code (e.g., LOB-001) below the artwork.
+- One Piece: Focus on the card name and the card ID (e.g., OP01-001) at the bottom.
+- Sports: Focus on the player name, year, brand, and card number. Check if it's graded (Slab).
+
+CORE RULES:
+1. Return ONLY a valid JSON object. Do not include any conversational text.
+2. If multiple cards are possible, list up to 3 candidates in the 'candidates' array.
+3. Use null for unknown fields.
+
+JSON STRUCTURE:
+{
+  "game": "mtg" | "pokemon" | "yugioh" | "onepiece" | "sports",
+  "confidence": 0.0 to 1.0,
+  "tip": "Helpful advice",
+  "candidates": [
+    {
+      "name": "Card Name",
+      "estimated_usd": 0.00,
+      "confidence": 0.0 to 1.0,
+      // Extras by Game:
+      // MTG: set, number, type, mana_cost, color_identity
+      // Pokemon: set, number, type, rarity
+      // YGO: type, attribute, level, atk, def, race, passcode, set_code
+      // One Piece: card_id, type, color, cost, power, counter
+      // Sports: player, year, brand, set_name, card_number, sport, team, variant, is_graded, grade, is_autograph, is_memorabilia
+    }
+  ]
+}`;
 
     const gameLabels: Record<string, string> = {
       mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!", onepiece: "One Piece TCG", sports: "a Sports Card (Baseball, Basketball, or Football)",
     };
 
-    console.log(`[scan-card] Dispatching UNIVERSAL AI identification request...`);
-    const aiResponse = await fetchWithTimeout("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const requestId = crypto.randomUUID();
+    console.log(`[scan-card][${requestId}] Dispatching UNIVERSAL AI identification request...`);
+    console.log(`[scan-card][${requestId}] Model: google/gemini-3-flash-preview, Game Hint: ${game}`);
+
+    const startTime = Date.now();
+    const aiResponse = await fetchWithRetry("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -256,6 +363,7 @@ Extras by Game:
         ],
       }),
     });
+    const duration = Date.now() - startTime;
 
     if (!aiResponse.ok) {
       console.error(`[scan-card] AI Gateway error: ${aiResponse.status} ${aiResponse.statusText}`);
@@ -271,54 +379,98 @@ Extras by Game:
     const aiData = await aiResponse.json();
     const content = aiData.choices?.[0]?.message?.content || "";
 
+    console.log(`[scan-card][${requestId}] AI Response received in ${duration}ms. Content length: ${content.length}`);
+
     let identifications: Identification[];
     let detectedGame: string = game;
     let parsed: any = null;
 
     try {
-      // Find JSON block if it exists
-      let jsonString = content;
-      const jsonStart = content.indexOf('{');
-      const arrayStart = content.indexOf('[');
+      // Improved JSON extraction using a more resilient approach
+      let cleanedContent = content.trim();
 
-      let startIdx = -1;
-      let endIdx = -1;
+      // Remove potential markdown code blocks
+      cleanedContent = cleanedContent.replace(/^```json\s*/i, '').replace(/\s*```$/i, '');
 
-      if (jsonStart !== -1 && (arrayStart === -1 || jsonStart < arrayStart)) {
-        startIdx = jsonStart;
-        endIdx = content.lastIndexOf('}');
-      } else if (arrayStart !== -1) {
-        startIdx = arrayStart;
-        endIdx = content.lastIndexOf(']');
+      // Find the first occurrence of { or [ and the last occurrence of } or ]
+      const firstBrace = cleanedContent.indexOf('{');
+      const firstBracket = cleanedContent.indexOf('[');
+      let startIndex = -1;
+      let isObject = true;
+
+      if (firstBrace !== -1 && (firstBracket === -1 || firstBrace < firstBracket)) {
+        startIndex = firstBrace;
+        isObject = true;
+      } else if (firstBracket !== -1) {
+        startIndex = firstBracket;
+        isObject = false;
       }
 
-      if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-        jsonString = content.substring(startIdx, endIdx + 1);
-        console.log(`[scan-card] Extracted JSON block starting at ${startIdx}`);
+      if (startIndex === -1) {
+        throw new Error("No JSON structure found in AI response");
       }
 
-      const cleaned = jsonString.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
-      parsed = JSON.parse(cleaned);
+      const endIndex = isObject ? cleanedContent.lastIndexOf('}') : cleanedContent.lastIndexOf(']');
+      if (endIndex === -1 || endIndex < startIndex) {
+        throw new Error("Incomplete JSON structure in AI response");
+      }
 
-      if (parsed.game && parsed.candidates) {
+      const jsonString = cleanedContent.substring(startIndex, endIndex + 1);
+
+      try {
+        parsed = JSON.parse(jsonString);
+      } catch (parseError) {
+        console.error(`[scan-card] Initial JSON.parse failed, attempting aggressive cleanup`);
+        // Aggressive cleanup: remove non-printable characters and fix common LLM formatting issues
+        const aggressiveClean = jsonString
+          .replace(/[\u0000-\u001F\u007F-\u009F]/g, "") // Remove control characters
+          .replace(/\n/g, " ")
+          .replace(/\r/g, "")
+          .trim();
+        parsed = JSON.parse(aggressiveClean);
+      }
+
+      // Structural validation of the parsed data
+      if (parsed.game && Array.isArray(parsed.candidates)) {
         detectedGame = parsed.game;
         identifications = parsed.candidates;
+      } else if (Array.isArray(parsed)) {
+        identifications = parsed;
+        // Infer game from content if possible
+        if (identifications.length > 0) {
+          const first = identifications[0] as any;
+          if (first.sport || first.player) detectedGame = "sports";
+          else if (first.mana_cost || first.color_identity) detectedGame = "mtg";
+          else if (first.passcode || first.set_code) detectedGame = "yugioh";
+          else if (first.card_id && (first.color || first.power)) detectedGame = "onepiece";
+          else if (first.rarity && first.number) detectedGame = "pokemon";
+        }
+      } else if (parsed.name || parsed.player) {
+        identifications = [parsed];
       } else {
-        identifications = Array.isArray(parsed) ? parsed : [parsed];
+        throw new Error("Parsed JSON does not contain expected card identification fields");
       }
 
-      console.log(`[scan-card] Parsed ${identifications.length} candidates from AI content. Detected game: ${detectedGame}`);
-    } catch (e) {
-      console.error(`[scan-card] JSON parse failed on AI content. Raw content (up to 500 chars): ${content.substring(0, 500)}`);
-      return new Response(JSON.stringify({ error: "Could not identify card", candidates: [] }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      console.log(`[scan-card] Successfully parsed ${identifications.length} candidates. Detected game: ${detectedGame}`);
+    } catch (e: any) {
+      console.error(`[scan-card] JSON extraction/parsing failed: ${e.message}`);
+      console.error(`[scan-card] Raw content (first 500 chars): ${content.substring(0, 500)}`);
+
+      return new Response(JSON.stringify({
+        error: "Malformed AI response",
+        details: e.message,
+        raw_content_preview: content.substring(0, 200).replace(/\n/g, ' '),
+        candidates: []
+      }), {
+        status: 200, // Returning 200 with candidates[] allows UI to handle it gracefully
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     const candidates = [];
 
     if (detectedGame === "yugioh") {
-      for (const rawId of identifications.slice(0, 3)) {
+      const ygoPromises = identifications.slice(0, 3).map(async (rawId) => {
         const id = rawId as YgoCardIdentification;
         try {
           let ygoData: { data?: any[] } | null = null;
@@ -338,14 +490,17 @@ Extras by Game:
               prices: card.card_prices?.[0] ? { tcgplayer: card.card_prices[0].tcgplayer_price } : undefined,
               price_source: card.card_prices?.[0] ? "YGOPRODeck" : null,
             };
-            candidates.push(candidate);
             logGlobalScan(getServiceClient(), {
               game: "yugioh", card_name: candidate.card_name, card_image_url: candidate.card_image_url,
               card_set: candidate.card_set, scanned_by: user.id
             });
+            return candidate;
           }
         } catch (err) { console.warn("[scan-card] YGO error:", err); }
-      }
+        return null;
+      });
+      const results = await Promise.all(ygoPromises);
+      candidates.push(...results.filter(Boolean));
     } else if (detectedGame === "pokemon") {
       for (const rawId of identifications.slice(0, 3)) {
         const id = rawId as PokemonCardIdentification;
@@ -392,7 +547,7 @@ Extras by Game:
         } catch (err) { console.warn("[scan-card] OP error:", err); }
       }
     } else if (detectedGame === "mtg") {
-      for (const rawId of identifications.slice(0, 3)) {
+      const mtgPromises = identifications.slice(0, 3).map(async (rawId) => {
         const id = rawId as MtgCardIdentification;
         try {
           const scryfallRes = await fetchWithTimeout(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(id.name)}`, {}, 15000);
@@ -406,14 +561,17 @@ Extras by Game:
               prices: card.prices ? { usd: card.prices.usd } : undefined,
               price_source: card.prices ? "Scryfall" : null,
             };
-            candidates.push(candidate);
             logGlobalScan(getServiceClient(), {
               game: "mtg", card_name: candidate.card_name, card_image_url: candidate.card_image_url,
               card_set: candidate.card_set, card_number: candidate.card_number, scanned_by: user.id
             });
+            return candidate;
           }
         } catch (err) { console.warn("[scan-card] MTG error:", err); }
-      }
+        return null;
+      });
+      const results = await Promise.all(mtgPromises);
+      candidates.push(...results.filter(Boolean));
     } else if (detectedGame === "sports") {
       const serviceClient = getServiceClient();
       let publicImageUrl = "";

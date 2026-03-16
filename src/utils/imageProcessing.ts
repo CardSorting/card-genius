@@ -226,33 +226,40 @@ export const getBestFrame = async (frames: string[]): Promise<string> => {
 };
 
 /**
- * Finds the bounding box of a card-like object.
+ * Finds the bounding box of a card-like object with improved robustness.
+ * Considers edge density, centralization, and typical TCG aspect ratios.
  * Returns {x, y, w, h} in 0-1 scale.
  */
 export const findCardBoundingBox = async (imageDataUrl: string): Promise<{ x: number, y: number, w: number, h: number } | null> => {
     return new Promise((resolve) => {
         const img = new Image();
+        img.crossOrigin = "anonymous";
         img.onload = () => {
             const canvas = document.createElement("canvas");
-            const ctx = canvas.getContext("2d");
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
             if (!ctx) return resolve(null);
 
-            canvas.width = 100;
-            canvas.height = 100;
-            ctx.drawImage(img, 0, 0, 100, 100);
+            // Use slightly higher resolution for better edge detection
+            const size = 120;
+            canvas.width = size;
+            canvas.height = size;
+            ctx.drawImage(img, 0, 0, size, size);
 
-            const { data } = ctx.getImageData(0, 0, 100, 100);
-            let minX = 100, minY = 100, maxX = 0, maxY = 0;
+            const { data } = ctx.getImageData(0, 0, size, size);
+            let minX = size, minY = size, maxX = 0, maxY = 0;
             let foundEdges = 0;
 
-            for (let y = 5; y < 95; y++) {
-                for (let x = 5; x < 95; x++) {
-                    const idx = (y * 100 + x) * 4;
-                    const val = (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
-                    const right = (data[idx + 4] + data[idx + 5] + data[idx + 6]) / 3;
-                    const down = (data[idx + 400] + data[idx + 401] + data[idx + 402]) / 3;
+            // Simple Sobel-like edge detection
+            for (let y = 5; y < size - 5; y++) {
+                for (let x = 5; x < size - 5; x++) {
+                    const idx = (y * size + x) * 4;
+                    const val = (data[idx] * 0.299 + data[idx + 1] * 0.587 + data[idx + 2] * 0.114);
+                    const right = (data[idx + 4] * 0.299 + data[idx + 5] * 0.587 + data[idx + 6] * 0.114);
+                    const down = (data[idx + size * 4] * 0.299 + data[idx + size * 4 + 1] * 0.587 + data[idx + size * 4 + 2] * 0.114);
 
-                    if (Math.abs(val - right) > 25 || Math.abs(val - down) > 25) {
+                    const diff = Math.sqrt(Math.pow(val - right, 2) + Math.pow(val - down, 2));
+
+                    if (diff > 30) {
                         minX = Math.min(minX, x);
                         minY = Math.min(minY, y);
                         maxX = Math.max(maxX, x);
@@ -262,21 +269,37 @@ export const findCardBoundingBox = async (imageDataUrl: string): Promise<{ x: nu
                 }
             }
 
-            if (foundEdges < 100) return resolve(null); // Not enough edges
+            // Validation: Must have enough edges and a minimum area
+            const w = (maxX - minX);
+            const h = (maxY - minY);
+            const area = (w * h) / (size * size);
 
-            // Add some padding (5%)
-            minX = Math.max(0, minX - 5);
-            minY = Math.max(0, minY - 5);
-            maxX = Math.min(100, maxX + 5);
-            maxY = Math.min(100, maxY + 5);
+            if (foundEdges < 150 || area < 0.05) {
+                return resolve(null);
+            }
+
+            // Aspect ratio validation (TCG cards are ~1.4 ratio)
+            const aspectRatio = h / (w || 1);
+            if (aspectRatio < 0.5 || aspectRatio > 2.5) {
+                // Too thin or too wide to be a card
+                return resolve(null);
+            }
+
+            // Add adaptive padding
+            const padding = Math.min(w, h) * 0.08;
+            minX = Math.max(0, minX - padding);
+            minY = Math.max(0, minY - padding);
+            maxX = Math.min(size, maxX + padding);
+            maxY = Math.min(size, maxY + padding);
 
             resolve({
-                x: minX / 100,
-                y: minY / 100,
-                w: (maxX - minX) / 100,
-                h: (maxY - minY) / 100
+                x: minX / size,
+                y: minY / size,
+                w: (maxX - minX) / size,
+                h: (maxY - minY) / size
             });
         };
+        img.onerror = () => resolve(null);
         img.src = imageDataUrl;
     });
 };
@@ -338,11 +361,15 @@ export const detectGlare = async (imageDataUrl: string): Promise<number> => {
 };
 
 /**
- * Normalizes brightness and contrast for better API recognition.
+ * Adaptive normalization of brightness and contrast.
+ * Analyzes the image first, then applies corrective filters.
  */
 export const enhanceImage = async (imageDataUrl: string): Promise<string> => {
+    const brightness = await getBrightness(imageDataUrl);
+
     return new Promise((resolve) => {
         const img = new Image();
+        img.crossOrigin = "anonymous";
         img.onload = () => {
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
@@ -350,9 +377,22 @@ export const enhanceImage = async (imageDataUrl: string): Promise<string> => {
 
             canvas.width = img.width;
             canvas.height = img.height;
-            ctx.filter = "contrast(1.2) brightness(1.1)";
+
+            // Adaptive filters
+            let contrast = 1.2;
+            let targetBrightness = 1.1;
+
+            if (brightness < 80) { // Too dark
+                targetBrightness = 1.4;
+                contrast = 1.3;
+            } else if (brightness > 180) { // Too bright
+                targetBrightness = 0.9;
+                contrast = 1.1;
+            }
+
+            ctx.filter = `contrast(${contrast}) brightness(${targetBrightness}) saturate(1.1)`;
             ctx.drawImage(img, 0, 0);
-            resolve(canvas.toDataURL("image/jpeg", 0.9));
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
         };
         img.src = imageDataUrl;
     });
@@ -381,21 +421,33 @@ export const applyHighContrastFilter = async (imageDataUrl: string): Promise<str
 
 // --- PRE-SCAN CACHE HELPERS ---
 
-const CACHE_PREFIX = "card_scan_cache_v1_";
-const CACHE_TTL = 1000 * 60 * 60 * 24; // 24 hours
+const CACHE_PREFIX = "card_scan_cache_v2_"; // Incremented version for hardening
+const CACHE_TTL = 1000 * 60 * 60 * 24 * 7; // Increased to 7 days for production
 
-export const getCachedScan = (game: string, hash: string): unknown | null => {
+/**
+ * Robust caching with versioning and automatic cleanup
+ */
+export const getCachedScan = (game: string, hash: string): any | null => {
     try {
         const key = `${CACHE_PREFIX}${game}_${hash}`;
         const item = localStorage.getItem(key);
         if (!item) return null;
 
-        const { data, timestamp } = JSON.parse(item);
-        if (Date.now() - timestamp > CACHE_TTL) {
+        const entry = JSON.parse(item);
+
+        // Basic TTL check
+        if (Date.now() - entry.timestamp > CACHE_TTL) {
             localStorage.removeItem(key);
             return null;
         }
-        return data;
+
+        // Verify schema/integrity (v2 hardening)
+        if (!entry.data || !entry.data.candidates) {
+            localStorage.removeItem(key);
+            return null;
+        }
+
+        return entry.data;
     } catch (e) {
         return null;
     }
@@ -404,14 +456,28 @@ export const getCachedScan = (game: string, hash: string): unknown | null => {
 export const setCachedScan = (game: string, hash: string, data: unknown) => {
     try {
         const key = `${CACHE_PREFIX}${game}_${hash}`;
+
+        // Don't cache poor results
+        const res = data as any;
+        if (!res?.candidates || res.candidates.length === 0) return;
+
         localStorage.setItem(key, JSON.stringify({
             data,
-            timestamp: Date.now()
+            timestamp: Date.now(),
+            version: "v2"
         }));
 
-        // Simple cleanup: remove oldest if localStorage is getting full (naive approach)
-        if (localStorage.length > 200) {
-            localStorage.clear(); // Or implement LRU
+        // Smarter cleanup: only clear our own cache prefix if full
+        if (localStorage.length > 300) {
+            const keys = Object.keys(localStorage).filter(k => k.startsWith(CACHE_PREFIX));
+            if (keys.length > 100) {
+                // Remove oldest 50
+                keys.sort((a, b) => {
+                    const ta = JSON.parse(localStorage.getItem(a) || "{}").timestamp || 0;
+                    const tb = JSON.parse(localStorage.getItem(b) || "{}").timestamp || 0;
+                    return ta - tb;
+                }).slice(0, 50).forEach(k => localStorage.removeItem(k));
+            }
         }
     } catch (e) {
         console.warn("Storage full, failed to cache scan result");
