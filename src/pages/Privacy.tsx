@@ -1,9 +1,11 @@
 import PublicNavbar from "@/components/PublicNavbar";
 import PublicFooter from "@/components/PublicFooter";
+import SeoHead from "@/components/SeoHead";
 
 const Privacy = () => {
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
+            <SeoHead title="Privacy Policy — PlayMoreTCG" description="Read the PlayMoreTCG privacy policy. Learn how we collect, use, and protect your data." ogUrl="https://playmoretcg.com/privacy" />
             <PublicNavbar />
 
             <main className="container flex-1 py-12 md:py-24">

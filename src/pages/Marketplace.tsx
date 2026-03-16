@@ -127,7 +127,7 @@ const Marketplace = () => {
       <SeoHead
         title={gameFilter !== "all" ? `${GAME_LABELS[gameFilter]} Cards for Sale | PlayMoreTCG` : "PlayMoreTCG Marketplace — Buy & Sell TCG Cards"}
         description={gameFilter !== "all" ? `Browse ${GAME_LABELS[gameFilter]} cards for sale on PlayMoreTCG.` : "Browse thousands of TCG cards for sale. Magic, Yu-Gi-Oh!, Pokémon & One Piece — all in one marketplace."}
-        ogUrl={`https://scan-craft-deck.lovable.app${gameFilter !== "all" ? `/marketplace/${gameFilter}` : "/"}`}
+        ogUrl={`https://playmoretcg.com${gameFilter !== "all" ? `/marketplace/${gameFilter}` : "/"}`}
       />
       <PublicNavbar />
 
