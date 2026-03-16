@@ -349,20 +349,22 @@ JSON STRUCTURE:
     const aiResponse = await fetchWithRetry("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: UNIVERSAL_SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: `Identify this trading card. It is likely from ${gameLabels[game] || "a TCG"}:` },
-              { type: "image_url", image_url: { url: image } },
-            ],
-          },
-        ],
-      }),
-    });
+        body: JSON.stringify({
+          model: "google/gemini-3-flash-preview",
+          messages: [
+            { role: "system", content: UNIVERSAL_SYSTEM_PROMPT },
+            {
+              role: "user",
+              content: [
+                { type: "text", text: `Identify this trading card. It is likely from ${gameLabels[game] || "a TCG"}:` },
+                { type: "image_url", image_url: { url: image } },
+              ],
+            },
+          ],
+          response_format: { "type": "json_object" },
+          temperature: 0.2, // Lower temperature for more consistent JSON
+        }),
+      });
     const duration = Date.now() - startTime;
 
     if (!aiResponse.ok) {
@@ -453,17 +455,16 @@ JSON STRUCTURE:
 
       console.log(`[scan-card] Successfully parsed ${identifications.length} candidates. Detected game: ${detectedGame}`);
     } catch (e: any) {
-      console.error(`[scan-card] JSON extraction/parsing failed: ${e.message}`);
-      console.error(`[scan-card] Raw content (first 500 chars): ${content.substring(0, 500)}`);
-
+      console.warn(`[scan-card] AI Parsing partially failed, falling back to empty list: ${e.message}`);
+      
+      // Return a 200 with an empty candidates list and a helpful tip
+      // This prevents the "Error 200" toast in the frontend and uses the existing "No card detected" UI
       return new Response(JSON.stringify({
-        error: "Malformed AI response",
-        details: e.message,
-        raw_content_preview: content.substring(0, 200).replace(/\n/g, ' '),
-        candidates: []
+        candidates: [],
+        detectedGame: game,
+        tip: "Sorry, I couldn't clearly identify this card. Try again with better lighting or a flatter angle."
       }), {
-        status: 200, // Returning 200 with candidates[] allows UI to handle it gracefully
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
     }
 

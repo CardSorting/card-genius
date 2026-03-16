@@ -292,17 +292,6 @@ const Scanner = () => {
       }
 
       let scanData = scanResponse.data;
-
-      // Handle application-level errors returned as 200 with error field
-      if (scanData?.error) {
-        console.error("Application error from scan-card:", scanData.error, scanData.details);
-        let msg = scanData.error;
-        if (scanData.details) msg += `: ${scanData.details}`;
-        if (scanData.raw_content_preview) msg += `\n\nAI Response Preview: ${scanData.raw_content_preview}`;
-
-        throw new Error(msg);
-      }
-
       const detectedGame = scanData.detectedGame;
 
       // 5. Sequential Retry (High Contrast) if confidence is marginal
@@ -363,9 +352,6 @@ const Scanner = () => {
       }
 
       toast({ title: errorTitle, description: errorMessage, variant: "destructive" });
-      triggerHaptic("error");
-      setScanStatus('error');
-      setFrozenFrame(null);
     }
   }, [scanStatus, game, toast, addCardToCollection]);
 

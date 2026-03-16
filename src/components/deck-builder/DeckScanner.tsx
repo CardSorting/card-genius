@@ -177,17 +177,14 @@ export const DeckScanner = ({ onCardScanned, onClose }: DeckScannerProps) => {
         let errorMessage = error.message || "An unexpected error occurred.";
         let errorTitle = "Scan failed";
 
-        // Handle Supabase-specific function errors
-        if (error.name === 'FunctionsHttpError') {
-          const status = error.context?.status;
-          errorTitle = `Scan Error (${status || 'HTTP'})`;
-          
+        // Attempt to extract a user-friendly message from Supabase Functions errors
+        if (error.context?.json) {
           try {
-            const body = await error.context?.json();
+            const body = await error.context.json();
             if (body?.error) errorMessage = body.error;
             if (body?.details) console.error("Error details:", body.details);
           } catch (e) {
-            // Fallback to message
+            // Fallback to generic message if JSON parsing fails
           }
         }
 
