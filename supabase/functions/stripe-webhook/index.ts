@@ -23,14 +23,14 @@ serve(async (req: Request) => {
         const body = await req.text();
         const webhookSecret = DenoEnv.get("STRIPE_WEBHOOK_SECRET");
 
-        let event;
-        if (webhookSecret) {
-            event = await stripe.webhooks.constructEventAsync(
-                body, signature, webhookSecret, undefined, cryptoProvider
-            );
-        } else {
-            event = JSON.parse(body);
+        if (!webhookSecret) {
+            console.error("CRITICAL: STRIPE_WEBHOOK_SECRET is not configured. Webhook integrity compromised.");
+            return new Response("Webhook configuration error", { status: 500 });
         }
+
+        const event = await stripe.webhooks.constructEventAsync(
+            body, signature, webhookSecret, undefined, cryptoProvider
+        );
 
         const supabase = createClient(
             DenoEnv.get("SUPABASE_URL") || "",

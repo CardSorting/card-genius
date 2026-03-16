@@ -224,34 +224,14 @@ serve(async (req: Request) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    const UNIVERSAL_SYSTEM_PROMPT = `You are a multi-TCG and sports card identifier for Magic: The Gathering (MTG), Pokémon TCG, Yu-Gi-Oh!, One Piece TCG, and Sports Cards (Baseball, Basketball, Football). 
-Your goal is to detect which game/category the card belongs to and extract its specific data.
-
-RULES:
-1. For MTG cards: Extract name, set, number, type, mana_cost, color_identity (W,U,B,R,G).
-2. For Pokémon cards: Extract name, set (e.g. "Scarlet & Violet"), number (e.g. "123/198"), type (e.g. "Fire", "Psychic"), rarity (e.g. "Rare Holo", "Illustration Rare").
-3. For Yu-Gi-Oh! cards: Extract name, type (Monster/Spell/Trap), attribute, level, atk, def, race, passcode (8 digits), set_code (e.g. LOB-001).
-4. For One Piece cards: Extract name, card_id (e.g. OP01-001), type (Leader/Character/Event/Stage), color, cost, power, counter.
-5. For Sports Cards: Extract player (full name), year (e.g. "2023"), brand (Topps/Panini/Upper Deck/Bowman/etc), set_name (e.g. "Prizm", "Chrome", "Donruss"), card_number, sport (baseball/basketball/football/soccer/etc), team, variant (e.g. "Base", "Refractor", "Holo", "Prizm", "Rookie Card"), is_graded (boolean), grade (e.g. "PSA 10", "BGS 9.5"), is_autograph (boolean), is_memorabilia (boolean - jersey/patch), estimated_usd (your best market estimate for this specific card condition).
-
-Respond with ONLY valid JSON in this format:
-{
-  "game": "mtg" | "pokemon" | "yugioh" | "onepiece" | "sports",
-  "confidence": 0.0-1.0,
-  "tip": "...",
-  "candidates": [
-    {
-      "name": "...",
-      "estimated_usd": 0.0,
-      "confidence": 0.0-1.0
-    }
-  ]
-}
-
-For sports cards, include these additional fields in each candidate:
-- player, year, brand, set_name, card_number, sport, team, variant, is_graded, grade, is_autograph, is_memorabilia
-
-If you cannot identify the card, set confidence to 0.`;
+    const UNIVERSAL_SYSTEM_PROMPT = `TCG/Sports Card Identifier (MTG, Pokemon, YGO, One Piece, Sports). Extract data as JSON.
+Format: { "game": string, "confidence": float, "tip": string, "candidates": [{ "name": string, "estimated_usd": float, "confidence": float, ...extras }] }
+Extras by Game:
+- MTG: set, number, type, mana_cost, color_identity
+- Pokemon: set, number, type, rarity
+- YGO: type, attribute, level, atk, def, race, passcode (8 digits), set_code
+- One Piece: card_id, type, color, cost, power, counter
+- Sports: player, year, brand, set_name, card_number, sport, team, variant, is_graded, grade, is_autograph, is_memorabilia`;
 
     const gameLabels: Record<string, string> = {
       mtg: "Magic: The Gathering", yugioh: "Yu-Gi-Oh!", onepiece: "One Piece TCG", sports: "a Sports Card (Baseball, Basketball, or Football)",

@@ -37,6 +37,7 @@ import Checkout from "@/pages/Checkout";
 import AdminDashboard from "@/pages/AdminDashboard";
 import Order from "@/pages/Order";
 import PrimalFormat from "@/pages/PrimalFormat";
+import GradingScanner from "@/pages/GradingScanner";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -103,6 +104,7 @@ const App = () => (
               >
                 <Route path="/dashboard" element={<Collection />} />
                 <Route path="/dashboard/scanner" element={<Scanner />} />
+                <Route path="/dashboard/grading" element={<GradingScanner />} />
                 <Route path="/dashboard/hub" element={<FeatureHub />} />
                 <Route path="/dashboard/marketplace" element={<DashboardMarketplace />} />
                 <Route path="/dashboard/decks/auto-builder" element={<DeckBuilder />} />

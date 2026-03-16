@@ -49,6 +49,20 @@ serve(async (req: Request) => {
     const payload = await req.json();
     const { listing_id, cart_items, shipping_address, shipping_method, action, session_id } = payload;
 
+    // Internal service retry wrapper
+    const withRetry = async <T>(fn: () => Promise<T>, retries = 2): Promise<T> => {
+        for (let i = 0; i < retries; i++) {
+            try {
+                return await fn();
+            } catch (err) {
+                if (i === retries - 1) throw err;
+                console.warn(`Retry attempt ${i + 1} for internal service call...`);
+                await new Promise(r => setTimeout(r, 1000 * Math.pow(2, i)));
+            }
+        }
+        throw new Error("Retry exhausted");
+    };
+
     if (action === "get-profile") {
       const { data: profile } = await supabase
         .from("shipping_profiles")
@@ -238,33 +252,39 @@ serve(async (req: Request) => {
     let serverTax = 0;
 
     if (shipping_address && shipping_address.state && shipping_address.country) {
-      const { data: logisticsData, error: logisticsError } = await supabase.functions.invoke("logistics-handler", {
-        body: {
-          action: "calculate-shipping",
-          payload: {
-            state: shipping_address.state,
-            method: shipping_method || "standard",
-            country: shipping_address.country
-          }
-        }
+      const logisticsData = await withRetry(async () => {
+        const { data, error } = await supabase.functions.invoke("logistics-handler", {
+            body: {
+                action: "calculate-shipping",
+                payload: {
+                    state: shipping_address.state,
+                    method: shipping_method || "standard",
+                    country: shipping_address.country
+                }
+            }
+        });
+        if (error) throw error;
+        return data;
       });
 
-      if (logisticsError) throw new Error("Logistics authentication failed.");
       serverShippingCost = logisticsData.cost;
 
       if (shipping_address.zip) {
-        const { data: taxData, error: taxError } = await supabase.functions.invoke("logistics-handler", {
-          body: {
-            action: "calculate-tax",
-            payload: {
-              subtotal: serverSubtotal,
-              state: shipping_address.state,
-              zip: shipping_address.zip
-            }
-          }
+        const taxData = await withRetry(async () => {
+            const { data, error } = await supabase.functions.invoke("logistics-handler", {
+                body: {
+                    action: "calculate-tax",
+                    payload: {
+                        subtotal: serverSubtotal,
+                        state: shipping_address.state,
+                        zip: shipping_address.zip
+                    }
+                }
+            });
+            if (error) throw error;
+            return data;
         });
 
-        if (taxError) throw new Error("Fiscal calculation failed.");
         serverTax = taxData.amount;
       }
     }

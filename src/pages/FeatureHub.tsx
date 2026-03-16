@@ -109,6 +109,13 @@ const FeatureHub = () => {
             title: "Tools & Resources",
             features: [
                 {
+                    title: "AI Card Grader",
+                    description: "Get instant AI condition assessment",
+                    icon: ShieldCheck,
+                    to: "/dashboard/grading",
+                    color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+                },
+                {
                     title: "Rules Expert",
                     description: "Get instant rule clarifications",
                     icon: Gavel,

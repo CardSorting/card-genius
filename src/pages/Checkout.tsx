@@ -361,11 +361,13 @@ const Checkout = () => {
         return;
       }
 
-      const fallbackOrderId = `Forge-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
-      clearCart();
-      navigate(`/order/${fallbackOrderId}`);
+      throw new Error("Failed to initialize secure checkout session.");
     } catch (e: any) {
-      toast({ title: "Checkout failed", description: e.message, variant: "destructive" });
+      toast({ 
+        title: "Checkout Protocol Failure", 
+        description: e.message || "The secure payment manifest could not be established. Please retry.", 
+        variant: "destructive" 
+      });
     } finally {
       setSubmitting(false);
     }
