@@ -535,7 +535,7 @@ Extras by Game:
             prices: indexedPrice ? { usd: indexedPrice } : undefined,
             price_source: priceSource,
             market_consensus: priceSource === "PlayMoreTCG" ? indexedPrice : null,
-            trend: priceSource === "PlayMoreTCG" ? (id.estimated_usd > Number(indexedPrice) ? "up" : "down") : "neutral",
+            trend: priceSource === "PlayMoreTCG" ? ((id.estimated_usd ?? 0) > Number(indexedPrice) ? "up" : "down") : "neutral",
           });
 
           // Log Global Scan
@@ -559,7 +559,7 @@ Extras by Game:
     if (candidates.length === 0 && identifications.length > 0) {
       const id = identifications[0];
       const fallback: Record<string, unknown> = {
-        card_id: `manual-${crypto.randomUUID()}`, card_name: id.name || "Unknown",
+        card_id: `manual-${crypto.randomUUID()}`, card_name: (id as any).name || (id as any).player || "Unknown",
         card_image_url: "", card_set: (id as any).set || "", card_number: (id as any).number || "",
         card_type: (id as any).type || (detectedGame === "mtg" ? "Creature" : detectedGame === "onepiece" ? "Character" : detectedGame === "sports" ? "Sports" : "Monster"),
         energy_type: "",
