@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Users, Target, Heart, Sparkles, ArrowRight,
-  Flame, Droplets, Skull, Trophy, Globe, Zap, Loader2
+  Globe, Zap, Loader2
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,16 +29,14 @@ const About = () => {
   const { data: statsData, isLoading: statsLoading } = useQuery({
     queryKey: ["platform-stats"],
     queryFn: async () => {
-      const [players, cards, decks] = await Promise.all([
-        supabase.from("profiles").select("*", { count: "exact", head: true }),
-        supabase.from("collections").select("*", { count: "exact", head: true }),
-        supabase.from("decks").select("*", { count: "exact", head: true }),
-      ]);
+      const { data: players } = await supabase.from("profiles").select("*", { count: "exact", head: true });
+      const { data: cards } = await supabase.from("collections").select("*", { count: "exact", head: true });
+      const { data: decks } = await supabase.from("decks").select("*", { count: "exact", head: true });
 
       return [
-        { value: `${(players.count || 0).toLocaleString()}+`, label: "Active Players" },
-        { value: `${(cards.count || 0).toLocaleString()}+`, label: "Cards Tracked" },
-        { value: `${(decks.count || 0).toLocaleString()}+`, label: "Decks Built" },
+        { value: `${(players?.length || 0).toLocaleString()}+`, label: "Active Players" },
+        { value: `${(cards?.length || 0).toLocaleString()}+`, label: "Cards Tracked" },
+        { value: `${(decks?.length || 0).toLocaleString()}+`, label: "Decks Built" },
         { value: "99.9%", label: "System Guard" },
       ];
     },

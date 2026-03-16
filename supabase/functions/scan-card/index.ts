@@ -38,12 +38,12 @@ const ScanRequestBodySchema = z.object({
 const logGlobalScan = async (client: any, data: {
   game: string;
   card_name: string;
-  card_image_url?: string;
-  card_set?: string;
-  card_number?: string;
-  rarity?: string;
-  estimated_usd?: number;
-  scanned_by?: string;
+  card_image_url?: string | null;
+  card_set?: string | null;
+  card_number?: string | null;
+  rarity?: string | null;
+  estimated_usd?: number | null;
+  scanned_by?: string | null;
 }) => {
   try {
     const { error } = await client.from("global_scans").insert({
