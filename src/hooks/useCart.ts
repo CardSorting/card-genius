@@ -84,7 +84,6 @@ export const useCart = () => {
                     .upsert({
                         user_id: user.id,
                         items: newItems,
-                        saved_items: finalSaved,
                         updated_at: new Date().toISOString()
                     });
             } catch (err) {
