@@ -535,7 +535,7 @@ Extras by Game:
             prices: indexedPrice ? { usd: indexedPrice } : undefined,
             price_source: priceSource,
             market_consensus: priceSource === "PlayMoreTCG" ? indexedPrice : null,
-            trend: priceSource === "PlayMoreTCG" ? (id.estimated_usd > Number(indexedPrice) ? "up" : "down") : "neutral",
+            trend: priceSource === "PlayMoreTCG" ? ((id.estimated_usd ?? 0) > Number(indexedPrice) ? "up" : "down") : "neutral",
           });
 
           // Log Global Scan
