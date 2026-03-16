@@ -36,9 +36,7 @@ const RecentScansTabs = () => {
     const fetchScans = async (game: string) => {
         setLoading(true);
         try {
-            const url = new URL(`${window.location.origin}/supabase/functions/sports-card-api`); // This is slightly wrong locally, but let's use the actual edge function path if we can or use the supabase client directly for global_scans since it has RLS public select
-
-            // Since global_scans is a public table, let's just use Supabase client directly for better performance and less overhead
+            // global_scans has public read access, so query it directly for lower latency and fewer runtime dependencies
             let query = supabase
                 .from("global_scans" as any)
                 .select("*")
