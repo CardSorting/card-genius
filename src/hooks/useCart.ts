@@ -23,26 +23,28 @@ export const useCart = () => {
     // Load cart from DB if user exists, else localStorage
     useEffect(() => {
         const fetchCart = async () => {
+            const savedLater = localStorage.getItem("playmore_saved");
+            if (savedLater) {
+                try { setSavedItems(JSON.parse(savedLater)); } catch (e) { console.error(e); }
+            }
+
             if (user) {
                 try {
                     const { data, error } = await supabase
                         .from("user_carts" as any)
-                        .select("items, saved_items")
+                        .select("items")
                         .eq("user_id", user.id)
                         .maybeSingle();
 
                     if (data && !error) {
                         setItems((data as any).items as CartItem[] || []);
-                        setSavedItems((data as any).saved_items as CartItem[] || []);
                     } else if (!data && !error) {
-                        // No cart found, check localStorage for migration
                         const savedCart = localStorage.getItem("playmore_cart");
                         if (savedCart) {
                             try {
                                 const localItems = JSON.parse(savedCart);
                                 if (Array.isArray(localItems) && localItems.length > 0) {
                                     setItems(localItems);
-                                    // Upsert to DB
                                     await supabase
                                         .from("user_carts" as any)
                                         .upsert({ user_id: user.id, items: localItems });
@@ -57,12 +59,8 @@ export const useCart = () => {
                 }
             } else {
                 const savedCart = localStorage.getItem("playmore_cart");
-                const savedLater = localStorage.getItem("playmore_saved");
                 if (savedCart) {
                     try { setItems(JSON.parse(savedCart)); } catch (e) { console.error(e); }
-                }
-                if (savedLater) {
-                    try { setSavedItems(JSON.parse(savedLater)); } catch (e) { console.error(e); }
                 }
             }
             setLoading(false);
