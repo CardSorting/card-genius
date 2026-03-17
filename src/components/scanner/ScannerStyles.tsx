@@ -74,6 +74,15 @@ export const ScannerStyles = () => {
       .animate-fade-scale {
         animation: fade-in-scale 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       }
+      @keyframes shimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+      }
+      .shimmer-effect {
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+        background-size: 200% 100%;
+        animation: shimmer 2s infinite;
+      }
     `}</style>
   );
 };

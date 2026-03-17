@@ -10,6 +10,8 @@ interface ScannerViewfinderProps {
   proximityWarning?: boolean;
   glareWarning?: boolean;
   tiltWarning?: boolean;
+  brightnessWarning?: boolean;
+  cornerHints?: {x:number, y:number}[] | null;
 }
 
 export const ScannerViewfinder = ({
@@ -20,6 +22,8 @@ export const ScannerViewfinder = ({
   proximityWarning = false,
   glareWarning = false,
   tiltWarning = false,
+  brightnessWarning = false,
+  cornerHints = null,
 }: ScannerViewfinderProps) => {
   if (!cameraActive || candidatesCount > 0) return null;
 
@@ -28,10 +32,12 @@ export const ScannerViewfinder = ({
       {/* Ambient State Aura */}
       <div
         className={cn(
-          "absolute inset-0 transition-opacity duration-1000 bg-primary/5 animate-pulse",
+          "absolute inset-0 transition-opacity duration-1000 bg-primary/5 animate-pulse overflow-hidden",
           scanning ? "opacity-100" : "opacity-0"
         )}
-      />
+      >
+        {scanning && <div className="absolute inset-0 shimmer-effect opacity-30" />}
+      </div>
 
       {/* Viewfinder Brackets */}
       <div className="relative h-[65%] w-[80%] max-w-[300px] transition-all duration-500">
@@ -119,10 +125,40 @@ export const ScannerViewfinder = ({
               Hold Phone Flat
             </Badge>
           )}
+          {brightnessWarning && (
+            <Badge variant="outline" className="bg-amber-500/10 text-amber-400 border-amber-500/30 uppercase text-[9px] tracking-widest font-black py-0.5 px-2">
+              Low Light
+            </Badge>
+          )}
           <p className="text-[11px] font-medium text-white/30 uppercase tracking-[0.3em]">
             Align card & tap button
           </p>
         </div>
+      )}
+
+      {/* Phase 7: Dynamic Corner Hints */}
+      {cameraActive && cornerHints && (
+        <svg className="absolute inset-0 pointer-events-none z-30 h-full w-full overflow-visible">
+          <polygon
+            points={cornerHints.map(c => `${c.x * 100}%,${c.y * 100}%`).join(' ')}
+            fill="rgba(59, 130, 246, 0.1)"
+            stroke="rgba(59, 130, 246, 0.6)"
+            strokeWidth="2"
+            strokeDasharray="4 4"
+            className="animate-pulse"
+          />
+          {cornerHints.map((c, i) => (
+            <circle
+              key={i}
+              cx={`${c.x * 100}%`}
+              cy={`${c.y * 100}%`}
+              r="4"
+              fill="#3b82f6"
+              className="animate-bounce"
+              style={{ animationDelay: `${i * 0.1}s` }}
+            />
+          ))}
+        </svg>
       )}
     </div>
   );

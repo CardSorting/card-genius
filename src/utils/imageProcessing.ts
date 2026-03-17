@@ -1,4 +1,151 @@
 
+import { createWorker } from 'tesseract.js';
+
+/**
+ * Cleans OCR output to remove common noise and formatting artifacts.
+ */
+const cleanOCRText = (text: string): string => {
+  return text
+    .replace(/[\n\r]/g, ' ')
+    .replace(/[^a-zA-Z0-9\s/()-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+
+/**
+ * Applies an adaptive threshold (binarization) to a canvas context.
+ * This makes text much clearer for OCR by reducing noise and variable lighting.
+ */
+export const applyAdaptiveThreshold = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+  const grayscale = new Uint8Array(width * height);
+  
+  for (let i = 0; i < data.length; i += 4) {
+    grayscale[i / 4] = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+  }
+
+  const S = Math.floor(width / 8); 
+  const T = 0.15;
+  const integralImage = new Int32Array(width * height);
+  
+  for (let y = 0; y < height; y++) {
+    let rowSum = 0;
+    for (let x = 0; x < width; x++) {
+      let pIdx = y * width + x;
+      rowSum += grayscale[pIdx];
+      if (y === 0) {
+        integralImage[pIdx] = rowSum;
+      } else {
+        integralImage[pIdx] = integralImage[pIdx - width] + rowSum;
+      }
+    }
+  }
+
+  // 2. Adaptive Thresholding
+  for (let x = 0; x < width; x++) {
+    for (let y = 0; y < height; y++) {
+      let pIdx = y * width + x;
+      const x1 = Math.max(x - S / 2, 0);
+      const x2 = Math.min(x + S / 2, width - 1);
+      const y1 = Math.max(y - S / 2, 0);
+      const y2 = Math.min(y + S / 2, height - 1);
+      
+      const count = (x2 - x1) * (y2 - y1);
+      
+      const iX2Y2 = integralImage[Math.floor(y2 * width + x2)];
+      const iX1Y2 = x1 > 0 ? integralImage[Math.floor(y2 * width + (x1 - 1))] : 0;
+      const iX2Y1 = y1 > 0 ? integralImage[Math.floor((y1 - 1) * width + x2)] : 0;
+      const iX1Y1 = (x1 > 0 && y1 > 0) ? integralImage[Math.floor((y1 - 1) * width + (x1 - 1))] : 0;
+      
+      const areaSum = iX2Y2 - iX1Y2 - iX2Y1 + iX1Y1;
+
+      if (grayscale[pIdx] * count < areaSum * (1.0 - T)) {
+        data[pIdx * 4] = 0;
+        data[pIdx * 4 + 1] = 0;
+        data[pIdx * 4 + 2] = 0;
+      } else {
+        data[pIdx * 4] = 255;
+        data[pIdx * 4 + 1] = 255;
+        data[pIdx * 4 + 2] = 255;
+      }
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+};
+
+/**
+ * Extracts text from specific regions of a card image using OCR.
+ */
+export const extractCardText = async (imageDataUrl: string, game: string): Promise<{ name: string; setInfo: string }> => {
+    return new Promise((resolve, reject) => {
+        const process = async () => {
+            try {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = async () => {
+                    const results = { name: "", setInfo: "" };
+                    const worker = await createWorker('eng');
+
+                    // Define regions based on game
+                    // Scale is based on normalized 0-1
+                    let nameRegion = { x: 0.05, y: 0.03, w: 0.9, h: 0.12 }; // Default top area
+                    let infoRegion = { x: 0.05, y: 0.85, w: 0.9, h: 0.12 }; // Default bottom area
+
+                    if (game === 'mtg') {
+                      nameRegion = { x: 0.1, y: 0.045, w: 0.65, h: 0.07 };
+                      infoRegion = { x: 0.05, y: 0.88, w: 0.45, h: 0.08 }; 
+                    } else if (game === 'pokemon') {
+                      nameRegion = { x: 0.12, y: 0.04, w: 0.6, h: 0.08 };
+                      infoRegion = { x: 0.05, y: 0.85, w: 0.9, h: 0.12 };
+                    } else if (game === 'yugioh') {
+                      nameRegion = { x: 0.08, y: 0.02, w: 0.75, h: 0.08 };
+                      infoRegion = { x: 0.04, y: 0.91, w: 0.35, h: 0.06 }; 
+                    } else if (game === 'onepiece') {
+                      nameRegion = { x: 0.15, y: 0.04, w: 0.7, h: 0.09 };
+                      infoRegion = { x: 0.55, y: 0.88, w: 0.4, h: 0.09 }; 
+                    } else if (game === 'sports') {
+                      nameRegion = { x: 0.05, y: 0.03, w: 0.9, h: 0.25 }; // Larger area for sports branding
+                      infoRegion = { x: 0.05, y: 0.7, w: 0.9, h: 0.25 };  // Bottom area for year/set
+                    }
+
+                    const extractRegion = async (region: { x: number, y: number, w: number, h: number }) => {
+                      const canvas = document.createElement("canvas");
+                      const ctx = canvas.getContext("2d");
+                      if (!ctx) return "";
+                      
+                      const sX = img.width * region.x;
+                      const sY = img.height * region.y;
+                      const sW = img.width * region.w;
+                      const sH = img.height * region.h;
+                      
+                      canvas.width = sW * 3; // Even more upscale for Phase 2
+                      canvas.height = sH * 3;
+                      
+                      // Phase 2: Enhanced Pre-processing
+                      ctx.drawImage(img, sX, sY, sW, sH, 0, 0, canvas.width, canvas.height);
+                      applyAdaptiveThreshold(ctx, canvas.width, canvas.height);
+                      
+                      const { data: { text } } = await worker.recognize(canvas.toDataURL("image/png"));
+                      return cleanOCRText(text);
+                    };
+
+                    results.name = await extractRegion(nameRegion);
+                    results.setInfo = await extractRegion(infoRegion);
+
+                    await worker.terminate();
+                    resolve(results);
+                };
+                img.onerror = reject;
+                img.src = imageDataUrl;
+            } catch (err) {
+                reject(err);
+            }
+        };
+        process();
+    });
+};
+
 /**
  * Calculates a perceptual hash (pHash) for an image data URL.
  * It resizes the image to 32x32, converts to grayscale, and computes a hash based on average pixel value.
@@ -330,8 +477,121 @@ export const cropToBoundingBox = async (imageDataUrl: string, bbox: { x: number,
 };
 
 /**
+ * Finds the 4 corners of a card-like object.
+ * Returns [top-left, top-right, bottom-right, bottom-left]
+ */
+export const findCardCorners = async (imageDataUrl: string): Promise<[{x:number,y:number}, {x:number,y:number}, {x:number,y:number}, {x:number,y:number}] | null> => {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            if (!ctx) return resolve(null);
+
+            const size = 100;
+            canvas.width = size;
+            canvas.height = size;
+            ctx.drawImage(img, 0, 0, size, size);
+
+            const { data } = ctx.getImageData(0, 0, size, size);
+            let tl={x:size,y:size}, tr={x:0,y:size}, br={x:0,y:0}, bl={x:size,y:0};
+            let found = 0;
+
+            for (let y = 0; y < size; y++) {
+                for (let x = 0; x < size; x++) {
+                    const idx = (y * size + x) * 4;
+                    const r = data[idx], g = data[idx+1], b = data[idx+2];
+                    const brightness = (r+g+b)/3;
+                    
+                    // Simple edge/contrast detection
+                    const rightIdx = idx + 4;
+                    const downIdx = idx + size * 4;
+                    if (rightIdx < data.length && downIdx < data.length) {
+                        const rb = (data[rightIdx] + data[rightIdx+1] + data[rightIdx+2])/3;
+                        const db = (data[downIdx] + data[downIdx+1] + data[downIdx+2])/3;
+                        if (Math.abs(brightness - rb) > 40 || Math.abs(brightness - db) > 40) {
+                            if (x + y < tl.x + tl.y) tl = {x, y};
+                            if (x - y > tr.x - tr.y) tr = {x, y};
+                            if (x + y > br.x + br.y) br = {x, y};
+                            if (y - x > bl.y - bl.x) bl = {x, y};
+                            found++;
+                        }
+                    }
+                }
+            }
+
+            if (found < 100) return resolve(null);
+            resolve([
+                {x: tl.x/size, y: tl.y/size},
+                {x: tr.x/size, y: tr.y/size},
+                {x: br.x/size, y: br.y/size},
+                {x: bl.x/size, y: bl.y/size}
+            ]);
+        };
+        img.src = imageDataUrl;
+    });
+};
+
+/**
+ * Warps a quadrilaterial area into a standard rectangular card shape (Perspective Correction).
+ */
+export const rectifyCardHomography = async (imageDataUrl: string): Promise<string> => {
+    const corners = await findCardCorners(imageDataUrl);
+    if (!corners) return imageDataUrl;
+
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement("canvas");
+            // Standard TCG card aspect ratio 2.5 x 3.5 -> 500x700
+            canvas.width = 500;
+            canvas.height = 700;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return resolve(imageDataUrl);
+
+            // Piecewise Affine Warp (2 Triangles)
+            // This is a robust way to simulate homography in standard 2D Canvas
+            const drawTriangle = (p0:any, p1:any, p2:any, t0:any, t1:any, t2:any) => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(t0.x, t0.y);
+                ctx.lineTo(t1.x, t1.y);
+                ctx.lineTo(t2.x, t2.y);
+                ctx.closePath();
+                ctx.clip();
+
+                // Advanced Affine Matrix Calculation
+                const denom = (p0.x * (p2.y - p1.y) + p1.x * (p0.y - p2.y) + p2.x * (p1.y - p0.y));
+                const m11 = (t0.x * (p2.y - p1.y) + t1.x * (p0.y - p2.y) + t2.x * (p1.y - p0.y)) / denom;
+                const m12 = (t0.x * (p1.x - p2.x) + t1.x * (p2.x - p0.x) + t2.x * (p0.x - p1.x)) / denom;
+                const m13 = (t0.x * (p1.y * p2.x - p1.x * p2.y) + t1.x * (p0.x * p2.y - p0.y * p2.x) + t2.x * (p0.y * p1.x - p0.x * p1.y)) / denom;
+                const m21 = (t0.y * (p2.y - p1.y) + t1.y * (p0.y - p2.y) + t2.y * (p1.y - p0.y)) / denom;
+                const m22 = (t0.y * (p1.x - p2.x) + t1.y * (p2.x - p0.x) + t2.y * (p0.x - p1.x)) / denom;
+                const m23 = (t0.y * (p1.y * p2.x - p1.x * p2.y) + t1.y * (p0.x * p2.y - p0.y * p2.x) + t2.y * (p0.y * p1.x - p0.x * p1.y)) / denom;
+
+                ctx.setTransform(m11, m21, m12, m22, m13, m23);
+                ctx.drawImage(img, 0, 0);
+                ctx.restore();
+            };
+
+            const [tl, tr, br, bl] = corners.map(c => ({x: c.x * img.width, y: c.y * img.height}));
+            const [d_tl, d_tr, d_br, d_bl] = [
+                {x:0, y:0}, {x:500, y:0}, {x:500, y:700}, {x:0, y:700}
+            ];
+
+            // Draw two triangles to cover the quad
+            drawTriangle(tl, tr, bl, d_tl, d_tr, d_bl);
+            drawTriangle(br, tr, bl, d_br, d_tr, d_bl);
+
+            resolve(canvas.toDataURL("image/jpeg", 0.9));
+        };
+        img.src = imageDataUrl;
+    });
+};
+
+/**
  * Detects glare hotspots in the image center.
- * Returns a score between 0 and 1 (percentage of blown-out pixels in center).
  */
 export const detectGlare = async (imageDataUrl: string): Promise<number> => {
     return new Promise((resolve) => {
