@@ -4,15 +4,15 @@ import { useCollection, CollectionCard } from "@/hooks/useCollection";
 import { useSubcollections } from "@/hooks/useSubcollections";
 import { useGameContext } from "@/hooks/useGameContext";
 import { Button } from "@/components/ui/button";
-import { 
-  Loader2, 
-  ScanLine, 
-  Search, 
-  Layers, 
-  Trash2, 
-  FolderPlus, 
-  Folder, 
-  X, 
+import {
+  Loader2,
+  ScanLine,
+  Search,
+  Layers,
+  Trash2,
+  FolderPlus,
+  Folder,
+  X,
   FolderInput,
   RefreshCcw,
   Plus,
@@ -133,7 +133,9 @@ const Collection = () => {
         ? true
         : activeSubcollection === "unsorted"
           ? !c.subcollection_id
-          : c.subcollection_id === activeSubcollection;
+          : activeSubcollection === "needs-id"
+            ? c.needs_identification
+            : c.subcollection_id === activeSubcollection;
 
       return matchesSearch && matchesType && matchesRarity && matchesSub;
     });
@@ -246,15 +248,15 @@ const Collection = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button 
-              variant="ghost" 
-              size="icon" 
+            <Button
+              variant="ghost"
+              size="icon"
               className="h-11 w-11 rounded-2xl bg-muted/30 border border-white/5 shadow-inner active:scale-90 transition-transform"
               onClick={handleRefresh}
             >
               <RefreshCcw className={cn("h-4 w-4 text-muted-foreground", isRefreshing && "animate-spin")} />
             </Button>
-            
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl bg-muted/30 border border-white/5 shadow-inner active:scale-90 transition-transform">
@@ -285,6 +287,7 @@ const Collection = () => {
           <div className="flex gap-1 overflow-x-auto scrollbar-none no-scrollbar">
             {[
               { id: "all", label: "All Cards", icon: "⚡", count: cards?.length ?? 0 },
+              { id: "needs-id", label: "Needs ID", icon: "⚠️", count: cards?.filter(c => c.needs_identification).length ?? 0 },
               { id: "unsorted", label: "Inbox", icon: "📥", count: cards?.filter(c => !c.subcollection_id).length ?? 0 },
               ...(subcollections || []).map(s => ({ id: s.id, label: s.name, icon: "📁", isUser: true, count: cards?.filter(c => c.subcollection_id === s.id).length ?? 0 }))
             ].map((item) => (
@@ -293,8 +296,8 @@ const Collection = () => {
                   onClick={() => handleSubSelect(item.id)}
                   className={cn(
                     "relative flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-[1.6rem] text-[10px] font-black uppercase tracking-[0.2em] transition-all whitespace-nowrap min-w-[90px]",
-                    activeSubcollection === item.id 
-                      ? "bg-background text-foreground shadow-2xl shadow-black/50 border border-white/5 scale-100 z-10" 
+                    activeSubcollection === item.id
+                      ? "bg-background text-foreground shadow-2xl shadow-black/50 border border-white/5 scale-100 z-10"
                       : "text-muted-foreground/40 hover:text-muted-foreground active:scale-95 scale-95"
                   )}
                 >
@@ -310,7 +313,7 @@ const Collection = () => {
                   </span>
                 </button>
                 {(item as any).isUser && (
-                  <button 
+                  <button
                     onClick={(e) => {
                       e.stopPropagation();
                       if (confirm(`Delete "${item.label}"?`)) {
@@ -414,12 +417,21 @@ const Collection = () => {
               <Search className="h-12 w-12 text-muted-foreground/20" />
             </div>
           </div>
-          <div className="space-y-3">
-            <h3 className="text-3xl font-black tracking-tighter italic opacity-80">Vault Empty</h3>
-            <p className="text-[11px] font-bold text-muted-foreground/60 max-w-[240px] leading-relaxed uppercase tracking-widest">
-              No results found. Adjust your search or start scanning to grow your library.
-            </p>
-          </div>
+          {activeSubcollection === "needs-id" ? (
+            <div className="space-y-3">
+              <h3 className="text-3xl font-black tracking-tighter italic opacity-80">All Identified</h3>
+              <p className="text-[11px] font-bold text-muted-foreground/60 max-w-[240px] leading-relaxed uppercase tracking-widest">
+                Great job! All your cards have been successfully identified.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <h3 className="text-3xl font-black tracking-tighter italic opacity-80">Vault Empty</h3>
+              <p className="text-[11px] font-bold text-muted-foreground/60 max-w-[240px] leading-relaxed uppercase tracking-widest">
+                No results found. Adjust your search or start scanning to grow your library.
+              </p>
+            </div>
+          )}
           {cards?.length === 0 && (
             <Link to="/dashboard/scanner" className="w-full max-w-[240px]">
               <Button className="rounded-[1.8rem] h-16 w-full font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl active:scale-95 transition-all">

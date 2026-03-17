@@ -126,6 +126,13 @@ export const CardTile = ({
                     {(showUserPhoto && card.user_photo_url) || card.card_image_url ? (
                         <div className="relative aspect-[2.5/3.5] overflow-hidden bg-muted/20">
                             {!imgLoaded && <div className="absolute inset-0 animate-pulse bg-muted/40" />}
+                            {card.needs_identification && (
+                                <div className="absolute top-2 left-2 z-30">
+                                    <Badge className="bg-amber-500 text-black font-black uppercase text-[8px] tracking-[0.2em] py-1 px-2 rounded-xl shadow-2xl border-none animate-pulse">
+                                        Needs ID
+                                    </Badge>
+                                </div>
+                            )}
                             <img
                                 src={(showUserPhoto && card.user_photo_url) ? card.user_photo_url : (card.card_image_url || "")}
                                 alt={card.card_name}

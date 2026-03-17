@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 import { useCollection } from "@/hooks/useCollection";
 import { useSubcollections } from "@/hooks/useSubcollections";
@@ -100,6 +101,7 @@ const Scanner = () => {
   const { toast } = useToast();
   const { videoRef, canvasRef, cameraActive, startCamera } = useScannerCamera();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
 
 
   const [scanStatus, setScanStatus] = useState<ScanStatus>('idle');
@@ -122,6 +124,8 @@ const Scanner = () => {
 
   const [quantity, setQuantity] = useState(1);
   const [brightnessWarning, setBrightnessWarning] = useState(false);
+  const [isManualFallback, setIsManualFallback] = useState(false);
+  const [ocrHint, setOcrHint] = useState("");
 
 
 
@@ -143,6 +147,15 @@ const Scanner = () => {
   const ocrVotes = useRef<Record<string, number>>({});
   const lastVotedCard = useRef<string | null>(null);
   const consecutiveVotes = useRef<number>(0);
+
+  useEffect(() => {
+    const handleTriggerManual = () => {
+      console.log("[Scanner] Manual search triggered via UI");
+      handleManualSearch();
+    };
+    window.addEventListener('triggerManualSearch', handleTriggerManual);
+    return () => window.removeEventListener('triggerManualSearch', handleTriggerManual);
+  }, [game]);
 
   useEffect(() => {
     // Phase 7: Initialize Worker
@@ -595,6 +608,36 @@ const Scanner = () => {
       }
 
       // 6. Final Processing
+      if (scanData.is_manual_fallback) {
+        console.log(`[Scanner] Manual Fallback triggered. Creating placeholder...`);
+        
+        // 1. Upload the photo first
+        const userPhotoUrl = await uploadUserPhoto(originalDataUrl || "");
+        
+        // 2. Create placeholder in collection
+        addCard.mutate({
+          game: game,
+          card_id: `temp-${crypto.randomUUID()}`,
+          card_name: "Unidentified Scan",
+          user_photo_url: userPhotoUrl,
+          needs_identification: true,
+          quantity: 1,
+        }, {
+          onSuccess: (data: any) => {
+            // 3. Redirect to identify page
+            const cardId = data.id;
+            console.log(`[Scanner] Placeholder created with ID: ${cardId}. Redirecting...`);
+            navigate(`/manual-identify/${cardId}`, { state: { ocrHint: scanData.ocr_hint } });
+          }
+        });
+
+        if (processingSound.current) {
+          processingSound.current.pause();
+          processingSound.current.currentTime = 0;
+        }
+        return;
+      }
+
       if (scanData.candidates?.length > 0 && scanData.candidates[0].confidence >= 0.85) {
         if (scanData.tip) setAiTip(scanData.tip);
       }
@@ -756,6 +799,40 @@ const Scanner = () => {
     setQuantity(1); // Reset quantity after adding
   };
 
+  const handleManualSearch = async () => {
+    // 1. Capture current frame
+    if (!videoRef.current || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const video = videoRef.current;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d")!.drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+
+    setScanStatus('processing');
+    triggerHaptic("processing");
+
+    // 2. Upload photo
+    const userPhotoUrl = await uploadUserPhoto(dataUrl);
+
+    // 3. Create placeholder
+    addCard.mutate({
+      game: game,
+      card_id: `manual-${crypto.randomUUID()}`,
+      card_name: "Manual Entry Request",
+      user_photo_url: userPhotoUrl,
+      needs_identification: true,
+      quantity: 1,
+    }, {
+      onSuccess: (data: any) => {
+        navigate(`/manual-identify/${data.id}`);
+      },
+      onError: () => {
+        setScanStatus('idle');
+      }
+    });
+  };
+
   const resetScan = useCallback(() => {
     setCandidates([]);
     setSelectedCard(null);
@@ -852,6 +929,9 @@ const Scanner = () => {
           isAddingCard={addCard.isPending}
           quantity={quantity}
           setQuantity={setQuantity}
+          isManualFallback={isManualFallback}
+          ocrHint={ocrHint}
+          handleManualSearch={handleManualSearch}
         />
 
         <ScannerFooter

@@ -35,6 +35,9 @@ interface ScannerCandidatesProps {
   isAddingCard: boolean;
   quantity: number;
   setQuantity: (qty: number) => void;
+  isManualFallback?: boolean;
+  ocrHint?: string;
+  handleManualSearch?: (query: string) => void;
 }
 
 export const ScannerCandidates = ({
@@ -47,7 +50,10 @@ export const ScannerCandidates = ({
   handleManualAdd,
   isAddingCard,
   quantity,
-  setQuantity
+  setQuantity,
+  isManualFallback,
+  ocrHint,
+  handleManualSearch
 }: ScannerCandidatesProps) => {
   if (candidates.length === 0) return null;
 
@@ -62,12 +68,43 @@ export const ScannerCandidates = ({
       <div className="p-4 pb-12 space-y-4 animate-in slide-in-from-bottom-10 duration-300">
         <div className="flex items-center justify-between px-1">
           <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] shadow-sm">
-            Matching result ({candidates.length})
+            {isManualFallback ? "Manual Selection Required" : `Matching result (${candidates.length})`}
           </p>
           <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl bg-white/5 text-white/40 hover:text-white" onClick={resetScan}>
             <RotateCcw className="h-4 w-4" />
           </Button>
         </div>
+
+        {isManualFallback && (
+          <div className="space-y-3 animate-in fade-in slide-in-from-top-4 duration-500">
+            <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 space-y-2">
+              <p className="text-xs font-bold text-white leading-relaxed">
+                We couldn't automatically identify this card.
+              </p>
+              <p className="text-[10px] text-white/60 font-medium">
+                Please search by name or set to find the exact match manually.
+              </p>
+            </div>
+            
+            <div className="relative group">
+              <input
+                type="text"
+                placeholder="Search card name..."
+                defaultValue={ocrHint}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handleManualSearch?.((e.target as HTMLInputElement).value);
+                  }
+                }}
+                className="w-full h-14 bg-black/40 border-2 border-white/10 rounded-2xl px-6 text-sm font-bold text-white focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-white/20"
+                autoFocus
+              />
+              <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                 <Badge variant="outline" className="text-[8px] font-black uppercase text-white/20 border-white/5">Enter to Search</Badge>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-2 max-h-[40vh] overflow-y-auto pr-1 custom-scrollbar">
           {candidates.map((c) => {

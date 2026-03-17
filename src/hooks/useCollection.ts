@@ -24,6 +24,7 @@ export type CollectionCard = {
   price_updated_at: string | null;
   created_at: string;
   subcollection_id: string | null;
+  needs_identification: boolean;
   // MTG fields
   mana_cost: string | null;
   color_identity: string[] | null;
@@ -141,6 +142,7 @@ export const useCollection = () => {
     market_price: (card.market_price as number) ?? null,
     price_source: (card.price_source as string) || null,
     subcollection_id: (card.subcollection_id as string) || null,
+    needs_identification: (card.needs_identification as boolean) ?? false,
   });
 
   // Retry helper with exponential backoff
