@@ -4,53 +4,16 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Search, Plus, Minus, X, Loader2 } from "lucide-react";
-
-type ScryfallCard = {
-  id: string;
-  name: string;
-  mana_cost: string;
-  cmc: number;
-  type_line: string;
-  oracle_text: string;
-  colors: string[];
-  color_identity: string[];
-  rarity: string;
-  set_name: string;
-  collector_number: string;
-  image_uris?: { small: string; normal: string };
-  card_faces?: { image_uris?: { small: string; normal: string }; oracle_text?: string; power?: string; toughness?: string; flavor_text?: string }[];
-  power?: string;
-  toughness?: string;
-  flavor_text?: string;
-};
+import { useReferenceSearch, type ReferenceCard } from "@/hooks/useReferenceSearch";
 
 const MtgCardSearch = ({ onClose }: { onClose: () => void }) => {
   const { addCard } = useCollection();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<ScryfallCard[]>([]);
-  const [searching, setSearching] = useState(false);
+  const { data: results = [], isLoading: searching } = useReferenceSearch(query, { game: "mtg" });
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 
-  const searchCards = async () => {
-    if (!query.trim()) return;
-    setSearching(true);
-    try {
-      const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&order=name&unique=cards`);
-      if (res.ok) {
-        const data = await res.json();
-        setResults(data.data?.slice(0, 20) || []);
-      } else {
-        setResults([]);
-      }
-    } catch {
-      setResults([]);
-    } finally {
-      setSearching(false);
-    }
-  };
-
-  const getImageUrl = (card: ScryfallCard) => {
-    return card.image_uris?.small || card.card_faces?.[0]?.image_uris?.small || "";
+  const getImageUrl = (card: ReferenceCard) => {
+    return card.image_url || "";
   };
 
   const getCardType = (typeLine: string) => {
@@ -64,24 +27,22 @@ const MtgCardSearch = ({ onClose }: { onClose: () => void }) => {
     return "Other";
   };
 
-  const handleAdd = (card: ScryfallCard) => {
+  const handleAdd = (card: ReferenceCard) => {
     const qty = quantities[card.id] || 1;
     addCard.mutate({
-      card_id: card.id,
+      card_id: card.external_id,
       card_name: card.name,
       card_image_url: getImageUrl(card),
       card_set: card.set_name,
       card_number: card.collector_number,
-      card_type: getCardType(card.type_line),
+      card_type: getCardType(card.type_line || ""),
       mana_cost: card.mana_cost,
       color_identity: card.color_identity,
       cmc: card.cmc,
       rarity: card.rarity,
-      oracle_text: card.oracle_text || card.card_faces?.[0]?.oracle_text,
-      power: card.power || card.card_faces?.[0]?.power,
-      toughness: card.toughness || card.card_faces?.[0]?.toughness,
-      flavor_text: card.flavor_text || card.card_faces?.[0]?.flavor_text,
+      oracle_text: card.oracle_text,
       quantity: qty,
+      market_price: card.market_price,
     });
     setQuantities((prev) => ({ ...prev, [card.id]: 1 }));
   };
@@ -100,9 +61,8 @@ const MtgCardSearch = ({ onClose }: { onClose: () => void }) => {
           placeholder="Card name, type, set…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && searchCards()}
         />
-        <Button size="sm" onClick={searchCards} disabled={searching}>
+        <Button size="sm" disabled={searching}>
           {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
         </Button>
       </div>

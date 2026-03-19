@@ -4,45 +4,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Search, Plus, Minus, X, Loader2 } from "lucide-react";
-
-type YgoCard = {
-  id: number;
-  name: string;
-  type: string;
-  desc: string;
-  atk?: number;
-  def?: number;
-  level?: number;
-  race: string;
-  attribute?: string;
-  frameType?: string;
-  card_images: { id: number; image_url: string; image_url_small: string; image_url_cropped: string }[];
-};
+import { useReferenceSearch, type ReferenceCard } from "@/hooks/useReferenceSearch";
 
 const YgoCardSearch = ({ onClose }: { onClose: () => void }) => {
   const { addCard } = useCollection();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<YgoCard[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [quantities, setQuantities] = useState<Record<number, number>>({});
-
-  const searchCards = async () => {
-    if (!query.trim()) return;
-    setSearching(true);
-    try {
-      const res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(query)}&num=20&offset=0`);
-      if (res.ok) {
-        const data = await res.json();
-        setResults(data.data?.slice(0, 20) || []);
-      } else {
-        setResults([]);
-      }
-    } catch {
-      setResults([]);
-    } finally {
-      setSearching(false);
-    }
-  };
+  const { data: results = [], isLoading: searching } = useReferenceSearch(query, { game: "yugioh" });
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
 
   const getCardType = (type: string) => {
     if (type.includes("Fusion")) return "Fusion Monster";
@@ -64,22 +32,22 @@ const YgoCardSearch = ({ onClose }: { onClose: () => void }) => {
     return "Monster";
   };
 
-  const handleAdd = (card: YgoCard) => {
+  const handleAdd = (card: ReferenceCard) => {
     const qty = quantities[card.id] || 1;
     addCard.mutate({
-      card_id: String(card.id),
+      card_id: card.external_id,
       card_name: card.name,
-      card_image_url: card.card_images?.[0]?.image_url_small || "",
-      card_type: getCardType(card.type),
+      card_image_url: card.image_url || "",
+      card_type: getCardType(card.type_line || ""),
       quantity: qty,
       atk: card.atk,
       def: card.def,
       level: card.level,
       attribute: card.attribute,
       card_race: card.race,
-      oracle_text: card.desc,
-      raw_type: card.type,
-      frame_type: card.frameType || "",
+      oracle_text: card.oracle_text,
+      raw_type: card.type_line,
+      market_price: card.market_price,
     });
     setQuantities((prev) => ({ ...prev, [card.id]: 1 }));
   };
@@ -98,9 +66,8 @@ const YgoCardSearch = ({ onClose }: { onClose: () => void }) => {
           placeholder="Card name…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && searchCards()}
         />
-        <Button size="sm" onClick={searchCards} disabled={searching}>
+        <Button size="sm" disabled={searching}>
           {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
         </Button>
       </div>
@@ -112,12 +79,12 @@ const YgoCardSearch = ({ onClose }: { onClose: () => void }) => {
             return (
               <Card key={card.id} className="overflow-hidden">
                 <CardContent className="flex items-center gap-3 p-2">
-                  {card.card_images?.[0]?.image_url_small && (
-                    <img src={card.card_images[0].image_url_small} alt={card.name} className="h-16 w-12 rounded object-cover" />
+                  {card.image_url && (
+                    <img src={card.image_url} alt={card.name} className="h-16 w-12 rounded object-cover" />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{card.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{card.type}</p>
+                    <p className="truncate text-xs text-muted-foreground">{card.type_line}</p>
                     <p className="text-xs text-muted-foreground">
                       {card.attribute || ""}{card.atk !== undefined ? ` · ATK ${card.atk}` : ""}{card.def !== undefined ? ` / DEF ${card.def}` : ""}
                     </p>

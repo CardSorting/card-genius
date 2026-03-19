@@ -1081,6 +1081,152 @@ export type Database = {
           },
         ]
       }
+      reference_cards: {
+        Row: {
+          id: string
+          game: Database["public"]["Enums"]["game_type"]
+          external_id: string
+          name: string
+          image_url: string | null
+          set_name: string | null
+          set_code: string | null
+          collector_number: string | null
+          rarity: string | null
+          type_line: string | null
+          oracle_text: string | null
+          mana_cost: string | null
+          cmc: number | null
+          colors: string[] | null
+          color_identity: string[] | null
+          atk: number | null
+          def: number | null
+          level: number | null
+          attribute: string | null
+          race: string | null
+          market_price: number | null
+          low_price: number | null
+          mid_price: number | null
+          high_price: number | null
+          direct_low_price: number | null
+          is_foil: boolean
+          tcgplayer_id: string | null
+          set_id: string | null
+          sub_type: string | null
+          metadata: Json
+          price_updated_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          game: Database["public"]["Enums"]["game_type"]
+          external_id: string
+          name: string
+          image_url?: string | null
+          set_name?: string | null
+          set_code?: string | null
+          collector_number?: string | null
+          rarity?: string | null
+          type_line?: string | null
+          oracle_text?: string | null
+          mana_cost?: string | null
+          cmc?: number | null
+          colors?: string[] | null
+          color_identity?: string[] | null
+          atk?: number | null
+          def?: number | null
+          level?: number | null
+          attribute?: string | null
+          race?: string | null
+          market_price?: number | null
+          low_price?: number | null
+          mid_price?: number | null
+          high_price?: number | null
+          direct_low_price?: number | null
+          is_foil?: boolean
+          tcgplayer_id?: string | null
+          set_id?: string | null
+          sub_type?: string | null
+          metadata?: Json
+          price_updated_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          game?: Database["public"]["Enums"]["game_type"]
+          external_id?: string
+          name?: string
+          image_url?: string | null
+          set_name?: string | null
+          set_code?: string | null
+          collector_number?: string | null
+          rarity?: string | null
+          type_line?: string | null
+          oracle_text?: string | null
+          mana_cost?: string | null
+          cmc?: number | null
+          colors?: string[] | null
+          color_identity?: string[] | null
+          atk?: number | null
+          def?: number | null
+          level?: number | null
+          attribute?: string | null
+          race?: string | null
+          market_price?: number | null
+          low_price?: number | null
+          mid_price?: number | null
+          high_price?: number | null
+          direct_low_price?: number | null
+          is_foil?: boolean
+          tcgplayer_id?: string | null
+          set_id?: string | null
+          sub_type?: string | null
+          metadata?: Json
+          price_updated_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      reference_price_history: {
+        Row: {
+          id: string
+          reference_card_id: string
+          market_price: number | null
+          low_price: number | null
+          mid_price: number | null
+          high_price: number | null
+          recorded_at: string
+        }
+        Insert: {
+          id?: string
+          reference_card_id: string
+          market_price?: number | null
+          low_price?: number | null
+          mid_price?: number | null
+          high_price?: number | null
+          recorded_at?: string
+        }
+        Update: {
+          id?: string
+          reference_card_id?: string
+          market_price?: number | null
+          low_price?: number | null
+          mid_price?: number | null
+          high_price?: number | null
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reference_price_history_reference_card_id_fkey"
+            columns: ["reference_card_id"]
+            isOneToOne: false
+            referencedRelation: "reference_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       sports_card_price_index: {

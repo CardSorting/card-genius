@@ -627,7 +627,7 @@ const Scanner = () => {
             // 3. Redirect to identify page
             const cardId = data.id;
             console.log(`[Scanner] Placeholder created with ID: ${cardId}. Redirecting...`);
-            navigate(`/manual-identify/${cardId}`, { state: { ocrHint: scanData.ocr_hint } });
+            navigate(`/manual-identify/${cardId}`, { state: { ocrHint: scanData.ocr_hint || ocrResult?.name || "" } });
           }
         });
 

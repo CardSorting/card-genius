@@ -40,6 +40,7 @@ import CardPreviewDialog from "@/components/CardPreviewDialog";
 import CardPreviewDrawer from "@/components/CardPreviewDrawer";
 import MtgCardSearch from "@/components/MtgCardSearch";
 import YgoCardSearch from "@/components/YgoCardSearch";
+import PokemonCardSearch from "@/components/PokemonCardSearch";
 
 import { CardTile } from "@/components/collection/CardTile";
 import { SortDrawer, SortOption } from "@/components/collection/SortDrawer";
@@ -274,6 +275,14 @@ const Collection = () => {
               </DropdownMenuContent>
             </DropdownMenu>
 
+            <Button
+              variant="outline"
+              onClick={() => setShowCardSearch(!showCardSearch)}
+              className="h-11 rounded-2xl px-5 font-black uppercase tracking-widest text-[10px] border-white/10 active:scale-95 transition-all"
+            >
+              <Plus className="mr-2 h-4 w-4" /> Add
+            </Button>
+
             <Link to="/dashboard/scanner">
               <Button className="h-11 rounded-2xl px-5 font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20 active:scale-95 transition-all">
                 <ScanLine className="mr-2 h-4 w-4" /> Scan
@@ -371,6 +380,7 @@ const Collection = () => {
 
       {showCardSearch && game === "mtg" && <MtgCardSearch onClose={() => setShowCardSearch(false)} />}
       {showCardSearch && game === "yugioh" && <YgoCardSearch onClose={() => setShowCardSearch(false)} />}
+      {showCardSearch && game === "pokemon" && <PokemonCardSearch onClose={() => setShowCardSearch(false)} />}
 
       <div className="px-1">
         <CollectionFilters

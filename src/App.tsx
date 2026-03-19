@@ -16,6 +16,7 @@ import Auth from "@/pages/Auth";
 import Collection from "@/pages/Collection";
 import Scanner from "@/pages/Scanner";
 import ManualIdentify from "@/pages/ManualIdentify";
+import CatalogDetail from "@/pages/CatalogDetail";
 import FeatureHub from "@/pages/FeatureHub";
 import DashboardMarketplace from "@/pages/DashboardMarketplace";
 import DeckBuilder from "@/pages/DeckBuilder";
@@ -106,6 +107,7 @@ const App = () => (
                 <Route path="/dashboard" element={<Collection />} />
                 <Route path="/dashboard/scanner" element={<Scanner />} />
                 <Route path="/manual-identify/:id" element={<ManualIdentify />} />
+                <Route path="/catalog/:id" element={<CatalogDetail />} />
                 <Route path="/dashboard/grading" element={<GradingScanner />} />
                 <Route path="/dashboard/hub" element={<FeatureHub />} />
                 <Route path="/dashboard/marketplace" element={<DashboardMarketplace />} />
