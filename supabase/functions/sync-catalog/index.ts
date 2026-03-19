@@ -26,15 +26,18 @@ serve(async (req: Request) => {
         const { game } = await req.json();
 
         if (game === "mtg") {
+            await syncMtgSets(supabaseClient);
             return await syncMtg(supabaseClient);
         } else if (game === "yugioh") {
             return await syncYugioh(supabaseClient);
         } else if (game === "pokemon") {
+            await syncPokemonSets(supabaseClient);
             return await syncPokemon(supabaseClient);
         } else if (game === "onepiece") {
             return await syncOnepiece(supabaseClient);
-        } else if (game === "sports") {
-            return await syncSports(supabaseClient);
+        } else if (game === "lorcana") {
+            await syncLorcanaSets(supabaseClient);
+            return await syncLorcana(supabaseClient);
         }
 
         return new Response(JSON.stringify({ error: "Unsupported game type" }), {
@@ -48,8 +51,31 @@ serve(async (req: Request) => {
     }
 });
 
+async function syncMtgSets(supabase: any) {
+    console.log("Syncing MTG Sets from Scryfall...");
+    const res = await fetch("https://api.scryfall.com/sets");
+    const data = await res.json();
+    const sets = data.data.map((set: any) => ({
+        game: "mtg",
+        code: set.code,
+        name: set.name,
+        release_date: set.released_at,
+        total_cards: set.card_count,
+        icon_url: set.icon_svg_uri,
+        metadata: {
+            set_type: set.set_type,
+            scryfall_uri: set.scryfall_uri,
+            digital: set.digital,
+            foil_only: set.foil_only
+        }
+    }));
+
+    const { error } = await supabase.from("reference_sets").upsert(sets, { onConflict: "game,code" });
+    if (error) console.error("Error syncing MTG sets:", error);
+}
+
 async function syncMtg(supabase: any) {
-    console.log("Starting MTG sync from Scryfall bulk data...");
+    console.log("Starting MTG cards sync with granular parity...");
     const bulkDataRes = await fetch("https://api.scryfall.com/bulk-data");
     const bulkDataInfo = await bulkDataRes.json();
     const defaultCardsUrl = bulkDataInfo.data.find((d: any) => d.type === "default_cards")?.download_uri;
@@ -71,14 +97,34 @@ async function syncMtg(supabase: any) {
             collector_number: card.collector_number,
             rarity: card.rarity,
             type_line: card.type_line,
-            oracle_text: card.oracle_text || card.card_faces?.[0]?.oracle_text || "",
+            oracle_text: card.oracle_text || card.card_faces?.map((f: any) => f.oracle_text).join("\n---\n") || "",
             mana_cost: card.mana_cost || card.card_faces?.[0]?.mana_cost || "",
             cmc: card.cmc,
-            colors: card.colors || [],
+            colors: card.colors || card.card_faces?.[0]?.colors || [],
             color_identity: card.color_identity || [],
-            market_price: card.prices?.usd || null,
+            market_price: card.prices?.usd || card.prices?.usd_foil || null,
+            low_price: card.prices?.usd_low || null,
+            mid_price: null, // Scryfall doesn't provide mid directly in bulk default
+            high_price: null,
+            tcgplayer_id: card.tcgplayer_id ? String(card.tcgplayer_id) : null,
             price_updated_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
+            metadata: {
+                layout: card.layout,
+                released_at: card.released_at,
+                keywords: card.keywords,
+                produced_mana: card.produced_mana,
+                power: card.power,
+                toughness: card.toughness,
+                loyalty: card.loyalty,
+                oracle_id: card.oracle_id,
+                card_faces: card.card_faces,
+                edhrec_rank: card.edhrec_rank,
+                prices: card.prices,
+                legalities: card.legalities,
+                is_foil: card.foil,
+                is_nonfoil: card.nonfoil
+            }
         }));
 
         const { error } = await supabase
@@ -95,10 +141,35 @@ async function syncMtg(supabase: any) {
 }
 
 async function syncYugioh(supabase: any) {
-    console.log("Starting Yu-Gi-Oh! sync from YGOPRODeck API...");
+    console.log("Starting Yu-Gi-Oh! cards sync with set extraction...");
     const res = await fetch("https://db.ygoprodeck.com/api/v7/cardinfo.php");
     const data = await res.json();
     const cards = data.data;
+
+    // Extract unique sets from card data
+    const setsMap = new Map();
+    cards.forEach((card: any) => {
+        card.card_sets?.forEach((set: any) => {
+            if (!setsMap.has(set.set_code)) {
+                setsMap.set(set.set_code, {
+                    game: "yugioh",
+                    code: set.set_code,
+                    name: set.set_name,
+                    rarity: set.set_rarity,
+                    price: set.set_price
+                });
+            }
+        });
+    });
+
+    const setsBatch = Array.from(setsMap.values()).map(s => ({
+        game: "yugioh",
+        code: s.code,
+        name: s.name,
+        metadata: { rarity: s.rarity, price: s.price }
+    }));
+
+    await supabase.from("reference_sets").upsert(setsBatch, { onConflict: "game,code" });
 
     const BATCH_SIZE = 500;
     for (let i = 0; i < cards.length; i += BATCH_SIZE) {
@@ -117,6 +188,17 @@ async function syncYugioh(supabase: any) {
             market_price: card.card_prices?.[0]?.tcgplayer_price || null,
             price_updated_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
+            metadata: {
+                archetype: card.archetype,
+                frameType: card.frameType,
+                card_sets: card.card_sets,
+                banlist_info: card.banlist_info,
+                card_images: card.card_images,
+                card_prices: card.card_prices,
+                scale: card.scale,
+                linkval: card.linkval,
+                linkmarkers: card.linkmarkers
+            }
         }));
 
         const { error } = await supabase
@@ -131,8 +213,32 @@ async function syncYugioh(supabase: any) {
     });
 }
 
+async function syncPokemonSets(supabase: any) {
+    console.log("Syncing Pokémon Sets...");
+    const res = await fetch("https://api.pokemontcg.io/v2/sets");
+    const data = await res.json();
+    const sets = data.data.map((set: any) => ({
+        game: "pokemon",
+        code: set.id,
+        name: set.name,
+        release_date: set.releaseDate.replace(/\//g, "-"),
+        total_cards: set.total,
+        icon_url: set.images?.symbol,
+        metadata: {
+            series: set.series,
+            printedTotal: set.printedTotal,
+            ptcgoCode: set.ptcgoCode,
+            updatedAt: set.updatedAt,
+            images: set.images
+        }
+    }));
+
+    const { error } = await supabase.from("reference_sets").upsert(sets, { onConflict: "game,code" });
+    if (error) console.error("Error syncing Pokémon sets:", error);
+}
+
 async function syncPokemon(supabase: any) {
-    console.log("Starting Pokémon sync from PokemonTCG.io API...");
+    console.log("Starting Pokémon cards sync with granular pricing...");
     let page = 1;
     let hasMore = true;
     let totalSynced = 0;
@@ -162,6 +268,13 @@ async function syncPokemon(supabase: any) {
             market_price: card.tcgplayer?.prices?.holofoil?.market || 
                           card.tcgplayer?.prices?.normal?.market || 
                           card.tcgplayer?.prices?.unlimitedHolofoil?.market || null,
+            low_price: card.tcgplayer?.prices?.holofoil?.low || 
+                       card.tcgplayer?.prices?.normal?.low || null,
+            mid_price: card.tcgplayer?.prices?.holofoil?.mid || 
+                       card.tcgplayer?.prices?.normal?.mid || null,
+            high_price: card.tcgplayer?.prices?.holofoil?.high || 
+                        card.tcgplayer?.prices?.normal?.high || null,
+            tcgplayer_id: card.tcgplayer?.url ? card.tcgplayer.url.split("/").pop() : null,
             price_updated_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
             metadata: {
@@ -172,6 +285,14 @@ async function syncPokemon(supabase: any) {
                 retreatCost: card.retreatCost,
                 rarity: card.rarity,
                 artist: card.artist,
+                flavorText: card.flavorText,
+                rules: card.rules,
+                regulationMark: card.regulationMark,
+                tcgplayer: card.tcgplayer,
+                cardmarket: card.cardmarket,
+                evolvesFrom: card.evolvesFrom,
+                evolvesTo: card.evolvesTo,
+                abilities: card.abilities
             }
         }));
 
@@ -232,6 +353,10 @@ async function syncOnepiece(supabase: any) {
                     attribute: card.attribute,
                     traits: card.traits,
                     rarity: card.rarity,
+                    artist: card.artist,
+                    category: card.category,
+                    expansion: card.expansion,
+                    ability_type: card.ability_type
                 },
                 market_price: card.market_price || null,
                 price_updated_at: new Date().toISOString(),
@@ -259,192 +384,84 @@ async function syncOnepiece(supabase: any) {
     }
 }
 
-async function syncSports(supabase: any) {
-    console.log("Seeding comprehensive Sports cards...");
-    const sampleCards = [
-        // Basketball
-        {
-            game: "sports",
-            external_id: "MJ-1986-FLEER-57",
-            name: "Michael Jordan",
-            image_url: "https://images.tcdb.com/i/cache/RR/1113.jpg",
-            set_name: "1986 Fleer",
-            set_code: "1986-FLEER",
-            collector_number: "57",
-            rarity: "Rookie",
-            type_line: "Base",
-            metadata: { sport: "basketball", player: "Michael Jordan", year: "1986", brand: "Fleer", team: "Chicago Bulls" },
-            market_price: 150000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        {
-            game: "sports",
-            external_id: "LBJ-2003-TOPPS-CHROME-111",
-            name: "LeBron James",
-            image_url: "https://images.tcdb.com/i/cache/RR/14234.jpg",
-            set_name: "2003 Topps Chrome",
-            set_code: "2003-TOPPS-CHROME",
-            collector_number: "111",
-            rarity: "Rookie",
-            type_line: "Base",
-            metadata: { sport: "basketball", player: "LeBron James", year: "2003", brand: "Topps Chrome", team: "Cleveland Cavaliers" },
-            market_price: 15000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        {
-            game: "sports",
-            external_id: "KB-1996-TOPPS-CHROME-138",
-            name: "Kobe Bryant",
-            image_url: "https://images.tcdb.com/i/cache/RR/2345.jpg",
-            set_name: "1996 Topps Chrome",
-            set_code: "1996-TOPPS-CHROME",
-            collector_number: "138",
-            rarity: "Rookie",
-            type_line: "Base",
-            metadata: { sport: "basketball", player: "Kobe Bryant", year: "1996", brand: "Topps Chrome", team: "Los Angeles Lakers" },
-            market_price: 8000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        // Baseball
-        {
-            game: "sports",
-            external_id: "MM-1952-TOPPS-311",
-            name: "Mickey Mantle",
-            image_url: "https://images.tcdb.com/i/cache/RR/10134.jpg",
-            set_name: "1952 Topps",
-            set_code: "1952-TOPPS",
-            collector_number: "311",
-            rarity: "Legendary",
-            type_line: "Base",
-            metadata: { sport: "baseball", player: "Mickey Mantle", year: "1952", brand: "Topps", team: "New York Yankees" },
-            market_price: 12600000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        {
-            game: "sports",
-            external_id: "HW-1909-T206",
-            name: "Honus Wagner",
-            image_url: "https://images.tcdb.com/i/cache/RR/1.jpg",
-            set_name: "1909-11 T206",
-            set_code: "T206",
-            collector_number: "N/A",
-            rarity: "Mythic",
-            type_line: "Tobacco Card",
-            metadata: { sport: "baseball", player: "Honus Wagner", year: "1909", brand: "American Tobacco Co", team: "Pittsburgh Pirates" },
-            market_price: 7250000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        {
-            game: "sports",
-            external_id: "BR-1933-GOUDEY-144",
-            name: "Babe Ruth",
-            image_url: "https://images.tcdb.com/i/cache/RR/555.jpg",
-            set_name: "1933 Goudey",
-            set_code: "1933-GOUDEY",
-            collector_number: "144",
-            rarity: "Legendary",
-            type_line: "Base",
-            metadata: { sport: "baseball", player: "Babe Ruth", year: "1933", brand: "Goudey", team: "New York Yankees" },
-            market_price: 500000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        // Football
-        {
-            game: "sports",
-            external_id: "TB-2000-PLAYOFF-CONTENDERS-144",
-            name: "Tom Brady",
-            image_url: "https://images.tcdb.com/i/cache/RR/18413.jpg",
-            set_name: "2000 Playoff Contenders",
-            set_code: "2000-PLAYOFF-CONTENDERS",
-            collector_number: "144",
-            rarity: "Rookie Autograph",
-            type_line: "Autograph",
-            metadata: { sport: "football", player: "Tom Brady", year: "2000", brand: "Playoff Contenders", team: "New England Patriots" },
-            market_price: 2000000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        {
-            game: "sports",
-            external_id: "JM-1986-TOPPS-161",
-            name: "Jerry Rice",
-            image_url: "https://images.tcdb.com/i/cache/RR/888.jpg",
-            set_name: "1986 Topps",
-            set_code: "1986-TOPPS",
-            collector_number: "161",
-            rarity: "Rookie",
-            type_line: "Base",
-            metadata: { sport: "football", player: "Jerry Rice", year: "1986", brand: "Topps", team: "San Francisco 49ers" },
-            market_price: 5000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        // Soccer
-        {
-            game: "sports",
-            external_id: "PELE-1958-ALIFABOLAGET-71",
-            name: "Pelé",
-            image_url: "https://images.tcdb.com/i/cache/RR/10.jpg",
-            set_name: "1958 Alifabolaget",
-            set_code: "1958-ALIFABOLAGET",
-            collector_number: "71",
-            rarity: "Rookie",
-            type_line: "Base",
-            metadata: { sport: "soccer", player: "Pelé", year: "1958", brand: "Alifabolaget", team: "Brazil" },
-            market_price: 1300000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        {
-            game: "sports",
-            external_id: "LM-2004-PANINI-MEGA-CRACKS-71",
-            name: "Lionel Messi",
-            image_url: "https://images.tcdb.com/i/cache/RR/99.jpg",
-            set_name: "2004 Panini Mega Cracks",
-            set_code: "2004-PANINI",
-            collector_number: "71Bis",
-            rarity: "Rookie",
-            type_line: "Base",
-            metadata: { sport: "soccer", player: "Lionel Messi", year: "2004", brand: "Panini", team: "FC Barcelona" },
-            market_price: 300000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        },
-        // Hockey
-        {
-            game: "sports",
-            external_id: "WG-1979-OPC-18",
-            name: "Wayne Gretzky",
-            image_url: "https://images.tcdb.com/i/cache/RR/18.jpg",
-            set_name: "1979 O-Pee-Chee",
-            set_code: "1979-OPC",
-            collector_number: "18",
-            rarity: "Rookie",
-            type_line: "Base",
-            metadata: { sport: "hockey", player: "Wayne Gretzky", year: "1979", brand: "O-Pee-Chee", team: "Edmonton Oilers" },
-            market_price: 3750000.00,
-            price_updated_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
+async function syncLorcanaSets(supabase: any) {
+    console.log("Syncing Lorcana Sets...");
+    const res = await fetch("https://api.lorcast.com/v0/sets");
+    const data = await res.json();
+    const sets = data.map((set: any) => ({
+        game: "lorcana",
+        code: set.code || set.id,
+        name: set.name,
+        release_date: set.released_at,
+        total_cards: set.card_count,
+        metadata: {
+            set_type: set.set_type
         }
-    ];
+    }));
 
-    const BATCH_SIZE = 100;
-    for (let i = 0; i < sampleCards.length; i += BATCH_SIZE) {
-        const batch = sampleCards.slice(i, i + BATCH_SIZE);
-        const { error } = await supabase
-            .from("reference_cards")
-            .upsert(batch, { onConflict: "game,external_id" });
+    const { error } = await supabase.from("reference_sets").upsert(sets, { onConflict: "game,code" });
+    if (error) console.error("Error syncing Lorcana sets:", error);
+}
 
-        if (error) console.error("Error upserting Sports batch:", error);
+async function syncLorcana(supabase: any) {
+    console.log("Starting Lorcana cards sync with rich metadata...");
+    try {
+        // Lorcast provides a bulk-style cards endpoint
+        const res = await fetch("https://api.lorcast.com/v0/cards");
+        const cards = await res.json();
+
+        const BATCH_SIZE = 500;
+        let totalSynced = 0;
+
+        for (let i = 0; i < cards.length; i += BATCH_SIZE) {
+            const batch = cards.slice(i, i + BATCH_SIZE).map((card: any) => ({
+                game: "lorcana",
+                external_id: card.id || `${card.set}-${card.number}`,
+                name: card.name,
+                image_url: card.image_uris?.digital?.normal || card.image_uris?.digital?.large || "",
+                set_name: card.set_name || card.set,
+                set_code: card.set,
+                collector_number: card.number,
+                rarity: card.rarity,
+                type_line: card.type?.join(" ") || "",
+                oracle_text: card.rules_text || "",
+                mana_cost: String(card.cost || ""),
+                colors: card.color ? [card.color] : [],
+                atk: card.strength || null,
+                metadata: {
+                    willpower: card.willpower,
+                    lore: card.lore,
+                    classifications: card.classifications,
+                    rarity: card.rarity,
+                    artist: card.illustrator,
+                    franchise: card.franchise,
+                    story: card.story,
+                    abilities: card.abilities,
+                    body_text: card.body_text,
+                    flavor_text: card.flavor_text
+                },
+                market_price: card.prices?.usd || null,
+                price_updated_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+            }));
+
+            const { error } = await supabase
+                .from("reference_cards")
+                .upsert(batch, { onConflict: "game,external_id" });
+
+            if (error) {
+                console.error("Error upserting Lorcana batch:", error);
+            } else {
+                totalSynced += batch.length;
+                console.log(`Synced Lorcana batch ${i / BATCH_SIZE + 1} of ${Math.ceil(cards.length / BATCH_SIZE)}`);
+            }
+        }
+
+        return new Response(JSON.stringify({ success: true, count: totalSynced }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+    } catch (error: any) {
+        console.error("Lorcana sync failed:", error);
+        throw error;
     }
-
-    return new Response(JSON.stringify({ success: true, count: sampleCards.length }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
 }

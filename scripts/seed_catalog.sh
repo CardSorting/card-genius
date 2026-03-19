@@ -2,7 +2,7 @@
 
 # Configuration
 PROJECT_ID="ekctzsppxvxwlpudexng"
-GAMES=("mtg" "pokemon" "yugioh" "onepiece" "sports")
+GAMES=("mtg" "pokemon" "yugioh" "onepiece" "lorcana")
 
 echo "Starting catalog synchronization for all games..."
 

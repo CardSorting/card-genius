@@ -10,7 +10,7 @@ const GAMES = [
     { id: "pokemon", name: "Pokémon" },
     { id: "yugioh", name: "Yu-Gi-Oh!" },
     { id: "onepiece", name: "One Piece" },
-    { id: "sports", name: "Sports Cards" },
+    { id: "lorcana", name: "Lorcana" },
 ];
 
 const AdminSystem = () => {
@@ -52,8 +52,8 @@ const AdminSystem = () => {
                         Catalog Synchronization
                     </CardTitle>
                     <CardDescription>
-                        Seed or update the reference catalog with the latest card data from external APIs.
-                        This process may take several minutes depending on the game.
+                        Sync both sets (icons, release dates) and cards (granular prices, TCGPlayer IDs, full metadata) 
+                        to achieve 1:1 API parity. This process may take several minutes for larger games.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
