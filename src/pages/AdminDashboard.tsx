@@ -7,6 +7,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AdminUsers from "@/components/admin/AdminUsers";
 import AdminOrders from "@/components/admin/AdminOrders";
 import AdminArtSubmissions from "@/components/admin/AdminArtSubmissions";
+import AdminSystem from "@/components/admin/AdminSystem";
+import { Settings } from "lucide-react";
 
 const AdminDashboard = () => {
   const { session, loading: authLoading } = useAuth();
@@ -35,7 +37,7 @@ const AdminDashboard = () => {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-foreground">Admin Dashboard</h1>
-              <p className="text-sm text-muted-foreground">Manage users, orders, and art submissions</p>
+              <p className="text-sm text-muted-foreground">Manage users, orders, art submissions, and system tasks</p>
             </div>
           </div>
         </div>
@@ -57,6 +59,10 @@ const AdminDashboard = () => {
               <Palette className="h-4 w-4" />
               Art Submissions
             </TabsTrigger>
+            <TabsTrigger value="system" className="flex items-center gap-2">
+              <Settings className="h-4 w-4" />
+              System
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="users">
@@ -67,6 +73,9 @@ const AdminDashboard = () => {
           </TabsContent>
           <TabsContent value="art">
             <AdminArtSubmissions />
+          </TabsContent>
+          <TabsContent value="system">
+            <AdminSystem />
           </TabsContent>
         </Tabs>
       </div>
