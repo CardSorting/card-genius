@@ -104,9 +104,9 @@ const Marketplace = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SeoHead
-        title="Yu-Gi-Oh! Cards for Sale | DuelVault Marketplace"
-        description="Browse thousands of Yu-Gi-Oh! cards for sale. Find the best deals on singles, boosters, and more."
-        ogUrl="https://playmoretcg.com/"
+        title="DuelVault — The Professional Yu-Gi-Oh! TCG Engine"
+        description="The ultimate duelist companion. Professional scanner, strategic deck builder, and exclusive Yu-Gi-Oh! marketplace. Built for competitive play."
+        ogUrl="https://duel-vault.com/"
       />
       <PublicNavbar />
 

@@ -38,7 +38,7 @@ import Cart from "@/pages/Cart";
 import Checkout from "@/pages/Checkout";
 import AdminDashboard from "@/pages/AdminDashboard";
 import Order from "@/pages/Order";
-import PrimalFormat from "@/pages/PrimalFormat";
+
 import GradingScanner from "@/pages/GradingScanner";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
@@ -84,7 +84,7 @@ const App = () => (
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/checkout/:id" element={<Checkout />} />
               <Route path="/order/:id" element={<Order />} />
-              <Route path="/primal" element={<PrimalFormat />} />
+
 
               {/* Public marketplace */}
               <Route path="/marketplace" element={<Marketplace />} />

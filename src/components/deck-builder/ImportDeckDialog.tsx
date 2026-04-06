@@ -19,7 +19,6 @@ interface ParsedLine {
 }
 
 interface ImportDeckDialogProps {
-  game: string;
   onImport: (cards: any[]) => void;
 }
 
@@ -53,72 +52,31 @@ function parseDeckList(raw: string): ParsedLine[] {
   return results;
 }
 
-async function lookupCards(parsed: ParsedLine[], game: string): Promise<any[]> {
+async function lookupCards(parsed: ParsedLine[]): Promise<any[]> {
   const results: any[] = [];
 
   for (const entry of parsed) {
     try {
       let card: any = null;
 
-      if (game === "mtg") {
-        const res = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(entry.name)}`);
-        if (res.ok) {
-          const data = await res.json();
+      const res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(entry.name)}`);
+      if (res.ok) {
+        const data = await res.json();
+        const c = data.data?.[0];
+        if (c) {
           card = {
-            card_id: data.id,
-            card_name: data.name,
-            card_image_url: data.image_uris?.normal || data.card_faces?.[0]?.image_uris?.normal || "",
-            card_type: data.type_line || "Unknown",
-            mana_cost: data.mana_cost,
-            cmc: data.cmc,
-            color_identity: data.color_identity,
-            oracle_text: data.oracle_text,
-            power: data.power,
-            toughness: data.toughness,
-            rarity: data.rarity,
-            card_set: data.set_name,
-            card_number: data.collector_number,
+            card_id: String(c.id),
+            card_name: c.name,
+            card_image_url: c.card_images?.[0]?.image_url || "",
+            card_type: c.type || "Unknown",
+            atk: c.atk,
+            def: c.def,
+            level: c.level,
+            attribute: c.attribute,
+            card_race: c.race,
+            rarity: c.card_sets?.[0]?.set_rarity,
+            card_set: c.card_sets?.[0]?.set_name,
           };
-        }
-      } else if (game === "yugioh") {
-        const res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(entry.name)}`);
-        if (res.ok) {
-          const data = await res.json();
-          const c = data.data?.[0];
-          if (c) {
-            card = {
-              card_id: String(c.id),
-              card_name: c.name,
-              card_image_url: c.card_images?.[0]?.image_url || "",
-              card_type: c.type || "Unknown",
-              atk: c.atk,
-              def: c.def,
-              level: c.level,
-              attribute: c.attribute,
-              card_race: c.race,
-              rarity: c.card_sets?.[0]?.set_rarity,
-              card_set: c.card_sets?.[0]?.set_name,
-            };
-          }
-        }
-      } else if (game === "pokemon") {
-        const res = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:"${encodeURIComponent(entry.name)}"&pageSize=1`);
-        if (res.ok) {
-          const data = await res.json();
-          const c = data.data?.[0];
-          if (c) {
-            card = {
-              card_id: c.id,
-              card_name: c.name,
-              card_image_url: c.images?.small || "",
-              card_type: c.supertype || "Unknown",
-              hp: c.hp,
-              energy_type: c.types?.[0],
-              rarity: c.rarity,
-              card_set: c.set?.name,
-              card_number: c.number,
-            };
-          }
         }
       }
 
@@ -136,13 +94,10 @@ async function lookupCards(parsed: ParsedLine[], game: string): Promise<any[]> {
 }
 
 const EXAMPLE_LISTS: Record<string, string> = {
-  mtg: `4 Lightning Bolt\n4 Goblin Guide\n4 Monastery Swiftspear\n20 Mountain`,
   yugioh: `3 Ash Blossom & Joyous Spring\n2 Effect Veiler\n1 Monster Reborn`,
-  pokemon: `4 Charizard ex\n4 Charmander\n4 Arven\n4 Rare Candy`,
-  onepiece: `4 Monkey.D.Luffy\n4 Roronoa Zoro\n4 Nami`,
 };
 
-export function ImportDeckDialog({ game, onImport }: ImportDeckDialogProps) {
+export function ImportDeckDialog({ onImport }: ImportDeckDialogProps) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -158,7 +113,7 @@ export function ImportDeckDialog({ game, onImport }: ImportDeckDialogProps) {
     setNotFound([]);
 
     try {
-      const cards = await lookupCards(parsed, game);
+      const cards = await lookupCards(parsed);
       const missing = cards.filter(c => c._notFound).map(c => c.card_name);
       const found = cards.filter(c => !c._notFound);
 
@@ -207,7 +162,7 @@ export function ImportDeckDialog({ game, onImport }: ImportDeckDialogProps) {
 
         <div className="space-y-3">
           <Textarea
-            placeholder={EXAMPLE_LISTS[game] || EXAMPLE_LISTS.mtg}
+            placeholder={EXAMPLE_LISTS.yugioh}
             value={text}
             onChange={(e) => { setText(e.target.value); setNotFound([]); }}
             className="min-h-[180px] font-mono text-xs leading-relaxed"
@@ -224,7 +179,7 @@ export function ImportDeckDialog({ game, onImport }: ImportDeckDialogProps) {
                 "Paste your list above"
               )}
             </span>
-            <Badge variant="outline" className="text-[10px] uppercase">{game}</Badge>
+            <Badge variant="outline" className="text-[10px] uppercase">Yu-Gi-Oh!</Badge>
           </div>
 
           {notFound.length > 0 && (

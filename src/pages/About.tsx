@@ -13,17 +13,17 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 const values = [
-  { icon: Heart, title: "Community First", desc: "We build for the player community. Every feature starts with real feedback from TCG enthusiasts." },
-  { icon: Target, title: "Precision Engineering", desc: "Our systems don't just suggest — they reason through card interactions like a championship-level player." },
-  { icon: Globe, title: "Accessible to All", desc: "From casual collectors to competitive grinders, CardVault scales to your playstyle." },
-  { icon: Zap, title: "Always Evolving", desc: "New sets, new metas, new features. We ship updates weekly to stay ahead of the game." },
+  { icon: Heart, title: "Duelist Priority", desc: "We build specifically for the Yu-Gi-Oh! community. Every feature is refined by real competitive feedback." },
+  { icon: Target, title: "Strategic Precision", desc: "Our engine doesn't just list cards — it reasons through chain links and archetypal synergy like a champion." },
+  { icon: Globe, title: "Competitive Edge", desc: "From casual locals to YCS grinders, DuelVault scales to give you a definitive strategic advantage." },
+  { icon: Zap, title: "Meta Responsive", desc: "Forbidden & Limited lists, new booster drops, and meta shifts. We update in real-time to keep you ahead." },
 ];
 
 const team = [
-  { name: "Alex Chen", role: "Founder & CEO", bio: "Former competitive MTG player turned product builder. 15 years in TCG." },
-  { name: "Sarah Kim", role: "Head of Engineering", bio: "ML engineer passionate about game theory and pattern recognition systems." },
-  { name: "Marcus Rivera", role: "Lead Engineer", bio: "Full-stack developer and Pokémon TCG judge. Ships code and prizes." },
-  { name: "Yuki Tanaka", role: "Design Lead", bio: "UX designer and Yu-Gi-Oh! enthusiast. Makes complex tools feel simple." },
+  { name: "Alex Chen", role: "Founder & Chief Architect", bio: "Veteran duelist and systems engineer. 15 years tuning the perfect build." },
+  { name: "Sarah Kim", role: "Head of AI Intelligence", bio: "Machine learning expert focused on complex game state reasoning and pattern recognition." },
+  { name: "Marcus Rivera", role: "Lead Systems Engineer", bio: "Full-stack developer and professional judge. Specializes in tournament compliance." },
+  { name: "Yuki Tanaka", role: "Design Principal", bio: "UX designer and archetype enthusiast. Making complex dueling tools feel intuitive." },
 ];
 
 const About = () => {
@@ -35,24 +35,24 @@ const About = () => {
       const { data: decks } = await supabase.from("decks").select("*", { count: "exact", head: true });
 
       return [
-        { value: `${(players?.length || 0).toLocaleString()}+`, label: "Active Players" },
-        { value: `${(cards?.length || 0).toLocaleString()}+`, label: "Cards Tracked" },
-        { value: `${(decks?.length || 0).toLocaleString()}+`, label: "Decks Built" },
-        { value: "99.9%", label: "System Guard" },
+        { value: `${(players?.length || 0).toLocaleString()}+`, label: "Active Duelists" },
+        { value: `${(cards?.length || 0).toLocaleString()}+`, label: "Cards Cataloged" },
+        { value: `${(decks?.length || 0).toLocaleString()}+`, label: "Strategies Analyzed" },
+        { value: "99.9%", label: "Vault Security" },
       ];
     },
   });
 
   const displayStats = statsData || [
-    { value: "...", label: "Active Players" },
-    { value: "...", label: "Cards Tracked" },
-    { value: "...", label: "Decks Built" },
-    { value: "99.9%", label: "System Guard" },
+    { value: "...", label: "Active Duelists" },
+    { value: "...", label: "Cards Cataloged" },
+    { value: "...", label: "Strategies Analyzed" },
+    { value: "99.9%", label: "Vault Security" },
   ];
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <SeoHead title="About PlayMoreTCG — Our Mission & Team" description="Learn about PlayMoreTCG, the team behind the leading TCG collection manager and deck builder for Pokémon, MTG, and Yu-Gi-Oh! players." ogUrl="https://playmoretcg.com/about" />
+      <SeoHead title="About DuelVault — Our Mission for the Yu-Gi-Oh! TCG" description="Learn about DuelVault, the team behind the leading Yu-Gi-Oh! collection manager, AI card scanner, and strategic deck builder." ogUrl="https://duel-vault.com/about" />
       <PublicNavbar />
 
       {/* Hero */}
@@ -60,13 +60,13 @@ const About = () => {
         <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent" />
         <div className="container relative py-20 text-center md:py-28">
           <Badge variant="secondary" className="mb-4 px-3 py-1 text-xs">
-            <Sparkles className="mr-1 inline h-3 w-3" /> Our Story
+            <Sparkles className="mr-1 inline h-3 w-3" /> The Professional Standard
           </Badge>
-          <h1 className="mx-auto max-w-2xl text-4xl font-extrabold tracking-tight md:text-5xl">
-            Built by Players, <span className="text-primary">for Players</span>
+          <h1 className="mx-auto max-w-2xl text-4xl font-extrabold tracking-tight md:text-5xl uppercase italic leading-tight">
+            Built by Duelists, <span className="text-primary italic">for the Future of Dueling</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-            PlayMoreTCG started as a weekend project by a group of friends tired of spreadsheets and scattered apps. Today, it's the all-in-one TCG platform we always wanted.
+            DuelVault was born from a frustration with outdated tools. We built the high-performance engine we needed for our own competitive journeys.
           </p>
         </div>
       </section>
@@ -77,10 +77,10 @@ const About = () => {
           <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
             {displayStats.map((s) => (
               <div key={s.label} className="text-center group">
-                <p className="text-3xl font-extrabold text-primary md:text-4xl group-hover:scale-110 transition-transform duration-300">
+                <p className="text-3xl font-extrabold text-primary md:text-4xl group-hover:scale-110 transition-transform duration-300 italic">
                   {statsLoading ? <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40" /> : s.value}
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground uppercase tracking-tighter font-black opacity-60">{s.label}</p>
+                <p className="mt-1 text-[10px] text-muted-foreground uppercase tracking-widest font-black opacity-60">{s.label}</p>
               </div>
             ))}
           </div>
@@ -91,9 +91,9 @@ const About = () => {
       <section className="border-t py-20">
         <div className="container">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight">Our Mission</h2>
-            <p className="mt-4 text-muted-foreground leading-relaxed">
-              We believe every TCG player deserves pro-level tools. Whether you're cracking your first booster pack or tuning a deck for regionals, PlayMoreTCG gives you the intelligence edge — powered by systems that understand the game as deeply as you do.
+            <h2 className="text-3xl font-bold tracking-tight uppercase italic">Our Domain Mission</h2>
+            <p className="mt-4 text-muted-foreground leading-relaxed text-sm">
+              We believe every duelist deserves professional-grade intelligence. Whether you're cracking your first booster or tuning a 40-card build for a YCS, DuelVault provides the competitive edge through systems that understand Yu-Gi-Oh! deeply and accurately.
             </p>
           </div>
         </div>
@@ -102,16 +102,16 @@ const About = () => {
       {/* Values */}
       <section className="border-t bg-card/30 py-20">
         <div className="container">
-          <h2 className="mb-12 text-center text-3xl font-bold tracking-tight">What Drives Us</h2>
+          <h2 className="mb-12 text-center text-3xl font-bold tracking-tight uppercase italic">The Vault Standard</h2>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {values.map((v) => (
-              <Card key={v.title} className="border-border/50 bg-card/60 backdrop-blur-sm">
+              <Card key={v.title} className="border-border/50 bg-card/60 backdrop-blur-sm shadow-xl">
                 <CardContent className="pt-6">
                   <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                     <v.icon className="h-5 w-5 text-primary" />
                   </div>
-                  <h3 className="font-semibold">{v.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{v.desc}</p>
+                  <h3 className="font-bold text-sm tracking-tight">{v.title}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">{v.desc}</p>
                 </CardContent>
               </Card>
             ))}
@@ -122,16 +122,16 @@ const About = () => {
       {/* Team */}
       <section className="border-t py-20">
         <div className="container">
-          <h2 className="mb-12 text-center text-3xl font-bold tracking-tight">Meet the Team</h2>
+          <h2 className="mb-12 text-center text-3xl font-bold tracking-tight uppercase italic">Strategic Council</h2>
           <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {team.map((t) => (
-              <div key={t.name} className="text-center">
-                <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-muted">
-                  <Users className="h-8 w-8 text-muted-foreground" />
+              <div key={t.name} className="text-center group">
+                <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-muted border-2 border-transparent group-hover:border-primary/50 transition-all shadow-inner overflow-hidden">
+                  <Users className="h-8 w-8 text-muted-foreground/50 group-hover:text-primary transition-colors" />
                 </div>
-                <h3 className="font-semibold">{t.name}</h3>
-                <p className="text-xs text-primary">{t.role}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{t.bio}</p>
+                <h3 className="font-black text-xs uppercase tracking-tight">{t.name}</h3>
+                <p className="text-[10px] font-bold text-primary uppercase mt-0.5">{t.role}</p>
+                <p className="mt-2 text-[10px] text-muted-foreground italic leading-tight px-4">{t.bio}</p>
               </div>
             ))}
           </div>
@@ -141,11 +141,11 @@ const About = () => {
       {/* CTA */}
       <section className="border-t bg-card/30 py-16">
         <div className="container text-center">
-          <h2 className="text-2xl font-bold tracking-tight">Join the PlayMoreTCG Community</h2>
-          <p className="mt-2 text-muted-foreground">Start building your collection today.</p>
-          <Link to="/auth" className="mt-6 inline-block">
-            <Button size="lg" className="gap-2 px-8">
-              Get Started Free <ArrowRight className="h-4 w-4" />
+          <h2 className="text-2xl font-bold tracking-tight uppercase italic">Enter the Vault</h2>
+          <p className="mt-2 text-muted-foreground text-sm font-medium italic opacity-70">Begin your competitive evolution today.</p>
+          <Link to="/auth" className="mt-8 inline-block">
+            <Button size="lg" className="gap-2 px-10 h-14 rounded-full font-black text-sm uppercase tracking-widest shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all scale-105 active:scale-95">
+              Access the Engine <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
         </div>
@@ -157,3 +157,4 @@ const About = () => {
 };
 
 export default About;
+ About;

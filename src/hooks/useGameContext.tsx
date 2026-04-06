@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
 
 export type Game = "yugioh";
 
@@ -23,7 +23,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 };
 
 export const useGameContext = () => {
-  const ctx = useContext(GameContext);
-  if (!ctx) throw new Error("useGameContext must be used within GameProvider");
-  return ctx;
+  return { 
+    game: "yugioh" as Game, 
+    gameLabel: "Yu-Gi-Oh!", 
+    setGame: () => {} 
+  };
 };

@@ -3,26 +3,26 @@ import { Link } from "react-router-dom";
 
 const footerSections = [
   {
-    title: "Product",
+    title: "Domain",
     links: [
-      { to: "/features", label: "Features" },
-      { to: "/primal", label: "Primal Format" },
-      { to: "/auth", label: "Get Started" },
+      { to: "/features", label: "System Features" },
+      { to: "/marketplace", label: "Duel Marketplace" },
+      { to: "/auth", label: "Initialize Vault" },
     ],
   },
   {
-    title: "Resources",
+    title: "Intelligence",
     links: [
-      { to: "/blog", label: "Blog" },
-      { to: "/faq", label: "FAQ" },
-      { to: "/docs/sports-card-pricing", label: "Pricing API" },
-      { to: "/contact", label: "Contact" },
+      { to: "/dashboard/judge", label: "Duel Judge" },
+      { to: "/blog", label: "Strategic Blog" },
+      { to: "/faq", label: "Help Center" },
+      { to: "/contact", label: "Contact Support" },
     ],
   },
   {
-    title: "Company",
+    title: "Nexus",
     links: [
-      { to: "/about", label: "About" },
+      { to: "/about", label: "About Mission" },
     ],
   },
 ];
@@ -37,23 +37,23 @@ const PublicFooter = () => (
             <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
               <Layers className="h-3.5 w-3.5" />
             </div>
-            PlayMoreTCG
+            DuelVault
           </Link>
-          <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-            The professional TCG companion for players who want to build better decks and manage their collections smarter.
+          <p className="max-w-xs text-sm leading-relaxed text-muted-foreground italic font-medium opacity-70">
+            The professional Yu-Gi-Oh! TCG engine for internal duelist workflows. Higher precision scanning, strategic builds, and professional marketplaces.
           </p>
         </div>
 
         {/* Link columns */}
         {footerSections.map((section) => (
           <div key={section.title} className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground/60">{section.title}</h4>
-            <nav className="flex flex-col gap-2 text-sm">
+            <h4 className="text-xs font-black uppercase tracking-widest text-foreground/40">{section.title}</h4>
+            <nav className="flex flex-col gap-2 text-[11px] font-black uppercase tracking-tight">
               {section.links.map((link) => (
                 <Link
                   key={link.to}
                   to={link.to}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
+                  className="text-muted-foreground transition-colors hover:text-primary"
                 >
                   {link.label}
                 </Link>
@@ -64,8 +64,8 @@ const PublicFooter = () => (
       </div>
 
       <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border/40 pt-6 sm:flex-row">
-        <p className="text-xs text-muted-foreground/60">
-          © {new Date().getFullYear()} PlayMoreTCG. All rights reserved.
+        <p className="text-[10px] font-black uppercase tracking-tighter text-muted-foreground/40">
+          © {new Date().getFullYear()} DuelVault Engine. All rights reserved. Specialized for the Yu-Gi-Oh! TCG.
         </p>
         <div className="flex gap-6 text-xs text-muted-foreground/60">
           <Link to="/privacy" className="hover:text-muted-foreground transition-colors">Privacy</Link>

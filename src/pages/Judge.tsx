@@ -30,14 +30,12 @@ type Msg = { role: "user" | "assistant"; content: string; attachedCards?: Refere
 const JUDGE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/judge-ruling`;
 const STORAGE_KEY = "tcg-judge-history";
 
-const GAME_HINTS: Record<string, { question: string; emoji: string; category: string }[]> = {
-  yugioh: [
-    { category: "Chains", question: "How does SEGOC work with multiple triggers?", emoji: "🌸" },
-    { category: "Timing", question: "Explain 'Missing the Timing' for 'When' effects.", emoji: "⏱️" },
-    { category: "Summoning", question: "Inherent summon vs Activated effect summon.", emoji: "🚫" },
-    { category: "Protection", question: "Unaffected by card effects vs Player effects.", emoji: "🌪️" },
-  ],
-};
+const GAME_HINTS = [
+  { category: "Chains", question: "How does SEGOC work with multiple triggers?", emoji: "🌸" },
+  { category: "Timing", question: "Explain 'Missing the Timing' for 'When' effects.", emoji: "⏱️" },
+  { category: "Summoning", question: "Inherent summon vs Activated effect summon.", emoji: "🚫" },
+  { category: "Protection", question: "Unaffected by card effects vs Player effects.", emoji: "🌪️" },
+];
 
 async function streamChat(
   game: Game | "all",
@@ -251,8 +249,7 @@ const Judge = () => {
     }
   }, [input]);
 
-  const send = async (text: string, gameOverride?: Game | "all", cardsOverride?: ReferenceCard[]) => {
-    const gameToUse = gameOverride || judgeGame;
+  const send = async (text: string, cardsOverride?: ReferenceCard[]) => {
     const cardsToUse = cardsOverride || attachedCards;
     
     if (!text.trim() || isLoading) return;
@@ -279,7 +276,7 @@ const Judge = () => {
     };
 
     try {
-      await streamChat(gameToUse, [...messages, userMsg], upsert, () => setIsLoading(false), controller.signal);
+      await streamChat("yugioh", [...messages, userMsg], upsert, () => setIsLoading(false), controller.signal);
     } catch (e: any) {
       if (e.name === "AbortError") return;
       console.error(e);
@@ -306,7 +303,7 @@ const Judge = () => {
     }
   };
 
-  const currentHints = GAME_HINTS[judgeGame] || GAME_HINTS.all;
+  const currentHints = GAME_HINTS;
 
   return (
     <div className="flex flex-col flex-1 h-full bg-background relative overflow-hidden">

@@ -19,7 +19,7 @@ import { CollectionCard } from "@/hooks/useCollection";
 
 const ManualDeckBuilder = () => {
   const { data: collection, isLoading: collectionLoading } = useCollection();
-  const { game } = useGameContext();
+  const game = "yugioh" as const;
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ const ManualDeckBuilder = () => {
   const [scanMode, setScanMode] = useState(false);
 
   const onCardScanned = useCallback((card: ScanCandidate) => {
-    const maxCopies = game === "yugioh" ? 3 : 4;
+    const maxCopies = 3;
     setManualDeck(prev => {
       const existing = prev.find(c => c.card_id === card.card_id);
       if (existing) {
@@ -46,23 +46,15 @@ const ManualDeckBuilder = () => {
         rarity: card.rarity,
         set_name: card.card_set,
         collector_number: card.card_number,
-        mana_cost: card.mana_cost,
-        color_identity: card.color_identity,
-        cmc: card.cmc,
-        oracle_text: card.oracle_text,
-        power: card.power,
-        toughness: card.toughness,
         atk: card.atk,
         def: card.def,
         level: card.level,
         attribute: card.attribute,
         card_race: card.card_race,
-        hp: card.hp,
-        energy_type: card.energy_type,
       } as DeckCard];
     });
     toast({ title: "Scanned to deck", description: `${card.card_name} added.` });
-  }, [game, toast]);
+  }, [toast]);
 
   const importCards = useCallback((cards: any[]) => {
     setManualDeck(prev => {
@@ -70,42 +62,34 @@ const ManualDeckBuilder = () => {
       for (const card of cards) {
         const existing = updated.find(c => c.card_id === card.card_id);
         if (existing) {
-          existing.quantity = Math.min(existing.quantity + card.quantity, game === "yugioh" ? 3 : 4);
+          existing.quantity = Math.min(existing.quantity + card.quantity, 3);
         } else {
           updated.push({
             card_id: card.card_id,
             card_name: card.card_name,
             card_image_url: card.card_image_url || "",
             card_type: card.card_type || "Unknown",
-            quantity: Math.min(card.quantity, game === "yugioh" ? 3 : 4),
+            quantity: Math.min(card.quantity, 3),
             rarity: card.rarity,
             set_name: card.card_set,
             collector_number: card.card_number,
-            mana_cost: card.mana_cost,
-            color_identity: card.color_identity,
-            cmc: card.cmc,
-            oracle_text: card.oracle_text,
-            power: card.power,
-            toughness: card.toughness,
             atk: card.atk,
             def: card.def,
             level: card.level,
             attribute: card.attribute,
             card_race: card.card_race,
-            hp: card.hp,
-            energy_type: card.energy_type,
           } as DeckCard);
         }
       }
       return updated;
     });
     toast({ title: "Deck imported!", description: `${cards.length} unique cards added.` });
-  }, [game, toast]);
+  }, [toast]);
 
-  const targetSize = game === "yugioh" ? 40 : game === "onepiece" ? 50 : 60;
+  const targetSize = 40;
 
   const addToManualDeck = useCallback((card: CollectionCard | any) => {
-    const maxCopies = game === "yugioh" ? 3 : 4;
+    const maxCopies = 3;
     setManualDeck(prev => {
       const cardId = card.card_id;
       const existing = prev.find(c => c.card_id === cardId);
@@ -122,23 +106,15 @@ const ManualDeckBuilder = () => {
         rarity: card.rarity || undefined,
         set_name: card.card_set || card.set_name || undefined,
         collector_number: card.card_number || card.collector_number || undefined,
-        mana_cost: card.mana_cost || undefined,
-        color_identity: card.color_identity || undefined,
-        cmc: card.cmc || undefined,
-        oracle_text: card.oracle_text || undefined,
-        power: card.power || undefined,
-        toughness: card.toughness || undefined,
         atk: card.atk ?? undefined,
         def: card.def ?? undefined,
         level: card.level ?? undefined,
         attribute: card.attribute || undefined,
         card_race: card.card_race || undefined,
-        hp: card.hp || undefined,
-        energy_type: card.energy_type || undefined,
       } as DeckCard];
     });
     toast({ title: "Added to deck", description: `${card.card_name} added.` });
-  }, [toast, game]);
+  }, [toast]);
 
   const removeFromManualDeck = useCallback((cardId: string) => {
     setManualDeck(prev => {
@@ -170,14 +146,14 @@ const ManualDeckBuilder = () => {
       return;
     }
     setResult({
-      name: `Manual ${game.toUpperCase()} Deck`,
+      name: "Manual Yu-Gi-Oh! Deck",
       archetype: "Manual Build",
       cards: manualDeck,
-      strategy_notes: "Hand-crafted deck list created via Manual Builder.",
+      strategy_notes: "Hand-crafted deck list created via DuelVault Manual Builder.",
       total_cards: manualDeck.reduce((s, c) => s + c.quantity, 0),
     });
     toast({ title: "Deck complete!", description: "Review and export your deck." });
-  }, [manualDeck, game, toast]);
+  }, [manualDeck, toast]);
 
   const resetAll = useCallback(() => {
     setResult(null);
@@ -188,7 +164,14 @@ const ManualDeckBuilder = () => {
     try {
       const { data: deck, error: deckError } = await supabase
         .from("decks")
-        .insert({ user_id: user.id, name: result.name, archetype: result.archetype || "Manual Build", strategy_notes: result.strategy_notes, game, format: game === "mtg" ? "modern" : null })
+        .insert({ 
+          user_id: user.id, 
+          name: result.name, 
+          archetype: result.archetype || "Manual Build", 
+          strategy_notes: result.strategy_notes, 
+          game, 
+          format: null 
+        })
         .select().single();
       if (deckError) throw deckError;
       const deckCards = result.cards.map((c) => ({
@@ -212,12 +195,12 @@ const ManualDeckBuilder = () => {
   const makeExportCards = (r: DeckResult): ExportCard[] =>
     r.cards.map(c => ({ ...c, id: c.card_id, user_price: 0, card_set: c.set_name || c.expansion })) as ExportCard[];
 
-  const exportDeckAsShopify = useCallback(() => { if (!result) return; exportToShopify({ cards: makeExportCards(result), filename: `${result.name}_shopify.csv`, game }); toast({ title: "Exported to Shopify!" }); }, [result, game, toast]);
-  const exportDeckAsWooCommerce = useCallback(() => { if (!result) return; exportToWooCommerce({ cards: makeExportCards(result), filename: `${result.name}_woo.csv`, game }); toast({ title: "Exported to WooCommerce!" }); }, [result, game, toast]);
-  const exportDeckAsEbay = useCallback(() => { if (!result) return; exportToEbay({ cards: makeExportCards(result), filename: `${result.name}_ebay.csv`, game }); toast({ title: "Exported to eBay!" }); }, [result, game, toast]);
-  const exportDeckAsTCGplayer = useCallback(() => { if (!result) return; exportToTCGplayer({ cards: makeExportCards(result), filename: `${result.name}_tcg.csv`, game }); toast({ title: "Exported to TCGplayer!" }); }, [result, game, toast]);
-  const exportDeckAsCardmarket = useCallback(() => { if (!result) return; exportToCardmarket({ cards: makeExportCards(result), filename: `${result.name}_cm.csv`, game }); toast({ title: "Exported to Cardmarket!" }); }, [result, game, toast]);
-  const exportDeckAsTournament = useCallback(() => { if (!result) return; exportToTournamentList({ cards: makeExportCards(result), name: result.name, game }); toast({ title: "Tournament list generated!" }); }, [result, game, toast]);
+  const exportDeckAsShopify = useCallback(() => { if (!result) return; exportToShopify({ cards: makeExportCards(result), filename: `${result.name}_shopify.csv` }); toast({ title: "Exported to Shopify!" }); }, [result, toast]);
+  const exportDeckAsWooCommerce = useCallback(() => { if (!result) return; exportToWooCommerce({ cards: makeExportCards(result), filename: `${result.name}_woo.csv` }); toast({ title: "Exported to WooCommerce!" }); }, [result, toast]);
+  const exportDeckAsEbay = useCallback(() => { if (!result) return; exportToEbay({ cards: makeExportCards(result), filename: `${result.name}_ebay.csv` }); toast({ title: "Exported to eBay!" }); }, [result, toast]);
+  const exportDeckAsTCGplayer = useCallback(() => { if (!result) return; exportToTCGplayer({ cards: makeExportCards(result), filename: `${result.name}_tcg.csv` }); toast({ title: "Exported to TCGplayer!" }); }, [result, toast]);
+  const exportDeckAsCardmarket = useCallback(() => { if (!result) return; exportToCardmarket({ cards: makeExportCards(result), filename: `${result.name}_cm.csv` }); toast({ title: "Exported to Cardmarket!" }); }, [result, toast]);
+  const exportDeckAsTournament = useCallback(() => { if (!result) return; exportToTournamentList({ cards: makeExportCards(result), name: result.name }); toast({ title: "Tournament list generated!" }); }, [result, toast]);
   const exportDeckAsKDEPDF = useCallback(async () => {
     if (!result) return;
     try {
@@ -242,7 +225,6 @@ const ManualDeckBuilder = () => {
     return (
       <ResultView
         result={result}
-        game={game}
         targetSize={targetSize}
         building={false}
         isRefineDialogOpen={isRefineDialogOpen}
@@ -258,7 +240,6 @@ const ManualDeckBuilder = () => {
         exportDeckAsKDEPDF={exportDeckAsKDEPDF}
         saveDeck={saveDeck}
         refineDeck={async () => {}}
-        isCommander={false}
       />
     );
   }
@@ -271,7 +252,7 @@ const ManualDeckBuilder = () => {
         </Button>
         <div className="flex-1">
           <h1 className="text-base sm:text-2xl font-bold tracking-tight">Manual Builder</h1>
-          <p className="text-[10px] sm:text-xs text-muted-foreground">Search, scan, or import cards to build your deck</p>
+          <p className="text-[10px] sm:text-xs text-muted-foreground">Search, scan, or import cards to build your Yu-Gi-Oh! deck</p>
         </div>
         <Button
           variant={scanMode ? "default" : "outline"}
@@ -281,21 +262,20 @@ const ManualDeckBuilder = () => {
         >
           <Camera className="h-4 w-4" />
         </Button>
-        <ImportDeckDialog game={game} onImport={importCards} />
+        <ImportDeckDialog onImport={importCards} />
       </div>
 
       {scanMode ? (
         <DeckScanner onCardScanned={onCardScanned} onClose={() => setScanMode(false)} />
       ) : (
         <ManualBuildView
-          game={game}
           collection={collection || []}
           manualDeck={manualDeck}
           addToManualDeck={addToManualDeck}
           removeFromManualDeck={removeFromManualDeck}
           clearManualDeck={clearManualDeck}
           confirmManualDeck={confirmManualDeck}
-          toggleCardZone={game === 'yugioh' ? toggleCardZone : undefined}
+          toggleCardZone={toggleCardZone}
         />
       )}
 

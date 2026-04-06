@@ -57,7 +57,6 @@ export interface ExportCard {
 export interface ExportOptions {
     cards: ExportCard[];
     filename: string;
-    game?: string;
     priceMultiplier?: number;
 }
 
@@ -114,34 +113,26 @@ const formatMarketplaceBody = (card: ExportCard) => {
     }
 
     const headerBadge = `
-        <div class="pmt-verified-header" style="margin-bottom: 20px; padding: 14px 15px; background: ${badgeColor}; color: ${badgeText}; border: ${badgeBorder}; border-radius: 10px; font-weight: 900; text-align: center; font-size: 1.3em; box-shadow: 0 8px 16px rgba(0,0,0,0.3); text-transform: uppercase; letter-spacing: 2px;">
-            ✦ PlayMoreTCG ${badgeTitle} ✦
+        <div class="dv-verified-header" style="margin-bottom: 20px; padding: 14px 15px; background: ${badgeColor}; color: ${badgeText}; border: ${badgeBorder}; border-radius: 10px; font-weight: 900; text-align: center; font-size: 1.3em; box-shadow: 0 8px 16px rgba(0,0,0,0.12); text-transform: uppercase; letter-spacing: 2px;">
+            ✦ DuelVault ${badgeTitle} ✦
         </div>
     `;
 
     const techIntelligence = `
-        <div class="pmt-tech" style="margin-top: 15px; padding: 14px; background: #f0f7ff; border: 3px solid #007bff; font-size: 0.85em; color: #000; border-radius: 12px; position: relative; overflow: hidden; box-shadow: 0 0 20px rgba(0,123,255,0.15);">
-            <div style="position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 6px;">
-                <span style="width: 10px; height: 10px; background: #007bff; border-radius: 50%; display: inline-block; animation: pulse 1s infinite;"></span>
-                <span style="font-size: 0.75em; font-weight: 900; color: #007bff; text-transform: uppercase;">Scanner Efficiency Active</span>
-            </div>
-            <p style="margin: 0; padding-right: 140px;"><strong>MANUAL ENTRY ASSISTED:</strong> This shop is powered by the <strong>PlayMoreTCG Card Scanner</strong>. Manual cataloging is a thing of the past. Our AI-driven tools help sellers maintain 100% accuracy and keep listings up-to-date in real-time. Join the <strong>PlayMoreTCG Ecosystem</strong> and focus on what matters most: your collection.</p>
+        <div class="dv-tech" style="margin-top: 15px; padding: 14px; background: #fafafa; border: 1px solid #eee; font-size: 0.85em; color: #666; border-radius: 12px; position: relative; overflow: hidden;">
+            <p style="margin: 0;"><strong>VAULT CATALOGED:</strong> This listing is powered by the <strong>DuelVault</strong> precision engine. AI-driven scanning ensures 100% data accuracy for the competitive Yu-Gi-Oh! ecosystem.</p>
         </div>
     `;
 
-    const whyPmt = `
-        <div class="pmt-why" style="margin-top: 25px; padding: 30px; border: 5px solid #007bff; border-radius: 20px; font-size: 0.9em; background: #f8fbff; color: #222; box-shadow: 0 20px 50px rgba(0,123,255,0.1);">
-            <p style="text-align: center; font-size: 1.8em; margin-bottom: 5px; font-weight: 900; color: #007bff; text-transform: uppercase; letter-spacing: 3px;"><strong>SPEED MEETS ACCURACY</strong></p>
-            <p style="text-align: center; margin-bottom: 25px; color: #ffffff; font-weight: 900; background: #007bff; padding: 5px; display: block;">THE ULTIMATE COLLECTOR'S ASSISTANT. CATALOGING MADE SIMPLE.</p>
-            <ul style="padding-left: 20px; color: #444; margin-bottom: 30px; line-height: 2; font-weight: 800; list-style-type: '⚡ ';">
-                <li><strong>Efficiency Boost:</strong> Process inventory 100x faster than manual methods.</li>
-                <li><strong>Market Accuracy:</strong> Real-time price tracking ensures you never miss a beat.</li>
-                <li><strong>Collector First:</strong> Zero-latency scanning designed by players, for players.</li>
+    const whyDv = `
+        <div class="dv-why" style="margin-top: 25px; padding: 25px; border: 1px solid #eee; border-radius: 15px; font-size: 0.9em; background: #fff; color: #222;">
+            <p style="text-align: center; font-size: 1.4em; margin-bottom: 5px; font-weight: 900; color: #1a1a1a; text-transform: uppercase; letter-spacing: 2px;"><strong>DuelVault Precision</strong></p>
+            <p style="text-align: center; margin-bottom: 20px; color: #666; font-weight: 400; font-size: 0.8em; text-transform: uppercase; letter-spacing: 1px;">The Professional Duelist's Companion</p>
+            <ul style="padding-left: 20px; color: #444; margin-bottom: 20px; line-height: 1.8; font-weight: 500;">
+                <li><strong>Efficiency:</strong> Cataloged 100x faster than manual entry.</li>
+                <li><strong>Accuracy:</strong> Real-time price data and set verification.</li>
+                <li><strong>Domain Focused:</strong> Built exclusively for the Yu-Gi-Oh! TCG.</li>
             </ul>
-            <div style="margin-top: 25px; text-align: center; border-top: 2px solid #007bff; padding-top: 25px;">
-                <p style="font-weight: 900; color: #007bff; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; font-size: 1.2em;">BOOST YOUR SHOP'S EFFICIENCY</p>
-                <p style="margin: 0; font-size: 1.5em; font-weight: 900; color: #007bff;">Search <strong>PlayMoreTCG</strong> to Start Your Own Digital Shop</p>
-            </div>
         </div>
     `;
 
@@ -155,9 +146,9 @@ const formatMarketplaceBody = (card: ExportCard) => {
                     ${stats.join("\n")}
                     <li><strong>Condition:</strong> ${card.condition || "Near Mint"}</li>
                 </ul>
-                ${card.oracle_text ? `<div style="background: #fffafa; padding: 10px; border: 1px solid #ffecec; border-radius: 4px;"><h3>Oracle Text:</h3><p style="margin: 0; font-style: italic;">${card.oracle_text}</p></div>` : ""}
+                ${card.description ? `<div style="background: #fafafa; padding: 10px; border: 1px solid #eee; border-radius: 4px;"><h3>Card Text:</h3><p style="margin: 0; font-style: italic;">${card.description}</p></div>` : ""}
                 ${techIntelligence}
-                ${whyPmt}
+                ${whyDv}
             </div>
         </div>
     `.replace(/\s+/g, " ").trim();
@@ -189,7 +180,7 @@ export const downloadCSV = (csvContent: string, filename: string) => {
 /**
  * Formats collection data for Shopify import.
  */
-export const exportToShopify = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
+export const exportToShopify = (options: ExportOptions) => {
     const headers = [
         "Handle", "Title", "Body (HTML)", "Vendor", "Standard Product Type", "Tags",
         "Published", "Option1 Name", "Option1 Value", "Variant SKU",
@@ -216,7 +207,7 @@ export const exportToShopify = (options: { cards: ExportCard[], filename: string
             `Set:${card.card_set || "Unknown"}`,
             `Type:${card.card_type || "Card"}`,
             `Rarity:${card.rarity || "Common"}`,
-            "PlayMoreTCG Verified",
+            "DuelVault Verified",
             "Precision Scanned"
         ].join(", ");
 
@@ -262,7 +253,7 @@ export const exportToShopify = (options: { cards: ExportCard[], filename: string
 /**
  * Formats collection data for WooCommerce import.
  */
-export const exportToWooCommerce = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
+export const exportToWooCommerce = (options: ExportOptions) => {
     const { cards, filename, priceMultiplier = 1 } = options;
     const headers = [
         "SKU", "Name", "Type", "Published", "Short description", "Description",
@@ -296,7 +287,7 @@ export const exportToWooCommerce = (options: { cards: ExportCard[], filename: st
 /**
  * Formats collection data for eBay import (Simplified File Exchange format).
  */
-export const exportToEbay = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
+export const exportToEbay = (options: ExportOptions) => {
     const headers = [
         "Action", "Category", "Title", "Subtitle", "Description", "ConditionID",
         "PicURL", "Quantity", "Duration", "StartPrice", "Location",
@@ -337,7 +328,7 @@ export const exportToEbay = (options: { cards: ExportCard[], filename: string, p
     downloadCSV(csvContent, options.filename);
 };
 
-export const exportToTCGplayer = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
+export const exportToTCGplayer = (options: ExportOptions) => {
     const { cards } = options;
     const headers = [
         "TCGplayer ID",
@@ -391,7 +382,7 @@ export const exportToTCGplayer = (options: { cards: ExportCard[], filename: stri
     downloadCSV(csvContent, options.filename);
 };
 
-export const exportToCardmarket = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
+export const exportToCardmarket = (options: ExportOptions) => {
     const { cards } = options;
     const headers = [
         "idProduct", "English Name", "Local Name", "Exp.", "Price", "Language",

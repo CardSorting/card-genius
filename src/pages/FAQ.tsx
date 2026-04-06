@@ -10,36 +10,36 @@ const faqCategories = [
   {
     category: "Getting Started",
     items: [
-      { q: "What is PlayMoreTCG?", a: "PlayMoreTCG is an advanced platform for managing your trading card game collections and building optimized decks. We support Pokémon TCG, Magic: The Gathering, and Yu-Gi-Oh!" },
-      { q: "Is PlayMoreTCG free to use?", a: "Yes! Our Free plan lets you track up to 100 cards and save 1 deck. Upgrade to Pro for unlimited cards, professional scanning, automated deck building, and cloud sync." },
-      { q: "Which games do you support?", a: "We currently support Pokémon TCG, Magic: The Gathering, and Yu-Gi-Oh! with deep integration for each game's unique mechanics, card types, and deck building rules." },
-      { q: "How do I add cards to my collection?", a: "You can scan cards using your phone camera (Pro plan), search and add cards manually, or use our card search database. All cards are synced to the cloud." },
+      { q: "What is DuelVault?", a: "DuelVault is a specialized platform for competitive Yu-Gi-Oh! TCG players. We provide professional utilities for cataloging collections, scanning cards with AI precision, and building optimized, tournament-ready decks." },
+      { q: "Is DuelVault free to use?", a: "Yes! Our baseline features allow you to track your collection and save decks. Professional features like advanced scanning and automated strategy generation are available for serious duelists looking for an edge." },
+      { q: "Do you support other games?", a: "No. Unlike generic tools, DuelVault is built 100% for the Yu-Gi-Oh! TCG. Every feature, from our card scanner to our AI Judge, is tuned specifically for the complex rules and mechanics of Dueling." },
+      { q: "How do I add cards to my collection?", a: "You can use our high-precision camera scanner (trained on the YGOPRODeck database), search cards manually, or import deck lists. All data is synced to your duelist profile." },
     ],
   },
   {
-    category: "Professional Deck Building",
+    category: "Strategic Deck Architecture",
     items: [
-      { q: "How does the deck builder work?", a: "Our system analyzes your entire collection, identifies synergies and archetypes, then constructs tournament-ready decks following competitive heuristics — ratio science for Yu-Gi-Oh!, mana math for MTG, and prize trade theory for Pokémon." },
-      { q: "What is Strategy Pro?", a: "Strategy Pro lets our systems analyze your collection and recommend the best possible deck strategies based on your available cards. It identifies hidden synergies and even fuses partial archetypes into creative builds." },
-      { q: "Can I customize generated decks?", a: "Yes! You can use Freestyle mode to give the system custom instructions, or choose from preset archetypes. After generation, you can save the deck and manually adjust it." },
-      { q: "How accurate is the card scanner?", a: "Our advanced scanner identifies cards with high accuracy across all three supported games. It works best with good lighting and a clear view of the card face. Multiple candidates are shown so you can pick the right one." },
+      { q: "How does the AI deck builder work?", a: "Our proprietary engine analyzes your card pool against the current competitive meta. It understands archetypes, ratios, and hand-trap viability, constructing decks that maximize synergy and consistency." },
+      { q: "What is Strategy Fusion?", a: "Strategy Fusion identifies core engine pieces in your collection and recommends the most efficient supplementary cards. It can even fuse rogue archetypes with meta staples to create unique, unexpected builds." },
+      { q: "Can I customize generated decks?", a: "Absolutely. You can provide custom cues (e.g., 'Focus on 1-card combos' or 'Maximize negate-potential') and choose from dozens of preset archetypes. Every choice is yours to refine." },
+      { q: "How accurate is the card scanner?", a: "The DuelVault Scanner is trained specifically on Yu-Gi-Oh! card frames and artwork. It identifies set codes, rarities, and card states with extreme accuracy even in varying light conditions." },
     ],
   },
   {
     category: "Account & Billing",
     items: [
-      { q: "Can I change my plan anytime?", a: "Yes, you can upgrade or downgrade your plan at any time. When upgrading, you'll get immediate access to new features. When downgrading, your current billing period remains active." },
-      { q: "Is my data secure?", a: "Absolutely. All data is encrypted in transit and at rest. We use industry-standard security practices and your collection data is never shared with third parties." },
-      { q: "Can I export my data?", a: "Yes, you can export your decks as formatted text. Collection export is available on Pro and Team plans." },
-      { q: "What payment methods do you accept?", a: "We accept all major credit cards, debit cards, and PayPal. Team plans also support invoicing for organizations." },
+      { q: "Can I change my plan anytime?", a: "Yes, you can upgrade or adjust your duelist status at any time. Changes take effect immediately so you never miss a tournament window." },
+      { q: "Is my data secure?", a: "DuelVault uses enterprise-grade encryption. Your collection value and deck lists are private and secure, ensuring your secret tech stays secret until you're ready to duel." },
+      { q: "Can I export my data?", a: "Yes. You can export decks in various formats including tournament-ready PDFs (KDE style), CSVs for major marketplaces, and simple text lists." },
+      { q: "What payment methods do you accept?", a: "We accept all major credit cards and digital wallets. Professional team accounts for shops and groups are also available." },
     ],
   },
   {
-    category: "Technical",
+    category: "Technical & Compliance",
     items: [
-      { q: "Does PlayMoreTCG work on mobile?", a: "Yes! PlayMoreTCG is fully responsive and works great on phones and tablets. The card scanner uses your device's camera for on-the-go scanning." },
-      { q: "Is there an API available?", a: "API access is available on Team plans. Contact us for documentation and integration details." },
-      { q: "My card scan isn't working. What should I do?", a: "Make sure you have good lighting, hold the card steady, and ensure the full card face is visible. Try using the file upload option as an alternative. If issues persist, contact support." },
+      { q: "Does DuelVault follow tournament guidelines?", a: "Our AI Judge and Deck Validator are updated in real-time with the latest Konami Forbidden & Limited lists. We help ensure your build is always legal for competitive play." },
+      { q: "Is there an API available?", a: "Professional API access is available for TCG vendors and enterprise partners. Integration with major inventory systems is supported." },
+      { q: "My card scan isn't working. What should I do?", a: "Ensure you are using a flat surface with neutral lighting. The scanner needs a clear view of the card name and artwork. If issues persist, our support team of veteran duelists is here to help." },
     ],
   },
 ];
@@ -53,7 +53,7 @@ const FAQ = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <SeoHead title="FAQ — PlayMoreTCG Help Center" description="Find answers to common questions about PlayMoreTCG card scanning, deck building, collection management, billing, and technical support." ogUrl="https://playmoretcg.com/faq" />
+      <SeoHead title="DuelVault — Competitive Yu-Gi-Oh! Help Center" description="Find answers to common questions about DuelVault card scanning, deck building, collection management, and tournament compliance for the Yu-Gi-Oh! TCG." ogUrl="https://duel-vault.com/faq" />
       {/* FAQ structured data for rich results */}
       <script
         type="application/ld+json"
@@ -81,7 +81,7 @@ const FAQ = () => {
             Frequently Asked <span className="text-primary">Questions</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-            Everything you need to know about PlayMoreTCG. Can't find your answer? Contact us.
+            Master the Vault. Everything you need to know about the professional DuelVault duelist suite.
           </p>
         </div>
       </section>

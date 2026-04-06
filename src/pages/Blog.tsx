@@ -9,17 +9,17 @@ import SeoHead from "@/components/SeoHead";
 
 const posts = [
   {
-    slug: "expert-deck-building-guide",
-    title: "How Our Systems Build Championship-Level Decks",
-    excerpt: "A deep dive into the reasoning engine behind PlayMoreTCG's Auto Suggest and Freestyle deck builder modes.",
+    slug: "championship-deck-architecture",
+    title: "How Our Engine Architectures Championship-Level Builds",
+    excerpt: "A technical breakdown of the heuristics behind DuelVault's Auto Suggest and Strategy Fusion engine modes.",
     category: "Product",
     date: "Feb 8, 2026",
     readTime: "6 min read",
   },
   {
-    slug: "pokemon-tcg-meta-update",
-    title: "Pokémon TCG Meta Update: Stellar Crown Impact",
-    excerpt: "Breaking down the top-performing archetypes after Stellar Crown's release and how PlayMoreTCG helps you adapt.",
+    slug: "yugioh-meta-shift-analysis",
+    title: "Meta Shift Analysis: Navigating the Post-Banlist Landscape",
+    excerpt: "Breaking down the Tier 1 archetypes after the latest Forbidden & Limited update and how DuelVault identifies the next rogue threat.",
     category: "Meta Analysis",
     date: "Feb 3, 2026",
     readTime: "8 min read",
@@ -27,31 +27,31 @@ const posts = [
   {
     slug: "yugioh-ratio-science",
     title: "Yu-Gi-Oh! Ratio Science: The Math Behind 40-Card Perfection",
-    excerpt: "Why competitive players obsess over card ratios and how our engine applies starter density calculations.",
+    excerpt: "Why competitive players obsess over card ratios and how our engine applies starter density and hand-trap probability calculations.",
     category: "Strategy",
     date: "Jan 28, 2026",
     readTime: "7 min read",
   },
   {
-    slug: "mtg-mana-math",
-    title: "Frank Karsten's Mana Math, Automated",
-    excerpt: "How PlayMoreTCG uses color pip analysis and probability models to build perfectly balanced MTG mana bases.",
+    slug: "archetype-synergy-extraction",
+    title: "Archetype Synergy Extraction: Fusing Engines for Maximum Power",
+    excerpt: "How DuelVault identifies non-obvious bridges between engine pieces to create high-synergy rogue builds.",
     category: "Strategy",
     date: "Jan 20, 2026",
     readTime: "5 min read",
   },
   {
-    slug: "collection-management-tips",
-    title: "5 Tips for Managing a Growing Card Collection",
-    excerpt: "From scanning best practices to organization strategies, here's how to keep your collection under control.",
+    slug: "vault-management-efficiency",
+    title: "5 Protocols for High-Efficiency Collection Management",
+    excerpt: "From professional scanning workflows to marketplace valuation tracking, here's how to master your duelist inventory.",
     category: "Tips",
     date: "Jan 14, 2026",
     readTime: "4 min read",
   },
   {
-    slug: "multi-game-support-launch",
-    title: "Now Supporting Three Games: MTG & Yu-Gi-Oh! Join Pokémon",
-    excerpt: "PlayMoreTCG expands beyond Pokémon TCG with full support for Magic: The Gathering and Yu-Gi-Oh!",
+    slug: "duelvault-specialization-launch",
+    title: "The Vision for DuelVault: Absolute Specialization in Yu-Gi-Oh!",
+    excerpt: "Why we've pivoted to become a dedicated, high-performance engine exclusively for the Yu-Gi-Oh! TCG community.",
     category: "Announcement",
     date: "Jan 7, 2026",
     readTime: "3 min read",
@@ -68,18 +68,18 @@ const categoryColors: Record<string, string> = {
 
 const Blog = () => (
   <div className="flex min-h-screen flex-col bg-background">
-    <SeoHead title="PlayMoreTCG Blog — TCG News, Guides & Meta Updates" description="Stay up to date with trading card game news, deck building guides, meta analysis, and PlayMoreTCG product updates." ogUrl="https://playmoretcg.com/blog" />
+    <SeoHead title="DuelVault Strategic Blog — YGO Meta, Guides & Engine Updates" description="Professional Yu-Gi-Oh! TCG insights, deck building heuristics, meta analysis, and DuelVault system updates." ogUrl="https://duel-vault.com/blog" />
     <PublicNavbar />
 
     <section className="relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent" />
       <div className="container relative py-20 text-center md:py-28">
-        <Badge variant="secondary" className="mb-4 px-3 py-1 text-xs">Insights & Updates</Badge>
-        <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
-          The PlayMoreTCG <span className="text-primary">Blog</span>
+        <Badge variant="secondary" className="mb-4 px-3 py-1 text-xs uppercase tracking-widest font-black">Strategic Intelligence</Badge>
+        <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl uppercase italic italic-primary">
+          The DuelVault <span className="text-primary italic">Knowledge Base</span>
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-          Strategy guides, meta analysis, product updates, and tips to level up your game.
+        <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground italic font-medium opacity-80">
+          Professional heuristics, meta-shift analysis, and tactical protocols to optimize your dueling edge.
         </p>
       </div>
     </section>

@@ -32,7 +32,7 @@ export default function ManualIdentify() {
 
   const [card, setCard] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState(location.state?.ocrHint || "");
-  const { data: candidates = [], isLoading: isSearching } = useReferenceSearch(searchQuery, { game });
+  const { data: candidates = [], isLoading: isSearching } = useReferenceSearch(searchQuery);
   const [isIdentifying, setIsIdentifying] = useState(false);
   const [isManualEdit, setIsManualEdit] = useState(false);
 
@@ -44,6 +44,10 @@ export default function ManualIdentify() {
     rarity: "",
     market_price: 0,
     card_image_url: "",
+    atk: 0,
+    def: 0,
+    level: 0,
+    attribute: "",
   });
 
   useEffect(() => {
@@ -63,6 +67,10 @@ export default function ManualIdentify() {
       rarity: candidate.rarity || "",
       market_price: candidate.market_price || 0,
       card_image_url: candidate.image_url || "",
+      atk: candidate.atk || 0,
+      def: candidate.def || 0,
+      level: candidate.level || 0,
+      attribute: candidate.attribute || "",
     });
     setIsManualEdit(true);
   };
@@ -84,6 +92,10 @@ export default function ManualIdentify() {
           card_image_url: draft.card_image_url,
           rarity: draft.rarity,
           market_price: draft.market_price,
+          atk: draft.atk,
+          def: draft.def,
+          level: draft.level,
+          attribute: draft.attribute,
           needs_identification: false,
           updated_at: new Date().toISOString()
         })
@@ -111,6 +123,10 @@ export default function ManualIdentify() {
           rarity: "",
           market_price: 0,
           card_image_url: "",
+          atk: 0,
+          def: 0,
+          level: 0,
+          attribute: "",
         });
       } else {
         navigate("/collection");
@@ -266,6 +282,48 @@ export default function ManualIdentify() {
                       value={draft.market_price}
                       onChange={(e) => setDraft({ ...draft, market_price: parseFloat(e.target.value) || 0 })}
                       className="bg-white/5 border-white/10 h-10 font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">ATK</Label>
+                    <Input
+                      type="number"
+                      value={draft.atk}
+                      onChange={(e) => setDraft({ ...draft, atk: parseInt(e.target.value) || 0 })}
+                      className="bg-white/5 border-white/10 h-10 font-bold text-amber-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">DEF</Label>
+                    <Input
+                      type="number"
+                      value={draft.def}
+                      onChange={(e) => setDraft({ ...draft, def: parseInt(e.target.value) || 0 })}
+                      className="bg-white/5 border-white/10 h-10 font-bold text-amber-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Level / Rank</Label>
+                    <Input
+                      type="number"
+                      value={draft.level}
+                      onChange={(e) => setDraft({ ...draft, level: parseInt(e.target.value) || 0 })}
+                      className="bg-white/5 border-white/10 h-10 font-bold text-primary"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Attribute</Label>
+                    <Input
+                      value={draft.attribute}
+                      onChange={(e) => setDraft({ ...draft, attribute: e.target.value })}
+                      className="bg-white/5 border-white/10 h-10 font-bold uppercase tracking-wider"
+                      placeholder="LIGHT, DARK, etc."
                     />
                   </div>
                 </div>
