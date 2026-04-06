@@ -22,7 +22,7 @@ import {
  * Perform a fuzzy local search against a small cache of high-value popular cards.
  * If found, we can skip ALL remote calls for a massive win.
  */
-const fuzzySearchLocal = (ocrText: string, currentGame: string): ScanCandidate | null => {
+const fuzzySearchLocal = (ocrText: string): ScanCandidate | null => {
   const normalized = ocrText.toLowerCase();
   
   // 1. Check "Hot Cache" (Synced from Global History)
@@ -31,7 +31,6 @@ const fuzzySearchLocal = (ocrText: string, currentGame: string): ScanCandidate |
     if (hotCacheRaw) {
       const { data } = JSON.parse(hotCacheRaw);
       const match = (data as any[]).find(s => 
-        s.game === currentGame && 
         s.card_name && 
         normalized.includes(s.card_name.toLowerCase())
       );
@@ -44,7 +43,7 @@ const fuzzySearchLocal = (ocrText: string, currentGame: string): ScanCandidate |
           card_image_url: match.card_image_url || "",
           card_set: match.card_set || "",
           card_number: match.card_number || "",
-          card_type: match.game === 'sports' ? 'Sports' : 'TCG',
+          card_type: 'TCG',
           confidence: 0.98,
           prices: match.estimated_usd ? { usd: match.estimated_usd.toString() } : undefined,
           price_source: "Hot Cache"
@@ -56,14 +55,14 @@ const fuzzySearchLocal = (ocrText: string, currentGame: string): ScanCandidate |
   }
 
   // 2. Fallback to hardcoded "Popular" cards (Phase 2 legacy)
+  // 2. Fallback to hardcoded "Popular" cards
   const popular = [
-    { name: "Black Lotus", game: "mtg", set: "Alpha", price: 500000 },
-    { name: "Charizard", game: "pokemon", set: "Base Set", price: 400 },
     { name: "Blue-Eyes White Dragon", game: "yugioh", set: "LOB-001", price: 100 },
-    { name: "Monkey.D.Luffy", game: "onepiece", set: "OP01-001", price: 50 },
+    { name: "Dark Magician", game: "yugioh", set: "LOB-005", price: 50 },
+    { name: "Exodia the Forbidden One", game: "yugioh", set: "LOB-124", price: 150 },
   ];
 
-  const match = popular.find(p => p.game === currentGame && normalized.includes(p.name.toLowerCase()));
+  const match = popular.find(p => normalized.includes(p.name.toLowerCase()));
   if (match) {
     return {
       card_id: `local-${match.name.replace(/\s+/g, '-')}`,
@@ -97,7 +96,7 @@ const Scanner = () => {
   const { addCard } = useCollection();
   const { data: subcollections } = useSubcollections();
   const { user } = useAuth();
-  const { game, gameLabel } = useGameContext();
+  const { game } = useGameContext();
   const { toast } = useToast();
   const { videoRef, canvasRef, cameraActive, startCamera } = useScannerCamera();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -223,7 +222,7 @@ const Scanner = () => {
 
           // 4. Phase 9: Temporal OCR Voting
           if (scanStatus === 'idle' && corners) {
-            const ocrResult = await extractCardText(originalDataUrl(videoRef.current), game);
+            const ocrResult = await extractCardText(originalDataUrl(videoRef.current));
             if (ocrResult && ocrResult.name) {
               const name = ocrResult.name;
               if (name === lastVotedCard.current) {
@@ -501,7 +500,7 @@ const Scanner = () => {
       }
 
       // 3. Cache Check
-      const cached = getCachedScan(game, currentHash);
+      const cached = getCachedScan(currentHash);
       if (cached) {
         lastScannedHash.current = currentHash;
         addToRingBuffer(currentHash);
@@ -518,58 +517,18 @@ const Scanner = () => {
       let localMatch = null;
 
       try {
-        ocrResult = await extractCardText(processedUrl, game);
+        ocrResult = await extractCardText(processedUrl);
         console.log(`[Scanner] Local OCR Result:`, ocrResult);
 
         if (ocrResult?.name) {
           // Phase 2: Local Fuzzy Match (Popular Cards Cache)
-          localMatch = fuzzySearchLocal(ocrResult.name, game);
+          localMatch = fuzzySearchLocal(ocrResult.name);
           if (localMatch) {
             console.log(`[Scanner] High-confidence local match found! Skipping remote calls.`);
             handleScanResults({ candidates: [localMatch] }, processedUrl, game, currentHash);
             return;
           }
 
-          // Phase 2: Sports Card Search-First Strategy
-          if (game === 'sports') {
-            console.log(`[Scanner] Sports card detected, attempting index search before LLM...`);
-            // We use the ocr result as a query param
-            const { data: indexResponse } = await supabase.functions.invoke(`sports-card-api?action=search&q=${encodeURIComponent(ocrResult.name)}&limit=5`, {
-              method: "GET"
-            });
-
-            if (indexResponse?.data?.length > 0) {
-              console.log(`[Scanner] Found ${indexResponse.data.length} matches in local index.`);
-              const isMultiple = indexResponse.data.length > 1;
-              const candidates = indexResponse.data.map((card: any) => ({
-                card_name: card.player,
-                confidence: isMultiple ? 0.84 : 0.98, // Force selection if multiple hits
-                card_set: card.set_name,
-                card_number: card.card_number,
-                prices: { usd: card.avg_price_usd?.toString() },
-                card_image_url: card.image_url,
-                card_id: card.card_key || `idx-${card.player}-${card.year}`,
-                card_type: card.sport,
-                game: 'sports'
-              }));
-
-              // Phase 4: OCR Logic Synthesis for Sports
-              if (ocrResult?.name && candidates.length > 1) {
-                const normOcr = ocrResult.name.toLowerCase();
-                const matchedIdx = candidates.findIndex((c: any) => 
-                  c.card_name.toLowerCase().includes(normOcr) || normOcr.includes(c.card_name.toLowerCase())
-                );
-                if (matchedIdx !== -1) {
-                  const pick = candidates.splice(matchedIdx, 1)[0];
-                  pick.confidence = 0.99;
-                  candidates.unshift(pick);
-                }
-              }
-
-              handleScanResults({ candidates }, processedUrl, 'sports', currentHash);
-              return;
-            }
-          }
         }
       } catch (ocrErr) {
         console.warn("[Scanner] Local OCR/Search failed, falling back to full LLM scan:", ocrErr);
@@ -717,7 +676,7 @@ const Scanner = () => {
         
         // Cache for future instant local matches (Local Metadata Cache)
         if (phash) {
-          setCachedScan(detectedGame || game, phash, data);
+          setCachedScan(phash, data);
           addToRingBuffer(phash);
         }
 
@@ -855,7 +814,7 @@ const Scanner = () => {
       <ScannerStyles />
 
       <ScannerHeader
-        gameLabel={gameLabel}
+        gameLabel="Yu-Gi-Oh!"
         scanHistoryCount={scanHistory.length}
       />
 

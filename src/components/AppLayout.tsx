@@ -4,7 +4,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useGameContext } from "@/hooks/useGameContext";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useCart } from "@/hooks/useCart";
-import GameSwitcher from "@/components/GameSwitcher";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, ScanLine, Compass, LogOut, ShoppingCart, Bell, Gavel } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -65,7 +64,7 @@ const AppLayout = () => {
     navigate("/auth");
   };
 
-  const appName = game === "mtg" ? "SpellBook" : game === "yugioh" ? "DuelVault" : game === "onepiece" ? "GrandLine" : "PokéVault";
+  const appName = "DuelVault";
 
   return (
     <div className="flex h-[100dvh] flex-col bg-background overflow-hidden select-none">
@@ -79,8 +78,6 @@ const AppLayout = () => {
             </div>
             
             <div className="flex items-center gap-1">
-              <GameSwitcher />
-              
               <Link to="/cart" onClick={() => triggerHaptic(ImpactStyle.Light)}>
                 <Button variant="ghost" size="icon" className="h-9 w-9 rounded-2xl bg-muted/20 relative active:scale-90 transition-transform">
                   <ShoppingCart className="h-4 w-4" />

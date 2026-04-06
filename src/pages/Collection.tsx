@@ -38,9 +38,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import CardPreviewDialog from "@/components/CardPreviewDialog";
 import CardPreviewDrawer from "@/components/CardPreviewDrawer";
-import MtgCardSearch from "@/components/MtgCardSearch";
-import YgoCardSearch from "@/components/YgoCardSearch";
-import PokemonCardSearch from "@/components/PokemonCardSearch";
+import CardSearch from "@/components/CardSearch";
 
 import { CardTile } from "@/components/collection/CardTile";
 import { SortDrawer, SortOption } from "@/components/collection/SortDrawer";
@@ -62,7 +60,7 @@ const Collection = () => {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [rarityFilter, setRarityFilter] = useState("all");
-  const [searchOracleText, setSearchOracleText] = useState(false);
+  const [searchDescription, setSearchDescription] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [showCardSearch, setShowCardSearch] = useState(false);
   const [previewCard, setPreviewCard] = useState<CollectionCard | null>(null);
@@ -96,9 +94,9 @@ const Collection = () => {
   // Derived Data
   const uniqueTypes = useMemo(() => {
     if (!cards) return [];
-    const field = game === "yugioh" ? "attribute" : "card_type";
+    const field = "attribute";
     return Array.from(new Set(cards.map((c: CollectionCard) => c[field]).filter(Boolean))) as string[];
-  }, [cards, game]);
+  }, [cards]);
 
   const uniqueRarities = useMemo(() => {
     if (!cards) return [];
@@ -109,25 +107,24 @@ const Collection = () => {
     if (!cards) return [];
     const dist: Record<string, number> = {};
     cards.forEach((c) => {
-      const type = (game === "yugioh" ? c.attribute : c.card_type) || "Unknown";
+      const type = c.attribute || "Unknown";
       dist[type] = (dist[type] || 0) + (c.quantity || 1);
     });
     const total = cards.reduce((acc, c) => acc + (c.quantity || 1), 0);
     return Object.entries(dist)
       .map(([name, count]) => ({ name, count, percentage: (count / total) * 100 }))
       .sort((a, b) => b.count - a.count);
-  }, [cards, game]);
+  }, [cards]);
 
   const filtered = useMemo(() => {
     if (!cards) return [];
     let result = cards.filter((c) => {
       const s = search.toLowerCase();
       const nameMatch = c.card_name.toLowerCase().includes(s);
-      const oracleMatch = searchOracleText && c.oracle_text?.toLowerCase().includes(s);
-      const matchesSearch = nameMatch || oracleMatch;
+      const descriptionMatch = searchDescription && c.description?.toLowerCase().includes(s);
+      const matchesSearch = nameMatch || descriptionMatch;
 
-      const filterField = game === "yugioh" ? c.attribute : c.card_type;
-      const matchesType = typeFilter === "all" || filterField === typeFilter;
+      const matchesType = typeFilter === "all" || c.attribute === typeFilter;
       const matchesRarity = rarityFilter === "all" || c.rarity === rarityFilter;
 
       const matchesSub = activeSubcollection === "all"
@@ -148,7 +145,17 @@ const Collection = () => {
         case "quantity":
           return (b.quantity || 0) - (a.quantity || 0);
         case "rarity": {
-          const rarityOrder: Record<string, number> = { "Mythic Rare": 4, "Rare": 3, "Uncommon": 2, "Common": 1 };
+          const rarityOrder: Record<string, number> = { 
+            "Common": 1, 
+            "Rare": 2, 
+            "Super Rare": 3, 
+            "Ultra Rare": 4, 
+            "Secret Rare": 5,
+            "Ultimate Rare": 6,
+            "Ghost Rare": 7,
+            "Starlight Rare": 8,
+            "Quarter Century Secret Rare": 9
+          };
           return (rarityOrder[b.rarity || ""] || 0) - (rarityOrder[a.rarity || ""] || 0);
         }
         case "newest":
@@ -158,7 +165,7 @@ const Collection = () => {
     });
 
     return result;
-  }, [cards, search, typeFilter, rarityFilter, searchOracleText, game, sortBy, activeSubcollection]);
+  }, [cards, search, typeFilter, rarityFilter, searchDescription, sortBy, activeSubcollection]);
 
   const totalCards = cards?.reduce((sum, c) => sum + (c.quantity || 0), 0) ?? 0;
   const uniqueCount = cards?.length ?? 0;
@@ -378,9 +385,7 @@ const Collection = () => {
         uniqueCount={uniqueCount}
       />
 
-      {showCardSearch && game === "mtg" && <MtgCardSearch onClose={() => setShowCardSearch(false)} />}
-      {showCardSearch && game === "yugioh" && <YgoCardSearch onClose={() => setShowCardSearch(false)} />}
-      {showCardSearch && game === "pokemon" && <PokemonCardSearch onClose={() => setShowCardSearch(false)} />}
+      {showCardSearch && <CardSearch onClose={() => setShowCardSearch(false)} />}
 
       <div className="px-1">
         <CollectionFilters
@@ -392,8 +397,8 @@ const Collection = () => {
           setTypeFilter={setTypeFilter}
           rarityFilter={rarityFilter}
           setRarityFilter={setRarityFilter}
-          searchOracleText={searchOracleText}
-          setSearchOracleText={setSearchOracleText}
+          searchDescription={searchDescription}
+          setSearchDescription={setSearchDescription}
           isManageMode={isManageMode}
           setIsManageMode={setIsManageMode}
           setIsSortDrawerOpen={setIsSortDrawerOpen}

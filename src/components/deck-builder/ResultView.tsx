@@ -20,7 +20,6 @@ import {
 
 interface ResultViewProps {
     result: DeckResult;
-    game: string;
     targetSize: number;
     building: boolean;
     isRefineDialogOpen: boolean;
@@ -36,12 +35,10 @@ interface ResultViewProps {
     exportDeckAsKDEPDF: () => void;
     saveDeck: () => void;
     refineDeck: (feedback: string) => void;
-    isCommander?: boolean;
 }
 
 export function ResultView({
     result,
-    game,
     targetSize,
     building,
     isRefineDialogOpen,
@@ -57,103 +54,60 @@ export function ResultView({
     exportDeckAsKDEPDF,
     saveDeck,
     refineDeck,
-    isCommander,
 }: ResultViewProps) {
     const [kdeDialogOpen, setKdeDialogOpen] = useState(false);
     const totalCards = useMemo(() => result.cards.reduce((acc, c) => acc + c.quantity, 0), [result.cards]);
 
-    const isSingleton = useMemo(() => {
-        if (!isCommander) return true;
-        const basics = ["plains", "island", "swamp", "mountain", "forest", "snow-covered plains", "snow-covered island", "snow-covered swamp", "snow-covered mountain", "snow-covered forest"];
-        return result.cards.every(c => {
-            if (basics.includes(c.card_name.toLowerCase())) return true;
-            return c.quantity === 1;
-        });
-    }, [result.cards, isCommander]);
 
     const stats = useMemo(() => {
-        if (game === "mtg") {
-            const curve: Record<number, number> = {};
-            result.cards.forEach(c => {
-                if (c.cmc !== undefined) {
-                    const cmc = Math.min(c.cmc, 7);
-                    curve[cmc] = (curve[cmc] || 0) + c.quantity;
-                }
-            });
-            return { type: "curve", data: curve };
-        }
-        if (game === "yugioh") {
-            const power: Record<string, number> = { "0-1000": 0, "1001-2000": 0, "2001-3000": 0, "3000+": 0 };
-            result.cards.forEach(c => {
-                if (c.atk !== undefined) {
-                    if (c.atk <= 1000) power["0-1000"] += c.quantity;
-                    else if (c.atk <= 2000) power["1001-2000"] += c.quantity;
-                    else if (c.atk <= 3000) power["2001-3000"] += c.quantity;
-                    else power["3000+"] += c.quantity;
-                }
-            });
-            return { type: "power", data: power };
-        }
-        return null;
-    }, [result.cards, game]);
+        const power: Record<string, number> = { "0-1000": 0, "1001-2000": 0, "2001-3000": 0, "3000+": 0 };
+        result.cards.forEach(c => {
+            if (c.atk !== undefined) {
+                if (c.atk <= 1000) power["0-1000"] += c.quantity;
+                else if (c.atk <= 2000) power["1001-2000"] += c.quantity;
+                else if (c.atk <= 3000) power["2001-3000"] += c.quantity;
+                else power["3000+"] += c.quantity;
+            }
+        });
+        return { type: "power", data: power };
+    }, [result.cards]);
 
     const groupedCards = useMemo(() => {
         const groups: Record<string, DeckCard[]> = {};
         for (const card of result.cards) {
-            const group = getTypeGroup(card.card_type, game);
+            const group = getTypeGroup(card.card_type);
             if (!groups[group]) groups[group] = [];
             groups[group].push(card);
         }
         for (const g of Object.keys(groups)) {
             groups[g].sort((a, b) => {
-                if (game === "mtg") {
-                    // Sort by CMC, then Name
-                    if (a.cmc !== b.cmc) return (a.cmc || 0) - (b.cmc || 0);
-                }
-                if (game === "yugioh") {
-                    // Sort by Level (desc), then ATK (desc), then Name
-                    if (a.level !== b.level) return (b.level || 0) - (a.level || 0);
-                    if (a.atk !== b.atk) return (b.atk || 0) - (a.atk || 0);
-                }
+                // Sort by Level (desc), then ATK (desc), then Name
+                if (a.level !== b.level) return (b.level || 0) - (a.level || 0);
+                if (a.atk !== b.atk) return (b.atk || 0) - (a.atk || 0);
                 return a.card_name.localeCompare(b.card_name);
             });
         }
         return groups;
-    }, [result, game]);
+    }, [result]);
 
     // Calculate dominant identity color
     const identityColor = useMemo(() => {
         const counts: Record<string, number> = {};
         result.cards.forEach(c => {
-            if (game === "mtg") {
-                c.color_identity?.forEach(color => {
-                    counts[color] = (counts[color] || 0) + c.quantity;
-                });
-            } else if (game === "yugioh") {
-                if (c.attribute) counts[c.attribute] = (counts[c.attribute] || 0) + c.quantity;
-            }
+            if (c.attribute) counts[c.attribute] = (counts[c.attribute] || 0) + c.quantity;
         });
         const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
         const id = top ? top[0].toLowerCase() : "";
 
-        if (game === "mtg") {
-            if (id === "w") return "border-yellow-200/50 from-yellow-100/20";
-            if (id === "u") return "border-blue-500/50 from-blue-500/10";
-            if (id === "b") return "border-zinc-800/50 from-zinc-900/10";
-            if (id === "r") return "border-red-500/50 from-red-500/10";
-            if (id === "g") return "border-green-500/50 from-green-500/10";
-        }
-        if (game === "yugioh") {
-            if (id === "dark") return "border-purple-900/50 from-purple-900/10";
-            if (id === "light") return "border-yellow-200/50 from-yellow-100/10";
-            if (id === "earth") return "border-amber-700/50 from-amber-700/10";
-            if (id === "water") return "border-blue-500/50 from-blue-500/10";
-            if (id === "fire") return "border-red-500/50 from-red-500/10";
-            if (id === "wind") return "border-green-400/50 from-green-400/10";
-        }
+        if (id === "dark") return "border-purple-900/50 from-purple-900/10";
+        if (id === "light") return "border-yellow-200/50 from-yellow-100/10";
+        if (id === "earth") return "border-amber-700/50 from-amber-700/10";
+        if (id === "water") return "border-blue-500/50 from-blue-500/10";
+        if (id === "fire") return "border-red-500/50 from-red-500/10";
+        if (id === "wind") return "border-green-400/50 from-green-400/10";
 
         return "border-primary/20 from-primary/5";
-    }, [result.cards, game]);
+    }, [result.cards]);
 
     return (
         <div className="mx-auto max-w-3xl space-y-4">
@@ -174,16 +128,13 @@ export function ResultView({
                             </CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
-                            {/* KDE PDF primary button for Yu-Gi-Oh */}
-                            {game === 'yugioh' && (
-                                <Button
-                                    size="sm"
-                                    className="gap-2 h-9 px-4 rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-all hover:scale-105"
-                                    onClick={() => setKdeDialogOpen(true)}
-                                >
-                                    <FileDown className="h-4 w-4" /> KDE PDF
-                                </Button>
-                            )}
+                            <Button
+                                size="sm"
+                                className="gap-2 h-9 px-4 rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-all hover:scale-105"
+                                onClick={() => setKdeDialogOpen(true)}
+                            >
+                                <FileDown className="h-4 w-4" /> KDE PDF
+                            </Button>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button size="sm" variant="outline" className="gap-2 h-9 px-4 rounded-full border-primary/30 hover:bg-primary/5 hover:border-primary/50 shadow-sm transition-all hover:scale-105">
@@ -199,11 +150,9 @@ export function ResultView({
                                     <DropdownMenuItem onClick={exportDeckAsTournament} className="gap-2 font-bold text-primary">
                                         <FileText className="h-4 w-4" /> Format for Tournament (.csv)
                                     </DropdownMenuItem>
-                                    {game === 'yugioh' && (
-                                        <DropdownMenuItem onClick={() => setKdeDialogOpen(true)} className="gap-2 font-bold text-orange-500">
-                                            <FileDown className="h-4 w-4" /> Export to KDE PDF
-                                        </DropdownMenuItem>
-                                    )}
+                                    <DropdownMenuItem onClick={() => setKdeDialogOpen(true)} className="gap-2 font-bold text-orange-500">
+                                        <FileDown className="h-4 w-4" /> Export to KDE PDF
+                                    </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Marketplace CSV</DropdownMenuLabel>
                                     <DropdownMenuItem onClick={exportDeckAsShopify} className="gap-2">
@@ -233,7 +182,7 @@ export function ResultView({
                         <Card className="bg-card/50 border-primary/10 overflow-hidden">
                             <CardHeader className="py-3 px-4 flex flex-row items-center justify-between space-y-0">
                                 <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground italic">
-                                    {game === "mtg" ? "Mana Curve" : "Combat Distribution"}
+                                    Combat Distribution
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="px-4 pb-4">
@@ -485,17 +434,7 @@ export function ResultView({
                                                     <p className="text-[10px] font-medium text-muted-foreground/80 mt-0.5 flex flex-wrap items-center gap-1.5 uppercase tracking-tighter">
                                                         <span className="inline-block h-1 w-1 rounded-full bg-muted-foreground/40" />
                                                         {c.card_type}
-                                                        {game === "mtg" && c.mana_cost && (
-                                                            <>
-                                                                <span className="text-primary/70 font-bold ml-1">{c.mana_cost}</span>
-                                                                {c.power !== undefined && c.toughness !== undefined && (
-                                                                    <span className="text-foreground/60 font-medium ml-1 bg-muted px-1 rounded text-[9px]">
-                                                                        {c.power}/{c.toughness}
-                                                                    </span>
-                                                                )}
-                                                            </>
-                                                        )}
-                                                        {game === "yugioh" && (c.atk !== undefined || c.def !== undefined) && (
+                                                        {(c.atk !== undefined || c.def !== undefined) && (
                                                             <span className="text-orange-500/70 font-bold ml-1 flex items-center gap-1">
                                                                 {c.attribute && (
                                                                     <span className="uppercase text-[8px] bg-foreground/10 px-1 rounded tracking-wide text-foreground/70">
@@ -537,15 +476,6 @@ export function ResultView({
                         </div>
                     )}
 
-                    {isCommander && !isSingleton && (
-                        <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                            <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
-                            <div>
-                                <p className="text-xs font-bold text-amber-600">Commander Rule Violation</p>
-                                <p className="text-xs text-amber-700/80 font-medium">Commander decks must be singleton (only 1 copy of each non-basic land card). Please refine the list.</p>
-                            </div>
-                        </div>
-                    )}
                 </CardContent>
             </Card>
 
@@ -568,14 +498,12 @@ export function ResultView({
                 isLoading={building}
             />
 
-            {game === 'yugioh' && (
-                <KDEExportDialog
-                    open={kdeDialogOpen}
-                    onOpenChange={setKdeDialogOpen}
-                    cards={result.cards}
-                    deckName={result.name}
-                />
-            )}
+            <KDEExportDialog
+                open={kdeDialogOpen}
+                onOpenChange={setKdeDialogOpen}
+                cards={result.cards}
+                deckName={result.name}
+            />
         </div >
     );
 }

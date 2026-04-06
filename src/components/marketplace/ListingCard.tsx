@@ -8,20 +8,12 @@ import { cn } from "@/lib/utils";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { Capacitor } from "@capacitor/core";
 
-const GAME_LABELS: Record<string, string> = {
-  mtg: "MTG",
-  yugioh: "YGO",
-  pokemon: "PKM",
-  onepiece: "OP",
-};
-
 type MarketListing = {
   id: string;
   shop_id: string;
   price: number;
   condition: string;
   notes: string | null;
-  game: string;
   card_name: string;
   card_image_url: string | null;
   card_set: string | null;
@@ -72,10 +64,6 @@ const ListingCard = ({ listing, isOwn, onContact }: ListingCardProps) => {
             <Heart className={cn("h-4 w-4 transition-transform duration-300", isSaved && "fill-current scale-125")} />
           </button>
 
-          <Badge className="absolute top-3 left-3 text-[8px] font-black uppercase bg-black/40 text-white backdrop-blur-md border-0 shadow-sm px-2 h-5 rounded-full">
-            {GAME_LABELS[listing.game] || listing.game}
-          </Badge>
-          
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
         </div>
       </Link>

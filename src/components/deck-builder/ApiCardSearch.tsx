@@ -8,7 +8,6 @@ import { DeckCard } from "./types";
 import { cn } from "@/lib/utils";
 
 interface ApiCardSearchProps {
-  game: string;
   manualDeck: DeckCard[];
   addToManualDeck: (card: any) => void;
 }
@@ -21,49 +20,14 @@ type SearchResult = {
   rarity?: string;
   card_set?: string;
   card_number?: string;
-  mana_cost?: string;
-  color_identity?: string[];
-  cmc?: number;
-  oracle_text?: string;
-  power?: string;
-  toughness?: string;
   atk?: number;
   def?: number;
   level?: number;
   attribute?: string;
   card_race?: string;
-  hp?: string;
-  energy_type?: string;
   subtitle?: string;
 };
 
-async function searchMtg(query: string): Promise<SearchResult[]> {
-  const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&order=name&unique=cards`);
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.data || []).slice(0, 30).map((c: any) => ({
-    card_id: c.id,
-    card_name: c.name,
-    card_image_url: c.image_uris?.small || c.card_faces?.[0]?.image_uris?.small || "",
-    card_type: c.type_line?.includes("Creature") ? "Creature" :
-      c.type_line?.includes("Instant") ? "Instant" :
-      c.type_line?.includes("Sorcery") ? "Sorcery" :
-      c.type_line?.includes("Enchantment") ? "Enchantment" :
-      c.type_line?.includes("Artifact") ? "Artifact" :
-      c.type_line?.includes("Planeswalker") ? "Planeswalker" :
-      c.type_line?.includes("Land") ? "Land" : "Other",
-    rarity: c.rarity,
-    card_set: c.set_name,
-    card_number: c.collector_number,
-    mana_cost: c.mana_cost,
-    color_identity: c.color_identity,
-    cmc: c.cmc,
-    oracle_text: c.oracle_text || c.card_faces?.[0]?.oracle_text,
-    power: c.power || c.card_faces?.[0]?.power,
-    toughness: c.toughness || c.card_faces?.[0]?.toughness,
-    subtitle: `${c.set_name} · ${c.rarity}`,
-  }));
-}
 
 async function searchYgo(query: string): Promise<SearchResult[]> {
   const res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(query)}&num=30&offset=0`);
@@ -93,44 +57,8 @@ async function searchYgo(query: string): Promise<SearchResult[]> {
   });
 }
 
-async function searchPokemon(query: string): Promise<SearchResult[]> {
-  const res = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:${encodeURIComponent(query)}*&pageSize=30`);
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.data || []).slice(0, 30).map((c: any) => ({
-    card_id: c.id,
-    card_name: c.name,
-    card_image_url: c.images?.small || "",
-    card_type: c.supertype || "Pokémon",
-    rarity: c.rarity,
-    card_set: c.set?.name,
-    card_number: c.number,
-    hp: c.hp,
-    energy_type: c.types?.[0],
-    subtitle: `${c.set?.name || ""} · ${c.rarity || ""}`,
-  }));
-}
 
-async function searchOnePiece(query: string): Promise<SearchResult[]> {
-  return [];
-}
-
-const searchFns: Record<string, (q: string) => Promise<SearchResult[]>> = {
-  mtg: searchMtg,
-  yugioh: searchYgo,
-  pokemon: searchPokemon,
-  onepiece: searchOnePiece,
-};
-
-const gameLabels: Record<string, string> = {
-  mtg: "Scryfall",
-  yugioh: "YGOPRODeck",
-  pokemon: "pokemontcg.io",
-  onepiece: "Card Database",
-  sports: "AI Scanner",
-};
-
-export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSearchProps) {
+export function ApiCardSearch({ manualDeck, addToManualDeck }: ApiCardSearchProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -138,28 +66,26 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const maxCopies = game === "yugioh" ? 3 : 4;
 
   const handleSearch = useCallback(async () => {
     if (!query.trim()) return;
     setSearching(true);
     setSearched(true);
     try {
-      const fn = searchFns[game] || searchMtg;
-      const data = await fn(query);
+      const data = await searchYgo(query);
       setResults(data);
     } catch {
       setResults([]);
     } finally {
       setSearching(false);
     }
-  }, [query, game]);
+  }, [query]);
 
   const getInDeckCount = (cardId: string) => manualDeck.find(c => c.card_id === cardId)?.quantity || 0;
 
   const handleAdd = (card: SearchResult) => {
     const inDeck = getInDeckCount(card.card_id);
-    if (inDeck >= maxCopies) return;
+    if (inDeck >= 3) return;
     setLastAdded(card.card_id);
     setTimeout(() => setLastAdded(null), 600);
     addToManualDeck({
@@ -170,19 +96,11 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
       rarity: card.rarity,
       card_set: card.card_set,
       card_number: card.card_number,
-      mana_cost: card.mana_cost,
-      color_identity: card.color_identity,
-      cmc: card.cmc,
-      oracle_text: card.oracle_text,
-      power: card.power,
-      toughness: card.toughness,
       atk: card.atk,
       def: card.def,
       level: card.level,
       attribute: card.attribute,
       card_race: card.card_race,
-      hp: card.hp,
-      energy_type: card.energy_type,
       quantity: 1,
     });
   };
@@ -201,7 +119,7 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
         <Search className="h-4 w-4 text-muted-foreground shrink-0 ml-1" />
         <Input
           ref={inputRef}
-          placeholder={`Search ${gameLabels[game] || "cards"}...`}
+          placeholder={`Search YGOPRODeck...`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -263,7 +181,7 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-3">
             {results.map((card) => {
               const inDeck = getInDeckCount(card.card_id);
-              const isMaxed = inDeck >= maxCopies;
+              const isMaxed = inDeck >= 3;
               const justAdded = lastAdded === card.card_id;
 
               return (
@@ -316,7 +234,7 @@ export function ApiCardSearch({ game, manualDeck, addToManualDeck }: ApiCardSear
           <Globe className="h-8 w-8 text-muted-foreground" />
           <p className="text-xs font-bold">Type a card name and press Search</p>
           <p className="text-[10px] text-muted-foreground max-w-[200px] mx-auto">
-            Results from {gameLabels[game]}
+            Results from YGOPRODeck
           </p>
         </div>
       )}

@@ -15,7 +15,6 @@ export type CollectionCard = {
   card_set: string | null;
   card_number: string | null;
   card_type: string | null;
-  energy_type: string | null;
   quantity: number;
   game: string;
   user_price: number | null;
@@ -25,51 +24,23 @@ export type CollectionCard = {
   created_at: string;
   subcollection_id: string | null;
   needs_identification: boolean;
-  // MTG fields
-  mana_cost: string | null;
-  color_identity: string[] | null;
-  cmc: number | null;
-  rarity: string | null;
-  oracle_text: string | null;
-  power: string | null;
-  toughness: string | null;
-  flavor_text: string | null;
   // YGO fields
   atk: number | null;
   def: number | null;
   level: number | null;
   attribute: string | null;
   card_race: string | null;
-  // Pokemon fields
-  hp: string | null;
-  abilities: Json[] | null;
-  attacks: Json[] | null;
-  weaknesses: Json[] | null;
-  retreat_cost: number | null;
-  evolves_from: string | null;
-  subtypes: string[] | null;
-  resistances: Json[] | null;
-  // YGO fields
   archetype: string | null;
   description: string | null;
   pendulum_scale: number | null;
   pendulum_text: string | null;
   link_value: number | null;
   link_markers: string[] | null;
-  // Global
-  legalities: Json | null;
-  artist: string | null;
-  // Pokemon fields (Tier 4)
-  rules: string[] | null;
-  regulation_mark: string | null;
-  ancient_trait: Json | null;
-  // MTG fields (Tier 4)
-  loyalty: string | null;
-  defense_stats: string | null;
-  watermark: string | null;
-  // YGO fields (Tier 4)
   raw_type: string | null;
   frame_type: string | null;
+  legalities: Json | null;
+  rarity: string | null;
+  artist: string | null;
 };
 
 export const useCollection = () => {
@@ -100,23 +71,12 @@ export const useCollection = () => {
     card_set: (card.card_set as string) || null,
     card_number: (card.card_number as string) || null,
     card_type: (card.card_type as string) || null,
-    energy_type: (card.energy_type as string) || null,
-    mana_cost: (card.mana_cost as string) || null,
-    color_identity: (card.color_identity as string[]) || null,
-    cmc: (card.cmc as number) ?? null,
     rarity: (card.rarity as string) || null,
-    oracle_text: (card.oracle_text as string) || null,
     atk: (card.atk as number) ?? null,
     def: (card.def as number) ?? null,
     level: (card.level as number) ?? null,
     attribute: (card.attribute as string) || null,
     card_race: (card.card_race as string) || null,
-    power: (card.power as string) || null,
-    toughness: (card.toughness as string) || null,
-    flavor_text: (card.flavor_text as string) || null,
-    loyalty: (card.loyalty as string) || null,
-    defense_stats: (card.defense_stats as string) || null,
-    watermark: (card.watermark as string) || null,
     archetype: (card.archetype as string) || null,
     description: (card.description as string) || null,
     pendulum_scale: (card.pendulum_scale as number) ?? null,
@@ -125,17 +85,6 @@ export const useCollection = () => {
     link_markers: (card.link_markers as string[]) || null,
     raw_type: (card.raw_type as string) || null,
     frame_type: (card.frame_type as string) || null,
-    hp: (card.hp as string) || null,
-    abilities: (card.abilities as Json[]) || null,
-    attacks: (card.attacks as Json[]) || null,
-    weaknesses: (card.weaknesses as Json[]) || null,
-    retreat_cost: (card.retreat_cost as number) ?? null,
-    evolves_from: (card.evolves_from as string) || null,
-    subtypes: (card.subtypes as string[]) || null,
-    resistances: (card.resistances as Json[]) || null,
-    rules: (card.rules as string[]) || null,
-    regulation_mark: (card.regulation_mark as string) || null,
-    ancient_trait: (card.ancient_trait as Json) || null,
     legalities: (card.legalities as Json) || null,
     artist: (card.artist as string) || null,
     user_price: (card.user_price as number) ?? null,

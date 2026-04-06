@@ -12,7 +12,6 @@ import { ApiCardSearch } from "./ApiCardSearch";
 import { cn } from "@/lib/utils";
 
 interface ManualBuildViewProps {
-    game: string;
     collection: CollectionCard[];
     manualDeck: DeckCard[];
     addToManualDeck: (card: any) => void;
@@ -23,7 +22,6 @@ interface ManualBuildViewProps {
 }
 
 export function ManualBuildView({
-    game,
     collection,
     manualDeck,
     addToManualDeck,
@@ -81,17 +79,17 @@ export function ManualBuildView({
         const groups: Record<string, DeckCard[]> = {};
         // For YGO: separate side deck cards into their own group
         manualDeck.forEach(card => {
-            if (game === 'yugioh' && card.deck_zone === 'side') {
+            if (card.deck_zone === 'side') {
                 if (!groups['Side Deck']) groups['Side Deck'] = [];
                 groups['Side Deck'].push(card);
             } else {
-                const group = getTypeGroup(card.card_type || "", game);
+                const group = getTypeGroup(card.card_type || "");
                 if (!groups[group]) groups[group] = [];
                 groups[group].push(card);
             }
         });
         return groups;
-    }, [manualDeck, game]);
+    }, [manualDeck]);
 
     const totalCount = manualDeck.reduce((s, c) => s + c.quantity, 0);
     const totalPrice = manualDeck.reduce((s, c) => s + ((c as any).market_price || 0) * c.quantity, 0);
@@ -105,10 +103,9 @@ export function ManualBuildView({
         }));
     }, [deckByGroup]);
 
-    const maxCopies = game === "yugioh" ? 3 : 4;
     const canAddCard = (cardId: string) => {
         const count = manualDeck.find(c => c.card_id === cardId)?.quantity || 0;
-        return count < maxCopies;
+        return count < 3;
     };
 
     const hasFiltersActive = selectedRarity !== "all" || selectedSet !== "all" || selectedType !== "all" || searchQuery !== "";
@@ -120,10 +117,8 @@ export function ManualBuildView({
         setSelectedType("all");
     };
 
-    const targetDeckSize = game === "yugioh" ? 40 : game === "onepiece" ? 50 : 60;
-    const mainDeckCount = game === "yugioh"
-        ? manualDeck.filter(c => getTypeGroup(c.card_type || "", "yugioh") !== "Extra Deck").reduce((s, c) => s + c.quantity, 0)
-        : totalCount;
+    const targetDeckSize = 40;
+    const mainDeckCount = manualDeck.filter(c => getTypeGroup(c.card_type || "") !== "Extra Deck").reduce((s, c) => s + c.quantity, 0);
 
     return (
         <div className="flex flex-col gap-3 sm:gap-4 lg:grid lg:grid-cols-4 lg:gap-6">
@@ -162,7 +157,6 @@ export function ManualBuildView({
 
                 {cardSource === "api" ? (
                     <ApiCardSearch
-                        game={game}
                         manualDeck={manualDeck}
                         addToManualDeck={addToManualDeck}
                     />
@@ -426,13 +420,9 @@ export function ManualBuildView({
                                                     if ((card as any).set_name) details.push((card as any).set_name);
 
                                                     const statsLine: string[] = [];
-                                                    if ((card as any).mana_cost) statsLine.push((card as any).mana_cost);
-                                                    if ((card as any).power && (card as any).toughness) statsLine.push(`${(card as any).power}/${(card as any).toughness}`);
                                                     if ((card as any).atk !== undefined) statsLine.push(`ATK ${(card as any).atk}`);
                                                     if ((card as any).def !== undefined) statsLine.push(`DEF ${(card as any).def}`);
                                                     if ((card as any).level) statsLine.push(`Lv${(card as any).level}`);
-                                                    if ((card as any).hp) statsLine.push(`HP ${(card as any).hp}`);
-                                                    if ((card as any).energy_type) statsLine.push((card as any).energy_type);
                                                     if ((card as any).attribute) statsLine.push((card as any).attribute);
 
                                                     return (
@@ -457,7 +447,7 @@ export function ManualBuildView({
                                                                 )}
                                                             </div>
                                                             <div className="flex items-center gap-1 shrink-0">
-                                                                {game === 'yugioh' && toggleCardZone && (
+                                                                {toggleCardZone && (
                                                                     <Button
                                                                         size="icon"
                                                                         variant="ghost"

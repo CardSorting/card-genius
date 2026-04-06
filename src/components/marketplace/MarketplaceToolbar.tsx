@@ -10,17 +10,7 @@ import {
 import { Store, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const GAME_LABELS: Record<string, string> = {
-  mtg: "Magic: The Gathering",
-  yugioh: "Yu-Gi-Oh!",
-  pokemon: "Pokémon",
-  onepiece: "One Piece",
-};
-
-const VALID_GAMES = ["mtg", "yugioh", "pokemon", "onepiece"];
-
 interface MarketplaceToolbarProps {
-  gameFilter: string;
   sortBy: string;
   onSortChange: (value: string) => void;
   resultCount: number;
@@ -28,7 +18,6 @@ interface MarketplaceToolbarProps {
 }
 
 const MarketplaceToolbar = ({
-  gameFilter,
   sortBy,
   onSortChange,
   resultCount,
@@ -38,7 +27,7 @@ const MarketplaceToolbar = ({
     <div className="flex items-center justify-between gap-4 flex-wrap">
       <div className="flex items-center gap-3">
         <h2 className="text-lg font-black tracking-tight">
-          {gameFilter !== "all" ? GAME_LABELS[gameFilter] : "All Listings"}
+          Yu-Gi-Oh! Marketplace
         </h2>
         <span className="text-[10px] font-bold text-muted-foreground bg-muted/60 rounded-full px-2.5 py-0.5">
           {resultCount.toLocaleString()} results

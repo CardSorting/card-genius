@@ -77,7 +77,7 @@ export const applyAdaptiveThreshold = (ctx: CanvasRenderingContext2D, width: num
 /**
  * Extracts text from specific regions of a card image using OCR.
  */
-export const extractCardText = async (imageDataUrl: string, game: string): Promise<{ name: string; setInfo: string }> => {
+export const extractCardText = async (imageDataUrl: string): Promise<{ name: string; setInfo: string }> => {
     return new Promise((resolve, reject) => {
         const process = async () => {
             try {
@@ -87,27 +87,9 @@ export const extractCardText = async (imageDataUrl: string, game: string): Promi
                     const results = { name: "", setInfo: "" };
                     const worker = await createWorker('eng');
 
-                    // Define regions based on game
-                    // Scale is based on normalized 0-1
-                    let nameRegion = { x: 0.05, y: 0.03, w: 0.9, h: 0.12 }; // Default top area
-                    let infoRegion = { x: 0.05, y: 0.85, w: 0.9, h: 0.12 }; // Default bottom area
-
-                    if (game === 'mtg') {
-                      nameRegion = { x: 0.1, y: 0.045, w: 0.65, h: 0.07 };
-                      infoRegion = { x: 0.05, y: 0.88, w: 0.45, h: 0.08 }; 
-                    } else if (game === 'pokemon') {
-                      nameRegion = { x: 0.12, y: 0.04, w: 0.6, h: 0.08 };
-                      infoRegion = { x: 0.05, y: 0.85, w: 0.9, h: 0.12 };
-                    } else if (game === 'yugioh') {
-                      nameRegion = { x: 0.08, y: 0.02, w: 0.75, h: 0.08 };
-                      infoRegion = { x: 0.04, y: 0.91, w: 0.35, h: 0.06 }; 
-                    } else if (game === 'onepiece') {
-                      nameRegion = { x: 0.15, y: 0.04, w: 0.7, h: 0.09 };
-                      infoRegion = { x: 0.55, y: 0.88, w: 0.4, h: 0.09 }; 
-                    } else if (game === 'sports') {
-                      nameRegion = { x: 0.05, y: 0.03, w: 0.9, h: 0.25 }; // Larger area for sports branding
-                      infoRegion = { x: 0.05, y: 0.7, w: 0.9, h: 0.25 };  // Bottom area for year/set
-                    }
+                    // Yu-Gi-Oh! specific OCR regions (Normalized 0-1)
+                    const nameRegion = { x: 0.08, y: 0.02, w: 0.75, h: 0.08 };
+                    const infoRegion = { x: 0.04, y: 0.91, w: 0.35, h: 0.06 }; 
 
                     const extractRegion = async (region: { x: number, y: number, w: number, h: number }) => {
                       const canvas = document.createElement("canvas");
@@ -687,9 +669,9 @@ const CACHE_TTL = 1000 * 60 * 60 * 24 * 7; // Increased to 7 days for production
 /**
  * Robust caching with versioning and automatic cleanup
  */
-export const getCachedScan = (game: string, hash: string): any | null => {
+export const getCachedScan = (hash: string): any | null => {
     try {
-        const key = `${CACHE_PREFIX}${game}_${hash}`;
+        const key = `${CACHE_PREFIX}yugioh_${hash}`;
         const item = localStorage.getItem(key);
         if (!item) return null;
 
@@ -713,9 +695,9 @@ export const getCachedScan = (game: string, hash: string): any | null => {
     }
 };
 
-export const setCachedScan = (game: string, hash: string, data: unknown) => {
+export const setCachedScan = (hash: string, data: unknown) => {
     try {
-        const key = `${CACHE_PREFIX}${game}_${hash}`;
+        const key = `${CACHE_PREFIX}yugioh_${hash}`;
 
         // Don't cache poor results
         const res = data as any;

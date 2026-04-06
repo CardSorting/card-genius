@@ -5,59 +5,17 @@ import {
   Menu,
   X,
   ArrowRight,
-  Zap,
-  Flame,
-  Eye,
-  Anchor,
-  ChevronDown,
   ShoppingBag
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/hooks/useCart";
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu";
-import GameMegaMenu from "./navigation/GameMegaMenu";
 
-const gamesConfig = [
-  {
-    id: "pokemon",
-    to: "/marketplace/pokemon",
-    label: "Pokémon",
-    icon: Zap,
-    color: "text-yellow-500",
-    bgColor: "bg-yellow-500/10",
-  },
-  {
-    id: "mtg",
-    to: "/marketplace/mtg",
-    label: "Magic",
-    icon: Flame,
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
-  },
-  {
-    id: "yugioh",
-    to: "/marketplace/yugioh",
-    label: "Yu-Gi-Oh!",
-    icon: Eye,
-    color: "text-purple-500",
-    bgColor: "bg-purple-500/10",
-  },
-  {
-    id: "onepiece",
-    to: "/marketplace/onepiece",
-    label: "One Piece",
-    icon: Anchor,
-    color: "text-blue-500",
-    bgColor: "bg-blue-500/10",
-  },
+const NAV_LINKS = [
+  { label: "Marketplace", to: "/marketplace" },
+  { label: "Deck Builder", to: "/dashboard/deck-builder" },
+  { label: "Duel Judge", to: "/dashboard/judge" },
+  { label: "Scanner", to: "/dashboard/scanner" },
 ];
 
 const PublicNavbar = () => {
@@ -74,35 +32,27 @@ const PublicNavbar = () => {
             <Layers className="h-5 w-5" />
           </div>
           <span className="text-xl font-black tracking-tighter text-foreground">
-            PLAYMORE<span className="text-primary">TCG</span>
+            DUEL<span className="text-primary">VAULT</span>
           </span>
         </Link>
 
-        {/* Desktop Nav - Individual Mega Menus per Game */}
+        <div className="hidden lg:flex items-center gap-6 mx-8">
+          {NAV_LINKS.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={cn(
+                "text-xs font-black uppercase tracking-widest transition-all hover:text-primary",
+                location.pathname === link.to ? "text-primary" : "text-muted-foreground"
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </div>
+
+        {/* Desktop Nav - Actions */}
         <div className="hidden lg:flex items-center gap-1">
-          <NavigationMenu>
-            <NavigationMenuList className="gap-1">
-              {gamesConfig.map((game) => (
-                <NavigationMenuItem key={game.id}>
-                  <NavigationMenuTrigger className={cn(
-                    "bg-transparent text-xs font-black uppercase tracking-widest transition-all hover:bg-white/5 data-[state=open]:bg-white/10 rounded-full px-5 h-9",
-                    location.pathname === game.to ? "text-primary" : "text-muted-foreground hover:text-foreground"
-                  )}>
-                    <game.icon className={cn("h-3.5 w-3.5 mr-2", game.color)} />
-                    {game.label}
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent>
-                    <GameMegaMenu
-                      game={game.id}
-                      label={game.label}
-                      color={game.color}
-                      bgColor={game.bgColor}
-                    />
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
-              ))}
-            </NavigationMenuList>
-          </NavigationMenu>
 
 
           <div className="h-5 w-[1px] bg-white/10 mx-4" />
@@ -149,10 +99,7 @@ const PublicNavbar = () => {
               <div>
                 <div className="flex items-center gap-2 mb-6 ml-1">
                   <ShoppingBag className="h-4 w-4 text-primary" />
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Live Marketplaces</h4>
-                </div>
-                <div className="grid grid-cols-1 gap-2.5">
-                  {gamesConfig.map((link) => (
+                  {NAV_LINKS.map((link) => (
                     <Link
                       key={link.to}
                       to={link.to}
@@ -160,17 +107,17 @@ const PublicNavbar = () => {
                       className={cn(
                         "flex items-center justify-between rounded-2xl p-4 transition-all shadow-sm active:scale-[0.97]",
                         location.pathname === link.to
-                          ? "bg-primary/10 ring-1 ring-primary/30 shadow-primary/5"
-                          : "bg-white/5 ring-1 ring-white/5 hover:bg-white/10"
+                          ? "bg-primary/10 ring-1 ring-primary/30"
+                          : "bg-white/5 ring-1 ring-white/5"
                       )}
                     >
                       <div className="flex items-center gap-4">
-                        <div className={cn("flex h-12 w-12 items-center justify-center rounded-2xl shadow-inner ring-1 ring-black/5", link.bgColor, link.color)}>
-                          <link.icon className="h-6 w-6" />
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 shadow-inner ring-1 ring-black/5">
+                          <Layers className="h-6 w-6 text-primary" />
                         </div>
                         <div>
                           <div className="text-sm font-black text-foreground">{link.label}</div>
-                          <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest opacity-60">Verified Exchange</div>
+                          <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest opacity-60">Duel System</div>
                         </div>
                       </div>
                       <ArrowRight className="h-4 w-4 text-muted-foreground/30" />

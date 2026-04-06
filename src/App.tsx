@@ -87,8 +87,7 @@ const App = () => (
               <Route path="/primal" element={<PrimalFormat />} />
 
               {/* Public marketplace */}
-              <Route path="/marketplace" element={<Navigate to="/" replace />} />
-              <Route path="/marketplace/:game" element={<Marketplace />} />
+              <Route path="/marketplace" element={<Marketplace />} />
               <Route path="/marketplace/card/:id" element={<ListingDetail />} />
               <Route path="/inquiry/:id" element={<Inquiry />} />
 

@@ -1,25 +1,15 @@
 import { useState, useEffect } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Flame, Droplets, Skull, Anchor, Trophy, Scan, ExternalLink } from "lucide-react";
+import { Skull, Scan, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
-const gameTabs = [
-    { id: "all", label: "All Scans", icon: Scan, color: "text-primary" },
-    { id: "sports", label: "Sports", icon: Trophy, color: "text-amber-500" },
-    { id: "pokemon", label: "Pokémon", icon: Flame, color: "text-energy-fire" },
-    { id: "mtg", label: "Magic", icon: Droplets, color: "text-energy-water" },
-    { id: "yugioh", label: "Yu-Gi-Oh!", icon: Skull, color: "text-energy-psychic" },
-    { id: "onepiece", label: "One Piece", icon: Anchor, color: "text-red-500" },
-];
 
 interface ScanItem {
     id: string;
-    game: string;
     card_name: string;
     card_image_url?: string;
     card_set?: string;
@@ -29,25 +19,19 @@ interface ScanItem {
 }
 
 const RecentScansTabs = () => {
-    const [activeTab, setActiveTab] = useState("all");
     const [scans, setScans] = useState<ScanItem[]>([]);
     const [loading, setLoading] = useState(true);
 
-    const fetchScans = async (game: string) => {
+    const fetchScans = async () => {
         setLoading(true);
         try {
-            // global_scans has public read access, so query it directly for lower latency and fewer runtime dependencies
-            let query = supabase
+            const { data, error } = await supabase
                 .from("global_scans" as any)
                 .select("*")
+                .eq("game", "yugioh")
                 .order("created_at", { ascending: false })
                 .limit(8);
 
-            if (game !== "all") {
-                query = query.eq("game", game);
-            }
-
-            const { data, error } = await query;
             if (error) throw error;
             setScans((data as any) || []);
         } catch (err) {
@@ -58,8 +42,8 @@ const RecentScansTabs = () => {
     };
 
     useEffect(() => {
-        fetchScans(activeTab);
-    }, [activeTab]);
+        fetchScans();
+    }, []);
 
     return (
         <section className="py-24 bg-background/50 border-t">
@@ -69,28 +53,15 @@ const RecentScansTabs = () => {
                         Live Activity
                     </Badge>
                     <h2 className="text-3xl font-bold tracking-tight md:text-5xl lg:text-6xl mb-4 bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/70">
-                        Real Scans. Real Time.
+                        Top Yu-Gi-Oh! Scans
                     </h2>
                     <p className="max-w-2xl mx-auto text-muted-foreground text-lg italic">
-                        "Stop guessing. Start scanning. The world's first multi-game pricing engine is active."
+                        "Stop guessing. Start scanning. The world's first Yu-Gi-Oh! pricing engine is live."
                     </p>
                 </div>
 
-                <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
-                    <div className="flex justify-center mb-10 overflow-x-auto pb-2">
-                        <TabsList className="bg-muted/50 p-1 border border-border/50 h-auto flex flex-nowrap md:flex-wrap">
-                            {gameTabs.map((tab) => (
-                                <TabsTrigger
-                                    key={tab.id}
-                                    value={tab.id}
-                                    className="data-[state=active]:bg-background data-[state=active]:shadow-sm px-4 py-2.5 rounded-md transition-all gap-2"
-                                >
-                                    <tab.icon className={cn("h-4 w-4", tab.color)} />
-                                    <span className="whitespace-nowrap">{tab.label}</span>
-                                </TabsTrigger>
-                            ))}
-                        </TabsList>
-                    </div>
+                <div className="w-full">
+                    <div className="min-h-[400px]">
 
                     <div className="min-h-[400px]">
                         {loading ? (
@@ -118,11 +89,6 @@ const RecentScansTabs = () => {
                                                             <p className="text-xs uppercase tracking-tighter">Live Scan Captured</p>
                                                         </div>
                                                     )}
-                                                    <div className="absolute top-3 right-3">
-                                                        <Badge className="bg-black/60 backdrop-blur-md border-white/10 text-[10px] font-bold uppercase">
-                                                            {scan.game}
-                                                        </Badge>
-                                                    </div>
                                                 </div>
                                                 <div className="p-4">
                                                     <h3 className="font-bold text-sm truncate mb-1 group-hover:text-primary transition-colors">
@@ -151,7 +117,8 @@ const RecentScansTabs = () => {
                             </div>
                         )}
                     </div>
-                </Tabs>
+                    </div>
+                </div>
 
                 <div className="mt-16 flex justify-center">
                     <div className="inline-flex items-center gap-6 px-8 py-4 rounded-3xl bg-primary/5 border border-primary/10 backdrop-blur-xl">

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, Layers, Plus } from "lucide-react";
 import { format } from "date-fns";
+import { getTypeGroup } from "@/components/deck-builder/types";
 
 type DeckCard = {
   card_id: string;
@@ -27,19 +28,9 @@ type Deck = {
   format: string | null;
 };
 
-function getTypeGroup(cardType: string): string {
-  const t = cardType?.toLowerCase() || "";
-  if (t.includes("monster") || t.includes("creature") || t.includes("pokémon") || t.includes("pokemon")) return "Monsters / Creatures";
-  if (t.includes("spell") || t.includes("sorcery") || t.includes("instant") || t.includes("trainer")) return "Spells / Trainers";
-  if (t.includes("trap")) return "Traps";
-  if (t.includes("enchantment") || t.includes("artifact") || t.includes("planeswalker")) return "Other Permanents";
-  if (t.includes("energy") || t.includes("land")) return "Energy / Lands";
-  return "Other";
-}
 
 const DeckCompare = () => {
   const { user } = useAuth();
-  const { game } = useGameContext();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -50,12 +41,12 @@ const DeckCompare = () => {
   const [selectedB, setSelectedB] = useState<string | null>(preselectedB);
 
   const { data: decks, isLoading: decksLoading } = useQuery({
-    queryKey: ["decks", user?.id, game],
+    queryKey: ["decks", user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("decks")
         .select("*")
-        .eq("game", game)
+        .eq("game", "yugioh")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Deck[];

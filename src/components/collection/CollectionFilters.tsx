@@ -19,8 +19,8 @@ interface CollectionFiltersProps {
     setTypeFilter: (v: string) => void;
     rarityFilter: string;
     setRarityFilter: (v: string) => void;
-    searchOracleText: boolean;
-    setSearchOracleText: (v: boolean) => void;
+    searchDescription: boolean;
+    setSearchDescription: (v: boolean) => void;
     isManageMode: boolean;
     setIsManageMode: (v: boolean) => void;
     setIsSortDrawerOpen: (v: boolean) => void;
@@ -47,8 +47,8 @@ export const CollectionFilters = ({
     setTypeFilter,
     rarityFilter,
     setRarityFilter,
-    searchOracleText,
-    setSearchOracleText,
+    searchDescription,
+    setSearchDescription,
     isManageMode,
     setIsManageMode,
     setIsSortDrawerOpen,
@@ -139,10 +139,10 @@ export const CollectionFilters = ({
                                 <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Search Scope</Label>
                                 <div className="flex items-center justify-between rounded-xl border p-3 bg-muted/30">
                                     <div className="space-y-0.5">
-                                        <p className="text-xs font-bold">Oracle / Effect Text</p>
-                                        <p className="text-[10px] text-muted-foreground">Search card descriptions</p>
+                                        <p className="text-xs font-bold">Card Description / Effects</p>
+                                        <p className="text-[10px] text-muted-foreground">Search card text</p>
                                     </div>
-                                    <Switch checked={searchOracleText} onCheckedChange={setSearchOracleText} />
+                                    <Switch checked={searchDescription} onCheckedChange={setSearchDescription} />
                                 </div>
                             </div>
 
@@ -183,7 +183,7 @@ export const CollectionFilters = ({
                                 onClick={() => {
                                     setTypeFilter("all");
                                     setRarityFilter("all");
-                                    setSearchOracleText(false);
+                                    setSearchDescription(false);
                                 }}
                             >
                                 Reset All Filters

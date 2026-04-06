@@ -33,7 +33,7 @@ export function KDEExportDialog({ open, onOpenChange, cards, deckName }: KDEExpo
   const mainDeckCards = cards.filter(c => {
     const zone = c.deck_zone;
     if (zone === 'side' || zone === 'extra') return false;
-    const group = getTypeGroup(c.card_type || "", "yugioh");
+    const group = getTypeGroup(c.card_type || "");
     // Auto-detect extra deck monsters if not explicitly zoned
     if (group === "Extra Deck" && zone !== 'main') return false;
     return true;
@@ -43,7 +43,7 @@ export function KDEExportDialog({ open, onOpenChange, cards, deckName }: KDEExpo
     const zone = c.deck_zone;
     if (zone === 'extra') return true;
     if (zone === 'side' || zone === 'main') return false;
-    return getTypeGroup(c.card_type || "", "yugioh") === "Extra Deck";
+    return getTypeGroup(c.card_type || "") === "Extra Deck";
   });
 
   const sideDeckCards = cards.filter(c => c.deck_zone === 'side');

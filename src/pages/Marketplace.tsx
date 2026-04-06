@@ -20,25 +20,15 @@ import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
 import FinalCtaSection from "@/components/landing/FinalCtaSection";
 
-const GAME_LABELS: Record<string, string> = {
-  mtg: "Magic: The Gathering",
-  yugioh: "Yu-Gi-Oh!",
-  pokemon: "Pokémon",
-  onepiece: "One Piece",
-};
-
-const VALID_GAMES = ["mtg", "yugioh", "pokemon", "onepiece"];
+const GAME_LABEL = "Yu-Gi-Oh!";
 
 const PAGE_SIZE = 24;
 
 const Marketplace = () => {
-  const { game: gameParam } = useParams<{ game?: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const initialGameFilter = gameParam && VALID_GAMES.includes(gameParam) ? gameParam : "all";
-  const [gameFilter, setGameFilter] = useState(initialGameFilter);
   const [sortBy, setSortBy] = useState("newest");
   const [page, setPage] = useState(1);
 
@@ -56,22 +46,11 @@ const Marketplace = () => {
     },
   });
 
-  // Compute listing counts per game
-  const listingCounts = useMemo(() => {
-    if (!listings) return {};
-    const counts: Record<string, number> = {};
-    listings.forEach((l) => {
-      counts[l.game] = (counts[l.game] || 0) + 1;
-    });
-    return counts;
-  }, [listings]);
 
   const filtered = useMemo(() => {
     if (!listings) return [];
     let result = listings.filter((l) => {
-      const matchesSearch = l.card_name.toLowerCase().includes(search.toLowerCase());
-      const matchesGame = gameFilter === "all" || l.game === gameFilter;
-      return matchesSearch && matchesGame;
+      return l.card_name.toLowerCase().includes(search.toLowerCase());
     });
 
     result.sort((a, b) => {
@@ -84,10 +63,10 @@ const Marketplace = () => {
     });
 
     return result;
-  }, [listings, search, gameFilter, sortBy]);
+  }, [listings, search, sortBy]);
 
   // Reset page when filters change
-  const prevFilterKey = `${search}-${gameFilter}-${sortBy}`;
+  const prevFilterKey = `${search}-${sortBy}`;
   useMemo(() => { setPage(1); }, [prevFilterKey]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
@@ -120,19 +99,19 @@ const Marketplace = () => {
     navigate(`/inquiry/${listing.id}`);
   };
 
-  const showHomepage = gameFilter === "all" && !search;
+  const isSearching = !!search;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SeoHead
-        title={gameFilter !== "all" ? `${GAME_LABELS[gameFilter]} Cards for Sale | PlayMoreTCG` : "PlayMoreTCG Marketplace — Buy & Sell TCG Cards"}
-        description={gameFilter !== "all" ? `Browse ${GAME_LABELS[gameFilter]} cards for sale on PlayMoreTCG.` : "Browse thousands of TCG cards for sale. Magic, Yu-Gi-Oh!, Pokémon & One Piece — all in one marketplace."}
-        ogUrl={`https://playmoretcg.com${gameFilter !== "all" ? `/marketplace/${gameFilter}` : "/"}`}
+        title="Yu-Gi-Oh! Cards for Sale | DuelVault Marketplace"
+        description="Browse thousands of Yu-Gi-Oh! cards for sale. Find the best deals on singles, boosters, and more."
+        ogUrl="https://playmoretcg.com/"
       />
       <PublicNavbar />
 
       <main className="flex-1 px-4 py-6 sm:px-6 max-w-7xl mx-auto w-full space-y-8">
-        {showHomepage && (
+        {!isSearching && (
           <>
             <FusedHeroSection
               search={search}
@@ -144,19 +123,18 @@ const Marketplace = () => {
         )}
 
         {/* Recent Scans Tabs - Replaces Category Cards */}
-        {showHomepage && <RecentScansTabs />}
+        {!isSearching && <RecentScansTabs />}
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
-        ) : showHomepage ? (
+        ) : !isSearching ? (
           <div className="pb-4" />
         ) : (
           <>
             {/* Filtered / Search results */}
             <MarketplaceToolbar
-              gameFilter={gameFilter}
               sortBy={sortBy}
               onSortChange={setSortBy}
               resultCount={filtered.length}
@@ -214,8 +192,8 @@ const Marketplace = () => {
         )}
       </main>
 
-      {/* Full-Width Marketing Funnel — Only shown on homepage without active search */}
-      {showHomepage && (
+      {/* Full-Width Marketing Funnel — Only shown on page without active search */}
+      {!isSearching && (
         <div className="w-full">
           <FeaturesSection />
           <IntegrationsGrid />

@@ -6,7 +6,7 @@ import { useGameContext } from "@/hooks/useGameContext";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { DeckCard, DeckResult, AISuggestion, mtgArchetypes, ygoArchetypes, pokemonArchetypes, onepieceArchetypes } from "./types";
+import { DeckCard, DeckResult, AISuggestion, ygoArchetypes } from "./types";
 import { exportToShopify, exportToWooCommerce, exportToEbay, exportToTCGplayer, exportToCardmarket, exportToTournamentList, exportToKDEPDF, type ExportCard } from "@/utils/exportUtils";
 import { CollectionCard } from "@/hooks/useCollection";
 
@@ -47,8 +47,8 @@ export function useDeckBuilderLogic() {
         enabled: !!user,
     });
 
-    const archetypes = game === "mtg" ? mtgArchetypes : game === "yugioh" ? ygoArchetypes : game === "onepiece" ? onepieceArchetypes : pokemonArchetypes;
-    const targetSize = game === "yugioh" ? 40 : game === "onepiece" ? 50 : 60;
+    const archetypes = ygoArchetypes;
+    const targetSize = 40;
 
     // Default to manual tab when collection is empty (so users can use API search)
     useEffect(() => {
@@ -64,22 +64,7 @@ export function useDeckBuilderLogic() {
             card_type: c.card_type, quantity: c.quantity,
             rarity: c.rarity, expansion: c.card_set, set_name: c.card_set,
             collector_number: c.card_number,
-            ...(game === "mtg" ? {
-                mana_cost: c.mana_cost, color_identity: c.color_identity, cmc: c.cmc, oracle_text: c.oracle_text,
-                power: c.power, toughness: c.toughness
-            } : {}),
-            ...(game === "yugioh" ? {
-                atk: c.atk, def: c.def, level: c.level, attribute: c.attribute, card_race: c.card_race
-            } : {}),
-            ...(game === "pokemon" ? {
-                hp: c.hp, energy_type: c.energy_type, attacks: c.attacks, abilities: c.abilities,
-                weaknesses: c.weaknesses, resistances: c.resistances, retreat_cost: c.retreat_cost,
-                evolves_from: c.evolves_from, subtypes: c.subtypes
-            } : {}),
-            ...(game === "onepiece" ? {
-                attribute: c.attribute, description: c.description, hp: c.hp,
-                energy_type: c.energy_type, card_race: c.card_race
-            } : {}),
+            atk: c.atk, def: c.def, level: c.level, attribute: c.attribute, card_race: c.card_race
         }));
     }, [collection, game]);
 
@@ -101,12 +86,11 @@ export function useDeckBuilderLogic() {
             const { data, error } = await supabase.functions.invoke("build-deck", {
                 body: {
                     mode: "analyze",
-                    game,
-                    format: game === "mtg" ? "modern" : undefined,
+                    game: "yugioh",
                     collection: collectionPayload,
                     competitiveMode,
                     isBeginner,
-                    ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
+                    ygoExtraDeckFocus: ygoExtraDeckFocus,
                 },
             });
             if (error) throw error;
@@ -127,12 +111,11 @@ export function useDeckBuilderLogic() {
             const { data: analysisData, error: analysisError } = await supabase.functions.invoke("build-deck", {
                 body: {
                     mode: "analyze",
-                    game,
-                    format: game === "mtg" ? "modern" : undefined,
+                    game: "yugioh",
                     collection: collectionPayload,
                     competitiveMode,
                     isBeginner,
-                    ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
+                    ygoExtraDeckFocus: ygoExtraDeckFocus,
                 },
             });
             if (analysisError) throw analysisError;
@@ -144,12 +127,11 @@ export function useDeckBuilderLogic() {
                 body: {
                     mode: "build",
                     archetype: topSuggestion.id,
-                    game,
-                    format: game === "mtg" ? "modern" : undefined,
+                    game: "yugioh",
                     collection: collectionPayload,
                     competitiveMode,
                     isBeginner,
-                    ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
+                    ygoExtraDeckFocus: ygoExtraDeckFocus,
                 },
             });
             if (buildError) throw buildError;
@@ -177,12 +159,11 @@ export function useDeckBuilderLogic() {
                     mode: "build",
                     archetype: archetypeId || undefined,
                     customPrompt: prompt || undefined,
-                    game,
-                    format: game === "mtg" ? "modern" : undefined,
+                    game: "yugioh",
                     collection: collectionPayload,
                     competitiveMode,
                     isBeginner,
-                    ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
+                    ygoExtraDeckFocus: ygoExtraDeckFocus,
                 },
             });
             if (error) throw error;
@@ -201,11 +182,10 @@ export function useDeckBuilderLogic() {
                     mode: "refine",
                     userFeedback: feedback,
                     currentDeck: result,
+                    game: "yugioh",
                     collection: collectionPayload,
-                    game,
-                    format: game === "mtg" ? "modern" : undefined,
                     competitiveMode,
-                    ygoExtraDeckFocus: game === "yugioh" ? ygoExtraDeckFocus : undefined,
+                    ygoExtraDeckFocus: ygoExtraDeckFocus,
                 },
             });
             if (error) throw error;
@@ -221,12 +201,12 @@ export function useDeckBuilderLogic() {
         try {
             const { data: deck, error: deckError } = await supabase
                 .from("decks")
-                .insert({ user_id: user.id, name: result.name, archetype: result.archetype || "Manual Build", strategy_notes: result.strategy_notes, game, format: game === "mtg" ? "modern" : null })
+                .insert({ user_id: user.id, name: result.name, archetype: result.archetype || "Manual Build", strategy_notes: result.strategy_notes, game: "yugioh" })
                 .select().single();
             if (deckError) throw deckError;
             const deckCards = result.cards.map((c) => ({
                 deck_id: deck.id, card_id: c.card_id, card_name: c.card_name,
-                card_image_url: c.card_image_url, card_type: c.card_type, quantity: c.quantity, game,
+                card_image_url: c.card_image_url, card_type: c.card_type, quantity: c.quantity, game: "yugioh",
             }));
             const { error: cardsError } = await supabase.from("deck_cards").insert(deckCards);
             if (cardsError) throw cardsError;
@@ -251,19 +231,11 @@ export function useDeckBuilderLogic() {
                 rarity: card.rarity || undefined,
                 set_name: card.card_set || card.set_name || undefined,
                 collector_number: card.card_number || card.collector_number || undefined,
-                mana_cost: card.mana_cost || undefined,
-                color_identity: card.color_identity || undefined,
-                cmc: card.cmc || undefined,
-                oracle_text: card.oracle_text || undefined,
-                power: card.power || undefined,
-                toughness: card.toughness || undefined,
                 atk: card.atk ?? undefined,
                 def: card.def ?? undefined,
                 level: card.level ?? undefined,
                 attribute: card.attribute || undefined,
                 card_race: card.card_race || undefined,
-                hp: card.hp || undefined,
-                energy_type: card.energy_type || undefined,
             } as DeckCard];
         });
         toast({ title: "Added to deck", description: `${card.card_name} added.` });
@@ -290,7 +262,7 @@ export function useDeckBuilderLogic() {
             return;
         }
         setResult({
-            name: `Manual ${game.toUpperCase()} Deck`,
+            name: `Manual Duelist Deck`,
             archetype: "Manual Build",
             cards: manualDeck,
             strategy_notes: "Hand-crafted deck list created via Manual Builder.",

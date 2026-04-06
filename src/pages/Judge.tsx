@@ -31,35 +31,11 @@ const JUDGE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/judge-rulin
 const STORAGE_KEY = "tcg-judge-history";
 
 const GAME_HINTS: Record<string, { question: string; emoji: string; category: string }[]> = {
-  all: [
-    { category: "Ambiguity", question: "How does the stack differ between MTG and Yu-Gi-Oh?", emoji: "⚖️" },
-    { category: "Timing", question: "Can Mirror Force activate during the Damage Step?", emoji: "🌀" },
-    { category: "Mechanics", question: "Does weakness apply before or after resistance?", emoji: "⚡" },
-    { category: "Resources", question: "When can I attach DON!! cards in One Piece?", emoji: "🏴‍☠️" },
-  ],
-  mtg: [
-    { category: "Layers", question: "Explain Blood Moon vs Urza's Saga layers.", emoji: "🌋" },
-    { category: "Priority", question: "Can I respond to a land being played?", emoji: "🕵️" },
-    { category: "Combat", question: "Does trample work if the blocker is sacrificed?", emoji: "🐘" },
-    { category: "States", question: "Explain state-based actions for 0 toughness.", emoji: "💀" },
-  ],
   yugioh: [
     { category: "Chains", question: "How does SEGOC work with multiple triggers?", emoji: "🌸" },
     { category: "Timing", question: "Explain 'Missing the Timing' for 'When' effects.", emoji: "⏱️" },
     { category: "Summoning", question: "Inherent summon vs Activated effect summon.", emoji: "🚫" },
     { category: "Protection", question: "Unaffected by card effects vs Player effects.", emoji: "🌪️" },
-  ],
-  pokemon: [
-    { category: "Powers", question: "Can I use VSTAR and GX in the same game?", emoji: "🌟" },
-    { category: "Stadiums", question: "How does Path to the Peak affect Rule Boxes?", emoji: "🏔️" },
-    { category: "Damage", question: "Bench damage vs Damage counters placement.", emoji: "💎" },
-    { category: "Conditions", question: "Retreating vs Evolving to clear Burn/Poison.", emoji: "🌀" },
-  ],
-  onepiece: [
-    { category: "Defense", question: "Blocker timing during the Counter Step.", emoji: "🛡️" },
-    { category: "Triggers", question: "Do [On Play] effects fire from Life triggers?", emoji: "⚡" },
-    { category: "DON!!", question: "Optimizing DON!! x1 effects vs attached power.", emoji: "🪙" },
-    { category: "Phases", question: "Resolution order of 'End of Turn' effects.", emoji: "⌛" },
   ],
 };
 
@@ -245,10 +221,7 @@ const ChatBubble = ({ msg }: { msg: Msg }) => {
 const Judge = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { game: currentGlobalGame } = useGameContext();
-  const [judgeGame, setJudgeGame] = useState<Game | "all">(() => {
-    return currentGlobalGame || "all";
-  });
+  const judgeGame: Game = "yugioh";
   
   const [messages, setMessages] = useState<Msg[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -322,26 +295,8 @@ const Judge = () => {
     }
   };
 
-  const getGameEmoji = (g: Game | "all") => {
-    switch (g) {
-      case "mtg": return "⚖️";
-      case "yugioh": return "🌀";
-      case "pokemon": return "⚡";
-      case "onepiece": return "🏴‍☠️";
-      default: return "🌍";
-    }
-  };
-
-  const getGameLabel = (g: Game | "all") => {
-    switch (g) {
-      case "mtg": return "Magic: The Gathering";
-      case "yugioh": return "Yu-Gi-Oh!";
-      case "pokemon": return "Pokémon TCG";
-      case "onepiece": return "One Piece TCG";
-      case "sports": return "Sports Cards";
-      default: return "All Games";
-    }
-  };
+  const getGameEmoji = () => "🌀";
+  const getGameLabel = () => "Yu-Gi-Oh!";
 
   const clearHistory = () => {
     if (window.confirm("Clear all conversation history?")) {
@@ -377,53 +332,10 @@ const Judge = () => {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <div className="h-4 w-px bg-border/40" />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-9 px-3 gap-2 font-semibold text-foreground/80 hover:text-foreground hover:bg-muted/50 rounded-lg transition-all">
-                <span className="text-base leading-none">{getGameEmoji(judgeGame)}</span>
-                <span className="text-sm tracking-tight">{getGameLabel(judgeGame)}</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-50" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64 p-1.5 shadow-2xl rounded-xl border-border/60">
-              <DropdownMenuItem onClick={() => setJudgeGame("all")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
-                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">🌍</div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-bold">All Games</span>
-                  <span className="text-[10px] text-muted-foreground font-medium">Cross-engine rules expert</span>
-                </div>
-              </DropdownMenuItem>
-              <div className="h-px bg-border/40 my-1 mx-1" />
-              <DropdownMenuItem onClick={() => setJudgeGame("mtg")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
-                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">⚖️</div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-bold">Magic: The Gathering</span>
-                  <span className="text-[10px] text-muted-foreground font-medium">L3 Comprehensive Rules</span>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setJudgeGame("yugioh")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
-                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">🌀</div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-bold">Yu-Gi-Oh!</span>
-                  <span className="text-[10px] text-muted-foreground font-medium">PSCT & Fast Effect Timing</span>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setJudgeGame("pokemon")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
-                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">⚡</div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-bold">Pokémon TCG</span>
-                  <span className="text-[10px] text-muted-foreground font-medium">Attack Resolution & Compendium</span>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setJudgeGame("onepiece")} className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer">
-                <div className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-lg">🏴‍☠️</div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-bold">One Piece TCG</span>
-                  <span className="text-[10px] text-muted-foreground font-medium">Counter Step & Trigger Logic</span>
-                </div>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-2 h-9 px-3 font-semibold text-foreground/80">
+            <span className="text-base leading-none">🌀</span>
+            <span className="text-sm tracking-tight text-primary">Duel Judge</span>
+          </div>
         </div>
         
         <div className="flex items-center gap-2">
@@ -478,7 +390,7 @@ const Judge = () => {
               
               <div className="mt-12 flex items-center gap-2 text-[11px] text-muted-foreground/50 font-medium">
                 <Badge variant="outline" className="h-5 px-1.5 text-[9px] border-border/40 font-black uppercase tracking-tighter">OFFICIAL ENGINE</Badge>
-                Specialized in {getGameLabel(judgeGame)} Rules
+                Specialized in Yu-Gi-Oh! Rules
               </div>
             </div>
           )}
@@ -547,7 +459,7 @@ const Judge = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={`Message Judge (${judgeGame === 'all' ? 'All Games' : getGameLabel(judgeGame)})`}
+              placeholder="Message Judge (Yu-Gi-Oh! Rules)"
               disabled={isLoading}
               rows={1}
               className="flex-1 bg-transparent border-0 focus:ring-0 focus-visible:ring-0 resize-none py-3 px-2 text-[15px] max-h-[200px] font-medium placeholder:text-muted-foreground/50 overflow-y-auto"

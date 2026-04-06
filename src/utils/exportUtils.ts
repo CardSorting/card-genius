@@ -27,17 +27,11 @@ const CM_CONDITION_MAP: Record<string, string> = {
 };
 
 const EBAY_CATEGORY_MAP: Record<string, string> = {
-    "mtg": "183454",
     "yugioh": "183456",
-    "pokemon": "183457",
-    "lorcana": "183454", // Using MTG as default for others until specific IDs confirmed
-    "onepiece": "183454"
 };
 
 const GOOGLE_CATEGORY_MAP: Record<string, string> = {
-    "mtg": "5393",
     "yugioh": "5393",
-    "pokemon": "5393"
 };
 
 export interface ExportCard {
@@ -195,7 +189,7 @@ export const downloadCSV = (csvContent: string, filename: string) => {
 /**
  * Formats collection data for Shopify import.
  */
-export const exportToShopify = (options: ExportOptions) => {
+export const exportToShopify = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
     const headers = [
         "Handle", "Title", "Body (HTML)", "Vendor", "Standard Product Type", "Tags",
         "Published", "Option1 Name", "Option1 Value", "Variant SKU",
@@ -207,11 +201,12 @@ export const exportToShopify = (options: ExportOptions) => {
         "Google Product Category", "Variant Weight Unit"
     ];
 
-    const rows = options.cards.map((card) => {
-        const priceMultiplier = options.priceMultiplier || 1;
+    const { cards, filename, priceMultiplier = 1 } = options;
+
+    const rows = cards.map((card) => {
         const adjustedPrice = card.user_price ? (card.user_price * priceMultiplier).toFixed(2) : "0.00";
-        const gameKey = (card.game || options.game || "tcg").toLowerCase();
-        const gameName = gameKey.toUpperCase();
+        const gameKey = "yugioh";
+        const gameName = "YUGIOH";
 
         const handle = slugify(`pmt-${card.card_name}-${card.card_set || ""}-${card.card_id.slice(0, 8)}`);
         const title = card.card_set ? `[PlayMoreTCG Verified] [${card.card_set}] ${card.card_name} #${card.collector_number || ""}` : `[PlayMoreTCG Verified] ${card.card_name}`;
@@ -267,17 +262,17 @@ export const exportToShopify = (options: ExportOptions) => {
 /**
  * Formats collection data for WooCommerce import.
  */
-export const exportToWooCommerce = (options: ExportOptions) => {
-    const { cards, filename, game } = options;
+export const exportToWooCommerce = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
+    const { cards, filename, priceMultiplier = 1 } = options;
     const headers = [
         "SKU", "Name", "Type", "Published", "Short description", "Description",
         "Regular price", "Categories", "Tags", "Stock", "Images"
     ];
 
+
     const rows = cards.map((card) => {
-        const priceMultiplier = options.priceMultiplier || 1;
         const adjustedPrice = card.user_price ? (card.user_price * priceMultiplier).toFixed(2) : "0.00";
-        const gameVal = (card.game || game || "tcg").toUpperCase();
+        const gameVal = "YUGIOH";
 
         return [
             `PMT-SKU-${card.card_id}`, // SKU
@@ -301,7 +296,7 @@ export const exportToWooCommerce = (options: ExportOptions) => {
 /**
  * Formats collection data for eBay import (Simplified File Exchange format).
  */
-export const exportToEbay = (options: ExportOptions) => {
+export const exportToEbay = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
     const headers = [
         "Action", "Category", "Title", "Subtitle", "Description", "ConditionID",
         "PicURL", "Quantity", "Duration", "StartPrice", "Location",
@@ -313,8 +308,7 @@ export const exportToEbay = (options: ExportOptions) => {
         const adjustedPrice = card.user_price ? (card.user_price * priceMultiplier).toFixed(2) : "0.00";
 
         // eBay Category Mapping
-        const gameCode = (card.game || options.game || "").toLowerCase();
-        const categoryId = EBAY_CATEGORY_MAP[gameCode] || "183454";
+        const categoryId = EBAY_CATEGORY_MAP["yugioh"];
 
         // eBay Condition Mapping - Using 3000 (Used) for all non-sealed as per eBay policy
         const conditionId = "3000";
@@ -333,7 +327,7 @@ export const exportToEbay = (options: ExportOptions) => {
             "US", // Location
             card.card_name, // C:Card Name
             card.card_set || "N/A", // C:Set
-            gameCode.toUpperCase(), // C:Game
+            "YUGIOH", // C:Game
             card.rarity || "N/A", // C:Rarity
             "English" // C:Language (Default)
         ];
@@ -343,7 +337,7 @@ export const exportToEbay = (options: ExportOptions) => {
     downloadCSV(csvContent, options.filename);
 };
 
-export const exportToTCGplayer = (options: ExportOptions) => {
+export const exportToTCGplayer = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
     const { cards } = options;
     const headers = [
         "TCGplayer ID",
@@ -360,9 +354,7 @@ export const exportToTCGplayer = (options: ExportOptions) => {
     ];
 
     const gameMap: Record<string, string> = {
-        "mtg": "Magic: The Gathering",
         "yugioh": "Yu-Gi-Oh!",
-        "pokemon": "Pokemon"
     };
 
     const rows = cards.map((card) => {
@@ -382,7 +374,7 @@ export const exportToTCGplayer = (options: ExportOptions) => {
 
         return [
             card.tcgplayer_id || "",
-            gameMap[options.game || ""] || "Magic: The Gathering",
+            "Yu-Gi-Oh!",
             card.card_set || "",
             `[PlayMoreTCG Verified] ${card.card_name}`, // Product Name
             `[PlayMoreTCG Verified] ${variantTitle}`, // Title
@@ -399,7 +391,7 @@ export const exportToTCGplayer = (options: ExportOptions) => {
     downloadCSV(csvContent, options.filename);
 };
 
-export const exportToCardmarket = (options: ExportOptions) => {
+export const exportToCardmarket = (options: { cards: ExportCard[], filename: string, priceMultiplier?: number }) => {
     const { cards } = options;
     const headers = [
         "idProduct", "English Name", "Local Name", "Exp.", "Price", "Language",
@@ -440,15 +432,15 @@ export const exportToCardmarket = (options: ExportOptions) => {
 /**
  * Formats a decklist for official tournament use as a CSV with game-specific sections.
  */
-export const exportToTournamentList = (options: { cards: ExportCard[], name: string, game: string }) => {
-    const { cards, name, game } = options;
+export const exportToTournamentList = (options: { cards: ExportCard[], name: string }) => {
+    const { cards, name } = options;
     const date = new Date().toLocaleDateString();
 
     // 1. Group cards by their game-specific section
     const sections: Record<string, ExportCard[]> = {};
     cards.forEach(card => {
         // Use the existing getTypeGroup logic
-        const group = getTypeGroup(card.card_type || "", game);
+        const group = getTypeGroup(card.card_type || "");
         if (!sections[group]) sections[group] = [];
         sections[group].push(card);
     });
@@ -458,17 +450,13 @@ export const exportToTournamentList = (options: { cards: ExportCard[], name: str
     const rows: string[][] = [];
 
     // Add Metadata Header Row
-    rows.push([`DECK: ${name}`, `GAME: ${game.toUpperCase()}`, `DATE: ${date}`, "", "", ""]);
+    rows.push([`DECK: ${name}`, `GAME: YUGIOH`, `DATE: ${date}`, "", "", ""]);
     rows.push([]); // Spacer
 
     // 3. Process each section
     // We'll follow a general order but dynamic based on what's present
     const sectionOrder = [
-        "Monsters", "Pokémon", "Creatures", "Planeswalkers",
-        "Spells", "Trainers", "Events",
-        "Traps", "Energy", "Artifacts", "Enchantments", "Stages",
-        "Lands", "Leader", "Characters", "DON!!",
-        "Extra Deck", "Other"
+        "Monsters", "Spells", "Traps", "Extra Deck", "Other"
     ];
 
     sectionOrder.forEach(sectionName => {
@@ -557,21 +545,21 @@ export const exportToKDEPDF = async (options: { cards: ExportCard[], name: strin
         // 4. Categorize cards into YGO sections using deck_zone when available
         const mainCards = cards.filter(c => c.deck_zone !== 'side' && c.deck_zone !== 'extra');
         const monsters = mainCards.filter(c => {
-            const group = getTypeGroup(c.card_type || "", "yugioh");
+            const group = getTypeGroup(c.card_type || "");
             return group === "Monsters";
         }).sort((a, b) => a.card_name.localeCompare(b.card_name));
         
-        const spells = mainCards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Spells")
+        const spells = mainCards.filter(c => getTypeGroup(c.card_type || "") === "Spells")
             .sort((a, b) => a.card_name.localeCompare(b.card_name));
         
-        const traps = mainCards.filter(c => getTypeGroup(c.card_type || "", "yugioh") === "Traps")
+        const traps = mainCards.filter(c => getTypeGroup(c.card_type || "") === "Traps")
             .sort((a, b) => a.card_name.localeCompare(b.card_name));
         
         // Extra deck: explicitly tagged or auto-detected
         const extra = cards.filter(c => {
             if (c.deck_zone === 'extra') return true;
             if (c.deck_zone === 'side') return false;
-            return getTypeGroup(c.card_type || "", "yugioh") === "Extra Deck";
+            return getTypeGroup(c.card_type || "") === "Extra Deck";
         }).sort((a, b) => a.card_name.localeCompare(b.card_name));
 
         // Side deck: explicitly tagged
