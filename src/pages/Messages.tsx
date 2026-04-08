@@ -240,8 +240,8 @@ const Messages = () => {
               <div className="space-y-1.5">
                 <h3 className="text-lg font-bold tracking-tight">No Messages Yet</h3>
                 <p className="text-xs text-muted-foreground max-w-[220px] leading-relaxed">
-                  Start a conversation from the{" "}
-                  <Link to="/marketplace" className="text-primary font-semibold">marketplace</Link>
+                  Start a conversation by exploring cards in the{" "}
+                  <Link to="/discover" className="text-primary font-semibold">community feed</Link>
                 </p>
               </div>
             </div>
@@ -334,7 +334,7 @@ const Messages = () => {
             {convItems.map((ci: any) => (
               <div
                 key={ci.id}
-                onClick={() => navigate(`/marketplace/card/${ci.shop_listings?.id}`)}
+                onClick={() => navigate(`/card/${ci.shop_listings?.id}`)}
                 className="flex items-center gap-2 rounded-full border border-border/50 bg-muted/20 py-1.5 pl-1.5 pr-3 shrink-0 active:scale-95 transition-transform cursor-pointer"
               >
                 <img

@@ -34,10 +34,7 @@ import Messages from "@/pages/Messages";
 import Privacy from "@/pages/Privacy";
 import Safety from "@/pages/Safety";
 import CustomPlaymat from "@/pages/CustomPlaymat";
-import Cart from "@/pages/Cart";
-import Checkout from "@/pages/Checkout";
 import AdminDashboard from "@/pages/AdminDashboard";
-import Order from "@/pages/Order";
 
 import GradingScanner from "@/pages/GradingScanner";
 import NotFound from "@/pages/NotFound";
@@ -80,21 +77,26 @@ const App = () => (
                 <Route path="/scanner" element={<Scanner />} />
                 <Route path="/judge" element={<Judge />} />
                 <Route path="/grading" element={<GradingScanner />} />
-                <Route path="/marketplace" element={<DashboardMarketplace />} />
+                <Route path="/discover" element={<DashboardMarketplace />} />
                 <Route path="/decks/auto-builder" element={<DeckBuilder />} />
                 <Route path="/decks/manual-builder" element={<ManualDeckBuilder />} />
                 <Route path="/decks" element={<SavedDecks />} />
                 <Route path="/decks/compare" element={<DeckCompare />} />
                 <Route path="/decks/community" element={<CommunityDecks />} />
                 
+                {/* Social & Discovery */}
+                <Route path="/gallery" element={<MyShop />} />
+                <Route path="/messages" element={<Messages />} />
+                <Route path="/messages/:conversationId" element={<Messages />} />
+                <Route path="/inquiry/:id" element={<Inquiry />} />
+                
                 {/* Additional Tools */}
                 <Route path="/manual-identify/:id" element={<ManualIdentify />} />
                 <Route path="/catalog/:id" element={<CatalogDetail />} />
-                <Route path="/shop" element={<MyShop />} />
-                <Route path="/messages" element={<Messages />} />
-                <Route path="/messages/:conversationId" element={<Messages />} />
                 
                 {/* Legacy redirects & Helper support */}
+                <Route path="/marketplace" element={<Navigate to="/discover" replace />} />
+                <Route path="/shop" element={<Navigate to="/gallery" replace />} />
                 <Route path="/hub" element={<Navigate to="/" replace />} />
                 <Route path="/dashboard" element={<Navigate to="/vault" replace />} />
                 <Route path="/dashboard/*" element={<Navigate to="/" replace />} />
@@ -107,9 +109,9 @@ const App = () => (
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/safety-standards" element={<Safety />} />
               
-              {/* External Shop Access (Kept for external links) */}
-              <Route path="/s/:slug" element={<PublicShop />} />
-              <Route path="/s/:slug/card/:id" element={<ListingDetail />} />
+              {/* Social Discovery (Public Views) */}
+              <Route path="/gallery/:slug" element={<PublicShop />} />
+              <Route path="/gallery/:slug/card/:id" element={<ListingDetail />} />
               <Route path="/card/:id" element={<ListingDetail />} />
 
               {/* Administrative */}

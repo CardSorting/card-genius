@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Store, Plus, Trash2, ExternalLink, Package, DollarSign, Loader2 } from "lucide-react";
+import { Image as ImageIcon, Plus, Trash2, ExternalLink, Package, DollarSign, Loader2, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CONDITIONS = [
@@ -34,7 +34,7 @@ const CONDITIONS = [
   { value: "damaged", label: "Damaged" },
 ];
 
-const ShopSetup = ({ onCreated }: { onCreated: () => void }) => {
+const GallerySetup = ({ onCreated }: { onCreated: () => void }) => {
   const { createShop } = useShop();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -47,15 +47,15 @@ const ShopSetup = ({ onCreated }: { onCreated: () => void }) => {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       <div className="mb-6 rounded-3xl bg-muted/30 p-8 ring-1 ring-border shadow-inner">
-        <Store className="h-10 w-10 text-muted-foreground/40" />
+        <ImageIcon className="h-10 w-10 text-muted-foreground/40" />
       </div>
-      <h2 className="text-2xl font-black tracking-tight mb-2">Create Your Shop</h2>
+      <h2 className="text-2xl font-black tracking-tight mb-2">Create Your Gallery</h2>
       <p className="text-sm text-muted-foreground mb-8 max-w-sm">
-        Set up a storefront to sell cards from your collection. Get a unique URL to share with buyers.
+        Set up a public gallery to showcase your collection. Other collectors can find your cards and message you to connect.
       </p>
       <div className="w-full max-w-sm space-y-4">
         <Input
-          placeholder="Shop Name"
+          placeholder="Gallery Name"
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -64,20 +64,20 @@ const ShopSetup = ({ onCreated }: { onCreated: () => void }) => {
         />
         <div>
           <div className="flex items-center gap-1 mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">URL</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Gallery URL</span>
           </div>
           <div className="flex items-center gap-0 rounded-md border bg-muted/30">
-            <span className="pl-3 text-xs text-muted-foreground whitespace-nowrap">/shop/</span>
+            <span className="pl-3 text-xs text-muted-foreground whitespace-nowrap">/gallery/</span>
             <Input
               className="border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
               value={slug}
               onChange={(e) => handleSlugify(e.target.value)}
-              placeholder="my-shop"
+              placeholder="my-gallery"
             />
           </div>
         </div>
         <Textarea
-          placeholder="Tell buyers about your shop (optional)"
+          placeholder="Tell other collectors about your gallery (optional)"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
@@ -92,8 +92,8 @@ const ShopSetup = ({ onCreated }: { onCreated: () => void }) => {
             )
           }
         >
-          {createShop.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Store className="mr-2 h-4 w-4" />}
-          Open Shop
+          {createShop.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}
+          Setup Gallery
         </Button>
       </div>
     </div>
@@ -146,7 +146,7 @@ const ListCardDialog = ({ children }: { children: React.ReactNode }) => {
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-black">List a Card for Sale</DialogTitle>
+          <DialogTitle className="font-black">Share a Card</DialogTitle>
         </DialogHeader>
 
         {!selected ? (
@@ -196,7 +196,7 @@ const ListCardDialog = ({ children }: { children: React.ReactNode }) => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Price (USD)</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Estimated Value (USD)</label>
               <div className="relative">
                 <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -225,12 +225,12 @@ const ListCardDialog = ({ children }: { children: React.ReactNode }) => {
 
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Notes (optional)</label>
-              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Edition, language, etc." rows={2} />
+              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Edition, language, trade interest, etc." rows={2} />
             </div>
 
             <Button className="w-full font-bold" disabled={!price || parseFloat(price) <= 0 || createListing.isPending} onClick={handleList}>
               {createListing.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-              List for ${price || "0.00"}
+              Share in Gallery
             </Button>
           </div>
         )}
@@ -240,7 +240,7 @@ const ListCardDialog = ({ children }: { children: React.ReactNode }) => {
 };
 
 const MyShop = () => {
-  const { shop, shopLoading, listings, listingsLoading, deleteListing, updateListing, orders } = useShop();
+  const { shop, shopLoading, listings, listingsLoading, deleteListing, updateListing } = useShop();
   const { user } = useAuth();
 
   if (shopLoading) {
@@ -252,14 +252,10 @@ const MyShop = () => {
   }
 
   if (!shop) {
-    return <ShopSetup onCreated={() => {}} />;
+    return <GallerySetup onCreated={() => {}} />;
   }
 
   const activeListings = listings.filter((l) => l.status === "active");
-  const soldListings = listings.filter((l) => l.status === "sold");
-  const totalRevenue = orders
-    .filter((o) => o.seller_id === user?.id && (o.status === "paid" || o.status === "completed"))
-    .reduce((sum, o) => sum + o.amount, 0);
 
   return (
     <div className="space-y-6 pb-20 sm:pb-8">
@@ -268,48 +264,26 @@ const MyShop = () => {
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{shop.name}</h1>
           <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest">
-            /shop/{shop.slug} · {activeListings.length} active listings
+            /gallery/{shop.slug} · {activeListings.length} shared cards
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" className="h-9 text-[12px] font-bold" asChild>
-            <a href={`/shop/${shop.slug}`} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="mr-2 h-3.5 w-3.5" /> View Shop
+            <a href={`/gallery/${shop.slug}`} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="mr-2 h-3.5 w-3.5" /> View Gallery
             </a>
           </Button>
           <ListCardDialog>
             <Button size="sm" className="h-9 text-[12px] font-bold">
-              <Plus className="mr-2 h-3.5 w-3.5" /> List Card
+              <Plus className="mr-2 h-3.5 w-3.5" /> Share Card
             </Button>
           </ListCardDialog>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Active</p>
-            <p className="text-2xl font-black">{activeListings.length}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Sold</p>
-            <p className="text-2xl font-black">{soldListings.length}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Revenue</p>
-            <p className="text-2xl font-black">${totalRevenue.toFixed(2)}</p>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Listings */}
       <div>
-        <h2 className="text-lg font-black tracking-tight mb-3">Your Listings</h2>
+        <h2 className="text-lg font-black tracking-tight mb-3">Your Shared Cards</h2>
         {listingsLoading ? (
           <div className="flex justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -318,11 +292,11 @@ const MyShop = () => {
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12 text-center">
               <Package className="h-10 w-10 text-muted-foreground/40 mb-4" />
-              <h3 className="font-black text-lg mb-1">No listings yet</h3>
-              <p className="text-sm text-muted-foreground mb-4">List cards from your collection to start selling.</p>
+              <h3 className="font-black text-lg mb-1">No cards shared yet</h3>
+              <p className="text-sm text-muted-foreground mb-4">Share cards from your collection to start connecting with other players.</p>
               <ListCardDialog>
                 <Button className="font-bold">
-                  <Plus className="mr-2 h-4 w-4" /> List Your First Card
+                  <Plus className="mr-2 h-4 w-4" /> Share Your First Card
                 </Button>
               </ListCardDialog>
             </CardContent>
@@ -340,9 +314,9 @@ const MyShop = () => {
                   />
                   <Badge
                     className="absolute top-2 right-2 text-[9px] font-black uppercase"
-                    variant={listing.status === "active" ? "default" : listing.status === "sold" ? "secondary" : "outline"}
+                    variant={listing.status === "active" ? "default" : "outline"}
                   >
-                    {listing.status}
+                    {listing.status === "active" ? "Public" : "Hidden"}
                   </Badge>
                 </div>
                 <CardContent className="p-3 space-y-1.5">
@@ -359,7 +333,7 @@ const MyShop = () => {
                         className="h-7 flex-1 text-[10px]"
                         onClick={() => updateListing.mutate({ id: listing.id, status: "unlisted" })}
                       >
-                        Unlist
+                        Hide
                       </Button>
                     )}
                     {listing.status === "unlisted" && (
@@ -369,7 +343,7 @@ const MyShop = () => {
                         className="h-7 flex-1 text-[10px]"
                         onClick={() => updateListing.mutate({ id: listing.id, status: "active" })}
                       >
-                        Relist
+                        Unhide
                       </Button>
                     )}
                     <Button
@@ -377,7 +351,7 @@ const MyShop = () => {
                       size="icon"
                       className="h-7 w-7 text-destructive"
                       onClick={() => {
-                        if (confirm("Remove this listing?")) deleteListing.mutate(listing.id);
+                        if (confirm("Stop sharing this card?")) deleteListing.mutate(listing.id);
                       }}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -389,31 +363,6 @@ const MyShop = () => {
           </div>
         )}
       </div>
-
-      {/* Orders */}
-      {orders.length > 0 && (
-        <div>
-          <h2 className="text-lg font-black tracking-tight mb-3">Recent Orders</h2>
-          <div className="space-y-2">
-            {orders.slice(0, 10).map((order) => (
-              <Card key={order.id}>
-                <CardContent className="flex items-center justify-between p-4">
-                  <div>
-                    <p className="text-sm font-bold">Order #{order.id.slice(0, 8)}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {order.seller_id === user?.id ? "Sale" : "Purchase"} · {new Date(order.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-black">${order.amount.toFixed(2)}</p>
-                    <Badge variant="outline" className="text-[9px] capitalize">{order.status}</Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

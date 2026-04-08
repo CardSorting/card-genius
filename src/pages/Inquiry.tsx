@@ -9,13 +9,13 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Loader2,
-  MessageSquare,
   ArrowLeft,
-  Store,
-  Shield,
-  Handshake,
+  MessageSquare,
+  User,
+  Loader2,
   Users,
+  Handshake,
+  Shield,
 } from "lucide-react";
 import SeoHead from "@/components/SeoHead";
 
@@ -52,7 +52,7 @@ const Inquiry = () => {
 
   const handleSendInquiry = async () => {
     if (!user) {
-      toast({ title: "Please sign in to message sellers", variant: "destructive" });
+      toast({ title: "Please sign in to message collectors", variant: "destructive" });
       return;
     }
     if (!message.trim()) {
@@ -103,7 +103,7 @@ const Inquiry = () => {
         });
       if (msgErr) throw msgErr;
 
-      toast({ title: "Message sent! The seller will be notified." });
+      toast({ title: "Message sent! The collector will be notified." });
       navigate(`/messages/${conversationId}`);
     } catch (e: any) {
       toast({ title: "Failed to send", description: e.message, variant: "destructive" });
@@ -125,8 +125,8 @@ const Inquiry = () => {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <MessageSquare className="h-12 w-12 text-muted-foreground/30" />
         <h1 className="text-xl font-black">Item not available</h1>
-        <p className="text-sm text-muted-foreground">This listing may have been sold or removed.</p>
-        <Link to="/"><Button variant="outline">Back to Marketplace</Button></Link>
+        <p className="text-sm text-muted-foreground">This card may have been shared or removed.</p>
+        <Link to="/discover"><Button variant="outline">Back to Discover</Button></Link>
       </div>
     );
   }
@@ -135,14 +135,14 @@ const Inquiry = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <SeoHead title="Contact Seller | PlayMoreTCG" description="Send a message to the seller about this card." />
+      <SeoHead title="Message Collector | PlayMoreTCG" description="Send a message to the collector about this card." />
 
       <header className="border-b border-border/60 bg-background sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link to="/" className="text-lg font-black tracking-tight text-foreground">PlayMoreTCG</Link>
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Handshake className="h-3.5 w-3.5" />
-            <span className="text-xs font-medium">Direct Deal</span>
+            <Users className="h-3.5 w-3.5" />
+            <span className="text-xs font-medium">Community Connection</span>
           </div>
         </div>
       </header>
@@ -152,21 +152,21 @@ const Inquiry = () => {
           {/* Left: Message Form */}
           <div className="lg:col-span-7 py-8 lg:pr-12 lg:border-r border-border/40">
             <button
-              onClick={() => navigate("/scanner")}
+              onClick={() => navigate(`/card/${listing.id}`)}
               className="text-xs text-primary font-bold hover:underline flex items-center gap-1 mb-6"
             >
-              <ArrowLeft className="h-3 w-3" /> Back to listing
+              <ArrowLeft className="h-3 w-3" /> Back to card details
             </button>
 
-            <h1 className="text-2xl font-black tracking-tight mb-1">Contact Seller</h1>
+            <h1 className="text-2xl font-black tracking-tight mb-1">Message Collector</h1>
             <p className="text-sm text-muted-foreground mb-6">
-              Send a message about this item. You and the seller can discuss pricing, shipping, and payment on your own terms.
+              Send a message about this card. You and the collector can discuss trades, details, and connections on your own terms.
             </p>
 
             {!user && (
               <div className="rounded-lg border border-border/60 p-4 mb-6 bg-muted/20">
                 <p className="text-sm text-foreground">
-                  <Link to="/auth" className="text-primary font-bold hover:underline">Sign in</Link> to message the seller.
+                  <Link to="/auth" className="text-primary font-bold hover:underline">Sign in</Link> to message the collector.
                 </p>
               </div>
             )}
@@ -175,7 +175,7 @@ const Inquiry = () => {
               <div>
                 <label className="text-xs font-bold text-muted-foreground mb-1.5 block">Your Message</label>
                 <Textarea
-                  placeholder={`Hi! I'm interested in your ${listing.card_name}. Is this still available?`}
+                  placeholder={`Hi! I'm interested in your ${listing.card_name}. Can we talk more about it?`}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   rows={5}
@@ -193,16 +193,16 @@ const Inquiry = () => {
                 ) : (
                   <MessageSquare className="h-4 w-4 mr-2" />
                 )}
-                Send Message to Seller
+                Send Message to Collector
               </Button>
             </div>
 
-            {/* Trust signals */}
+            {/* Social signals */}
             <div className="grid grid-cols-3 gap-3 mt-8">
               {[
-                { icon: Handshake, label: "Deal Directly", desc: "Negotiate your own terms" },
-                { icon: Shield, label: "Verified Sellers", desc: "All shops are verified" },
-                { icon: Users, label: "Community First", desc: "Player-to-player trading" },
+                { icon: Handshake, label: "Direct Trade", desc: "Negotiate your own terms" },
+                { icon: Users, label: "Community", desc: "No hidden fees or middleman" },
+                { icon: Shield, label: "Secure Chat", desc: "Safe player-to-player talk" },
               ].map(({ icon: Icon, label, desc }) => (
                 <div key={label} className="flex flex-col items-center gap-1.5 p-3 rounded-lg bg-muted/20 border border-border/40 text-center">
                   <Icon className="h-4 w-4 text-primary" />
@@ -236,11 +236,11 @@ const Inquiry = () => {
 
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Listed Price</span>
+                <span className="text-muted-foreground">Asking Value</span>
                 <span className="font-black text-foreground">${listing.price.toFixed(2)}</span>
               </div>
               <p className="text-[10px] text-muted-foreground leading-relaxed">
-                This is the seller's listed price. Final price, shipping, and payment method are arranged between you and the seller via messaging.
+                This value is for reference. Discussions about trades, shipping, and sharing happen directly between you and the collector.
               </p>
             </div>
 
@@ -248,26 +248,26 @@ const Inquiry = () => {
 
             {listing.shops && (
               <Link
-                to={`/shop/${listing.shops.slug}`}
+                to={`/gallery/${listing.shops.slug}`}
                 className="flex items-center gap-3 p-3 rounded-lg border border-border/40 hover:border-primary/30 hover:bg-muted/30 transition-all group"
               >
                 <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                  <Store className="h-5 w-5 text-primary" />
+                  <User className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-black group-hover:text-primary transition-colors">{listing.shops.name}</p>
-                  <p className="text-[9px] text-muted-foreground">View seller's shop →</p>
+                  <p className="text-[9px] text-muted-foreground">View collector's gallery →</p>
                 </div>
               </Link>
             )}
 
             <div className="mt-6 p-4 rounded-lg bg-primary/5 border border-primary/10">
-              <h4 className="text-[10px] font-black text-primary uppercase tracking-widest mb-1.5">How it works</h4>
+              <h4 className="text-[10px] font-black text-primary uppercase tracking-widest mb-1.5">How Social Collecting Works</h4>
               <ol className="text-[10px] text-muted-foreground space-y-1.5 list-decimal list-inside">
-                <li>Send a message expressing your interest</li>
-                <li>Discuss details with the seller via chat</li>
-                <li>Agree on price, shipping & payment method</li>
-                <li>Complete the transaction on your terms</li>
+                <li>Send a message to start a conversation</li>
+                <li>Chat directly with the collector</li>
+                <li>Share details about the card or collection</li>
+                <li>Build your network of fellow players</li>
               </ol>
             </div>
           </div>

@@ -58,7 +58,7 @@ const ManualDeckBuilder = () => {
 
   const importCards = useCallback((cards: any[]) => {
     setManualDeck(prev => {
-      let updated = [...prev];
+      const updated = [...prev];
       for (const card of cards) {
         const existing = updated.find(c => c.card_id === card.card_id);
         if (existing) {

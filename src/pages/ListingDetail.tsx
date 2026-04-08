@@ -9,10 +9,9 @@ import { Separator } from "@/components/ui/separator";
 import {
   ArrowLeft,
   MessageSquare,
-  Store,
+  User,
   Loader2,
   Shield,
-  Truck,
   Clock,
   ChevronRight,
   Tag,
@@ -133,26 +132,26 @@ const ListingDetail = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SeoHead
-        title={`${listing.card_name} — $${listing.price.toFixed(2)} | PlayMoreTCG`}
-        description={`Buy ${listing.card_name}${listing.card_set ? ` (${listing.card_set})` : ""} in ${conditionLabel} condition for $${listing.price.toFixed(2)} on PlayMoreTCG.`}
+        title={`${listing.card_name} — shared by ${listing.shops?.name || 'Collector'} | PlayMoreTCG`}
+        description={`Check out ${listing.card_name} in ${listing.shops?.name || 'a collector'}'s gallery on PlayMoreTCG.`}
         ogImage={listing.card_image_url || undefined}
-        ogUrl={`https://scan-craft-deck.lovable.app/marketplace/card/${listing.id}`}
+        ogUrl={`https://scan-craft-deck.lovable.app/card/${listing.id}`}
       />
       <PublicNavbar />
 
       <main className="flex-1 px-4 py-6 sm:px-6 max-w-6xl mx-auto w-full">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-xs text-muted-foreground mb-5 overflow-x-auto">
-          <Link to="/" className="hover:text-foreground transition-colors shrink-0">Marketplace</Link>
+          <Link to="/discover" className="hover:text-foreground transition-colors shrink-0">Discover</Link>
           <ChevronRight className="h-3 w-3 shrink-0" />
-          <Link to={`/marketplace/${listing.game}`} className="hover:text-foreground transition-colors shrink-0">
+          <Link to={`/discover?game=${listing.game}`} className="hover:text-foreground transition-colors shrink-0">
             {GAME_LABELS[listing.game] || listing.game}
           </Link>
           {listing.shops && (
             <>
               <ChevronRight className="h-3 w-3 shrink-0" />
-              <Link to={`/shop/${listing.shops.slug}`} className="hover:text-foreground transition-colors shrink-0">
-                {listing.shops.name}
+              <Link to={`/gallery/${listing.shops.slug}`} className="hover:text-foreground transition-colors shrink-0">
+                {listing.shops.name}'s Gallery
               </Link>
             </>
           )}
@@ -174,12 +173,12 @@ const ListingDetail = () => {
                 {GAME_LABELS[listing.game] || listing.game}
               </Badge>
             </div>
-            {/* Trust signals */}
+            {/* Social Trust signals */}
             <div className="grid grid-cols-3 gap-2 w-full max-w-[360px]">
               {[
-                { icon: Shield, label: "Buyer Protection" },
-                { icon: Truck, label: "Fast Shipping" },
-                { icon: Eye, label: "Verified Listing" },
+                { icon: Shield, label: "Community Trust" },
+                { icon: MessageSquare, label: "Direct Chat" },
+                { icon: Eye, label: "Verified Card" },
               ].map(({ icon: Icon, label }) => (
                 <div key={label} className="flex flex-col items-center gap-1 p-2.5 rounded-lg bg-muted/30 border border-border/40">
                   <Icon className="h-3.5 w-3.5 text-primary" />
@@ -208,17 +207,17 @@ const ListingDetail = () => {
                   <Badge variant="secondary" className="text-[9px] font-bold">{listing.rarity}</Badge>
                 )}
                 <span className="text-[9px] text-muted-foreground flex items-center gap-1">
-                  <Clock className="h-2.5 w-2.5" /> Listed {timeAgo}
+                  <Clock className="h-2.5 w-2.5" /> Shared {timeAgo}
                 </span>
               </div>
             </div>
 
-            {/* Price & Buy Card */}
+            {/* Interest Card */}
             <Card className="border-primary/20 shadow-md">
               <CardContent className="p-5 space-y-4">
                 <div className="flex items-end justify-between">
                   <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-0.5">Price</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-0.5">Estimated Value</p>
                     <p className="text-4xl font-black text-primary tracking-tight">${listing.price.toFixed(2)}</p>
                   </div>
                   <div className="text-right">
@@ -235,43 +234,43 @@ const ListingDetail = () => {
                   onClick={() => handleContact()}
                   disabled={listing.user_id === user?.id}
                 >
-                  {listing.user_id === user?.id ? "Your listing" : (
+                  {listing.user_id === user?.id ? "This is your card" : (
                     <>
-                      <MessageSquare className="mr-2 h-4 w-4" /> I'm Interested — Message Seller
+                      <MessageSquare className="mr-2 h-4 w-4" /> Message Collector
                     </>
                   )}
                 </Button>
 
                 {!user && (
                   <p className="text-[10px] text-center text-muted-foreground">
-                    <Link to="/auth" className="text-primary font-bold hover:underline">Sign in</Link> to message this seller
+                    <Link to="/auth" className="text-primary font-bold hover:underline">Sign in</Link> to message this collector
                   </p>
                 )}
               </CardContent>
             </Card>
 
-            {/* Seller Notes */}
+            {/* Collector Notes */}
             {listing.notes && (
               <Card>
                 <CardContent className="p-4">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-2">Seller Notes</p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-2">Collector's Notes</p>
                   <p className="text-sm text-foreground/80 leading-relaxed">{listing.notes}</p>
                 </CardContent>
               </Card>
             )}
 
-            {/* Shop Card */}
+            {/* Collector Profile Card */}
             {listing.shops && (
               <Link
-                to={`/shop/${listing.shops.slug}`}
+                to={`/gallery/${listing.shops.slug}`}
                 className="flex items-center gap-4 p-4 rounded-xl border border-border/60 hover:border-primary/30 hover:bg-muted/30 transition-all group"
               >
                 <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/15 transition-colors">
-                  <Store className="h-6 w-6 text-primary" />
+                  <User className="h-6 w-6 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-black group-hover:text-primary transition-colors">{listing.shops.name}</p>
-                  <p className="text-[10px] text-muted-foreground">View all cards from this seller →</p>
+                  <p className="text-[10px] text-muted-foreground">View collector's gallery →</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
               </Link>

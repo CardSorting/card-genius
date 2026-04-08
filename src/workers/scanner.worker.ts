@@ -9,31 +9,37 @@ self.onmessage = async (e: MessageEvent) => {
 
   try {
     switch (type) {
-      case 'calculatePhash':
+      case 'calculatePhash': {
         const phash = await calculatePhash(imageData);
         self.postMessage({ type: 'phashResult', result: phash });
         break;
-      case 'rectifyHomography':
+      }
+      case 'rectifyHomography': {
         const rectified = await rectifyHomography(imageData);
         self.postMessage({ type: 'rectifyResult', result: rectified });
         break;
-      case 'findCorners':
+      }
+      case 'findCorners': {
         const corners = await findCorners(imageData);
         self.postMessage({ type: 'cornersResult', result: corners });
         break;
-      case 'analyzeImage':
+      }
+      case 'analyzeImage': {
         const stats = await analyzeImage(imageData);
         self.postMessage({ type: 'analyzeResult', result: stats });
         break;
-      case 'detectGlint':
+      }
+      case 'detectGlint': {
         const glint = await detectGlint(imageData);
         self.postMessage({ type: 'glintResult', result: glint });
         break;
+      }
       default:
         console.warn(`[ScannerWorker] Unknown message type: ${type}`);
     }
-  } catch (err: any) {
-    self.postMessage({ type: 'error', error: err.message });
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    self.postMessage({ type: 'error', error });
   }
 };
 
@@ -65,7 +71,18 @@ async function detectGlint(bitmap: ImageBitmap): Promise<number> {
   return (glintPixels / 10000) * 100;
 }
 
-async function analyzeImage(bitmap: ImageBitmap): Promise<any> {
+interface ImageStats {
+  brightness: number;
+  glare: number;
+  blur: number;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+async function analyzeImage(bitmap: ImageBitmap): Promise<ImageStats> {
   const canvas = new OffscreenCanvas(128, 128);
   const ctx = canvas.getContext('2d');
   if (!ctx) return { brightness: 0, blur: 0, glare: 0 };
@@ -128,7 +145,7 @@ async function calculatePhash(bitmap: ImageBitmap): Promise<string> {
   return hash;
 }
 
-async function findCorners(bitmap: ImageBitmap): Promise<any | null> {
+async function findCorners(bitmap: ImageBitmap): Promise<Point[] | null> {
   const size = 100;
   const canvas = new OffscreenCanvas(size, size);
   const ctx = canvas.getContext('2d');
@@ -179,7 +196,7 @@ async function rectifyHomography(bitmap: ImageBitmap): Promise<ImageBitmap | nul
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  const drawTriangle = (p0:any, p1:any, p2:any, t0:any, t1:any, t2:any) => {
+  const drawTriangle = (p0: Point, p1: Point, p2: Point, t0: Point, t1: Point, t2: Point) => {
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(t0.x, t0.y);
@@ -203,7 +220,7 @@ async function rectifyHomography(bitmap: ImageBitmap): Promise<ImageBitmap | nul
     ctx.restore();
   };
 
-  const [tl, tr, br, bl] = corners.map((c:any) => ({x: c.x * bitmap.width, y: c.y * bitmap.height}));
+  const [tl, tr, br, bl] = corners.map((c: Point) => ({x: c.x * bitmap.width, y: c.y * bitmap.height}));
   const [d_tl, d_tr, d_br, d_bl] = [
     {x:0, y:0}, {x:500, y:0}, {x:500, y:700}, {x:0, y:700}
   ];

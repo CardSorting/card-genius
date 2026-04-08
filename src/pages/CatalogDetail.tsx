@@ -10,7 +10,6 @@ import {
     ChevronLeft,
     Loader2,
     Plus,
-    ShoppingCart,
     TrendingUp,
     Info,
     Layers,
@@ -109,12 +108,8 @@ export default function CatalogDetail() {
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
 
-                    <Button onClick={handleAdd} className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-black font-black uppercase tracking-widest text-xs shadow-xl shadow-primary/20">
+                    <Button onClick={handleAdd} className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-black font-black uppercase tracking_widest text-xs shadow-xl shadow-primary/20">
                         <Plus className="mr-2 h-5 w-5" /> Add to Collection
-                    </Button>
-
-                    <Button variant="outline" className="w-full h-14 rounded-2xl border-white/10 font-black uppercase tracking-widest text-xs bg-white/5">
-                        <ShoppingCart className="mr-2 h-4 w-4" /> Marketplace Listings
                     </Button>
                 </div>
 

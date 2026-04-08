@@ -142,121 +142,14 @@ const Scanner = () => {
   const workerRef = useRef<Worker | null>(null);
   const lastHintTime = useRef<number>(0);
   const isScanningRef = useRef<boolean>(false);
+  const rafIdRef = useRef<number>(0);
   
   const ocrVotes = useRef<Record<string, number>>({});
   const lastVotedCard = useRef<string | null>(null);
   const consecutiveVotes = useRef<number>(0);
 
-  useEffect(() => {
-    const handleTriggerManual = () => {
-      console.log("[Scanner] Manual search triggered via UI");
-      handleManualSearch();
-    };
-    window.addEventListener('triggerManualSearch', handleTriggerManual);
-    return () => window.removeEventListener('triggerManualSearch', handleTriggerManual);
-  }, [game]);
+  // (useEffect for TriggerManual and processFrame moved to bottom to resolve hoisting)
 
-  useEffect(() => {
-    // Phase 7: Initialize Worker
-    workerRef.current = new Worker(new URL('../workers/scanner.worker.ts', import.meta.url), { type: 'module' });
-    
-    return () => {
-      workerRef.current?.terminate();
-    };
-  }, []);
-
-  // Worker task helper
-  const runWorkerCV = (type: string, data: string | ImageBitmap): Promise<any> => {
-    return new Promise((resolve, reject) => {
-      if (!workerRef.current) return reject(new Error("Worker not initialized"));
-      
-      const onMsg = (e: MessageEvent) => {
-        if (e.data.type === 'error') {
-          workerRef.current?.removeEventListener('message', onMsg);
-          reject(new Error(e.data.error));
-        } else if (e.data.type.endsWith('Result')) {
-          workerRef.current?.removeEventListener('message', onMsg);
-          resolve(e.data.result);
-        }
-      };
-      
-      workerRef.current.addEventListener('message', onMsg);
-      workerRef.current.postMessage({ type, imageData: data });
-    });
-  };
-
-  // Real-time corner hinting loop
-  useEffect(() => {
-    if (scanStatus !== 'idle' || !cameraActive) {
-      setCornerHints(null);
-      return;
-    }
-
-    let rafId: number;
-    const processFrame = async () => {
-      const now = Date.now();
-      if (now - lastHintTime.current > 150 && videoRef.current && canvasRef.current && !isScanningRef.current) {
-        lastHintTime.current = now;
-        try {
-          const bitmap = await createImageBitmap(videoRef.current);
-          
-          // 1. CV Task: Find Corners
-          const corners = await runWorkerCV('findCorners', bitmap);
-          setCornerHints(corners);
-
-          // 2. CV Task: Analyze Stats (Brightness, Blur, Glare)
-          const stats = await runWorkerCV('analyzeImage', bitmap);
-          setBrightnessWarning(stats.brightness < 45);
-          setGlareWarning(stats.glare > 5);
-          setFrameStability(stats.blur > 10 ? 1 : 0);
-          
-          if (corners) {
-            // Check proximity based on corner spread
-            const dx = Math.abs(corners[1].x - corners[0].x);
-            setProximityWarning(dx < 0.35);
-          }
-
-          // 3. CV Task: Glint Detection (Foil Detect)
-          const glint = await runWorkerCV('detectGlint', bitmap);
-          if (glint > 2) setIsFoilDetected(true);
-
-          // 4. Phase 9: Temporal OCR Voting
-          if (scanStatus === 'idle' && corners) {
-            const ocrResult = await extractCardText(originalDataUrl(videoRef.current));
-            if (ocrResult && ocrResult.name) {
-              const name = ocrResult.name;
-              if (name === lastVotedCard.current) {
-                consecutiveVotes.current++;
-              } else {
-                lastVotedCard.current = name;
-                consecutiveVotes.current = 1;
-              }
-
-              if (consecutiveVotes.current >= 3) {
-                console.log(`[Scanner] Temporal Stability reached for: ${name}. Triggering auto-scan.`);
-                executeScan('auto', originalDataUrl(videoRef.current));
-                consecutiveVotes.current = 0;
-              }
-            }
-          }
-        } catch (e) {
-          // Non-fatal
-        }
-      }
-      rafId = requestAnimationFrame(processFrame);
-    };
-
-    const originalDataUrl = (video: HTMLVideoElement) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext('2d')?.drawImage(video, 0, 0);
-      return canvas.toDataURL('image/jpeg', 0.8);
-    };
-
-    rafId = requestAnimationFrame(processFrame);
-    return () => cancelAnimationFrame(rafId);
-  }, [scanStatus, cameraActive]);
 
   useEffect(() => {
     if (!lastAdded) return;
@@ -378,7 +271,7 @@ const Scanner = () => {
       userPhotoUrl = await uploadUserPhoto(capturedPhotoDataUrl);
     }
 
-    const finalGame = (detectedGame as any) || game;
+    const finalGame = detectedGame || game;
     const destinationName = subcollections?.find(s => s.id === scanToSubcollection)?.name || "Vault";
 
     addCard.mutate({
@@ -413,7 +306,7 @@ const Scanner = () => {
     hasMovedRef.current = false;
     triggerHaptic("success");
     if (successSound.current) successSound.current.play().catch(() => { });
-  }, [addCard, game, uploadUserPhoto, toast, scanToSubcollection, subcollections]);
+  }, [addCard, game, uploadUserPhoto, scanToSubcollection, subcollections]);
 
   const addToRingBuffer = (hash: string) => {
     const buffer = scanRingBuffer.current;
@@ -422,6 +315,68 @@ const Scanner = () => {
       if (buffer.length > 5) buffer.pop();
     }
   };
+
+  const handleScanResults = useCallback((data: { candidates?: ScanCandidate[] }, capturedUrl: string, detectedGame?: string, phash?: string | null) => {
+    if (data.candidates && data.candidates.length > 0) {
+      const top = data.candidates[0];
+      if (top.confidence >= 0.85) {
+        const marketPrice = top.prices?.usd || top.prices?.tcgplayer || top.prices?.eur || null;
+        setLastAutoAddedMarketPrice(marketPrice);
+        if (marketPrice) setLastAddedPrice(marketPrice);
+        addCardToCollection(top, capturedUrl, marketPrice ? parseFloat(marketPrice) : undefined, detectedGame);
+        
+        // Cache for future instant local matches (Local Metadata Cache)
+        if (phash) {
+          setCachedScan(phash, data);
+          addToRingBuffer(phash);
+        }
+
+        // Phase 8: Session-Aware Batch Hydration (Predictive Resilience)
+        // If we found a set, pre-fetch other cards from it to the hot cache
+        const firstCandidate = data.candidates?.[0];
+        if (firstCandidate && firstCandidate.card_set && detectedGame && detectedGame !== 'sports') {
+          console.log(`[Scanner] Batch Hydrating set: ${firstCandidate.card_set}`);
+          supabase
+            .from("global_scans")
+            .select("*")
+            .eq("game", detectedGame)
+            .eq("card_set", firstCandidate.card_set)
+            .limit(50)
+            .then(({ data: setCards }) => {
+              if (setCards && setCards.length > 0) {
+                const hotCache = JSON.parse(localStorage.getItem("scanner_hot_cache") || '{"data":[]}');
+                const newCache = {
+                  data: [...setCards, ...hotCache.data].slice(0, 200),
+                  timestamp: Date.now()
+                };
+                localStorage.setItem("scanner_hot_cache", JSON.stringify(newCache));
+              }
+            });
+        }
+
+        setFrozenFrame(null);
+        setCapturedPhotoDataUrl(null);
+        setScanStatus('idle');
+      } else {
+        // Store the detected game in each candidate for manual adding later
+        const enrichedCandidates = data.candidates.map(c => ({
+          ...c,
+          detectedGame: detectedGame
+        }));
+        setCandidates(enrichedCandidates);
+        setScanStatus('candidates');
+        isScanningRef.current = false;
+        triggerHaptic("success");
+      }
+    } else {
+      isScanningRef.current = false;
+      toast({ title: "Scan failed", description: "No card detected. Try again with better lighting or zoom in.", variant: "destructive" });
+      triggerHaptic("error");
+      setScanStatus('error');
+      setFrozenFrame(null);
+      setCapturedPhotoDataUrl(null);
+    }
+  }, [addCardToCollection, toast, setLastAutoAddedMarketPrice, setLastAddedPrice, setCachedScan, setAiTip, setFrozenFrame, setCapturedPhotoDataUrl, setScanStatus, setCandidates]);
 
   const executeScan = useCallback(async (source: 'auto' | 'manual' | 'upload', uploadDataUrl?: string) => {
     if (scanStatus !== 'idle' && scanStatus !== 'error') return;
@@ -469,7 +424,7 @@ const Scanner = () => {
       isScanningRef.current = true;
       // Phase 7: Perspective Rectification (WebWorker Offloaded)
       const bitmap = await createImageBitmap(videoRef.current!);
-      const rectifiedBitmap = await runWorkerCV('rectifyHomography', bitmap);
+      const rectifiedBitmap = await runWorkerCV<ImageBitmap>('rectifyHomography', bitmap);
       
       let processedUrl;
       if (rectifiedBitmap) {
@@ -482,10 +437,10 @@ const Scanner = () => {
         processedUrl = originalDataUrl;
       }
 
-      processedUrl = await resizeImage(processedUrl, 800);
+      processedUrl = await resizeImage(processedUrl as string, 800);
       processedUrl = await enhanceImage(processedUrl);
 
-      const currentHash = await runWorkerCV('calculatePhash', await createImageBitmap(videoRef.current!));
+      const currentHash = await runWorkerCV<string>('calculatePhash', await createImageBitmap(videoRef.current!));
 
       // Duplicate check
       if (scanRingBuffer.current.some(h => compareHashes(h, currentHash) > 0.96)) {
@@ -504,7 +459,7 @@ const Scanner = () => {
       if (cached) {
         lastScannedHash.current = currentHash;
         addToRingBuffer(currentHash);
-        handleScanResults(cached, originalDataUrl, game, currentHash);
+        handleScanResults(cached, originalDataUrl as string, game, currentHash);
         if (processingSound.current) {
           processingSound.current.pause();
           processingSound.current.currentTime = 0;
@@ -535,7 +490,7 @@ const Scanner = () => {
       }
 
       // 4. Remote Scan (Optimized with OCR hint and pHash)
-      let scanResponse = await supabase.functions.invoke("scan-card", { 
+      const scanResponse = await supabase.functions.invoke("scan-card", { 
         body: { 
           image: processedUrl, 
           game,
@@ -549,13 +504,13 @@ const Scanner = () => {
         throw scanResponse.error;
       }
 
-      let scanData = scanResponse.data;
+      const scanData = scanResponse.data;
       const detectedGame = scanData.detectedGame;
 
       // Phase 4: OCR Logic Synthesis for TCG
       if (ocrResult?.name && scanData.candidates?.length > 0) {
         const normOcr = ocrResult.name.toLowerCase();
-        const matchedIdx = scanData.candidates.findIndex((c: any) => 
+        const matchedIdx = scanData.candidates.findIndex((c: ScanCandidate) => 
           c.card_name.toLowerCase().includes(normOcr) || normOcr.includes(c.card_name.toLowerCase())
         );
         if (matchedIdx !== -1) {
@@ -582,7 +537,7 @@ const Scanner = () => {
           needs_identification: true,
           quantity: 1,
         }, {
-          onSuccess: (data: any) => {
+          onSuccess: (data: { id: string }) => {
             // 3. Redirect to identify page
             const cardId = data.id;
             console.log(`[Scanner] Placeholder created with ID: ${cardId}. Redirecting...`);
@@ -601,7 +556,7 @@ const Scanner = () => {
         if (scanData.tip) setAiTip(scanData.tip);
       }
       
-      handleScanResults(scanData, originalDataUrl, detectedGame, currentHash);
+      handleScanResults(scanData, originalDataUrl as string, detectedGame, currentHash);
       if (processingSound.current) {
         processingSound.current.pause();
         processingSound.current.currentTime = 0;
@@ -643,122 +598,9 @@ const Scanner = () => {
 
       toast({ title: errorTitle, description: errorMessage, variant: "destructive" });
     }
-  }, [scanStatus, game, toast, addCardToCollection]);
+  }, [scanStatus, game, toast, addCardToCollection, videoRef, canvasRef, brightnessWarning, runWorkerCV, uploadUserPhoto, addCard, navigate, handleScanResults]);
 
-  // Frame Analysis Loop for Visual Hints (Non-blocking)
-  // Accelerometer for perspective guidance
-  useEffect(() => {
-    if (!cameraActive || !window.DeviceOrientationEvent) return;
-
-    const handleOrientation = (e: DeviceOrientationEvent) => {
-      // Check if phone is relatively flat (beta and gamma near 0)
-      const isTilted = Math.abs(e.beta || 0) > 15 || Math.abs(e.gamma || 0) > 15;
-      setTiltWarning(isTilted);
-    };
-
-    window.addEventListener("deviceorientation", handleOrientation);
-    return () => window.removeEventListener("deviceorientation", handleOrientation);
-  }, [cameraActive]);
-
-  // Frame Analysis Loop for Visual Hints (Non-blocking)
-  useEffect(() => {
-    // Legacy checkFrameStability removed (handled by processFrame raf loop)
-  }, []);
-
-  const handleScanResults = useCallback((data: { candidates?: ScanCandidate[] }, capturedUrl: string, detectedGame?: string, phash?: string | null) => {
-    if (data.candidates?.length > 0) {
-      const top = data.candidates[0];
-      if (top.confidence >= 0.85) {
-        const marketPrice = top.prices?.usd || top.prices?.tcgplayer || top.prices?.eur || null;
-        setLastAutoAddedMarketPrice(marketPrice);
-        if (marketPrice) setLastAddedPrice(marketPrice);
-        addCardToCollection(top, capturedUrl, marketPrice ? parseFloat(marketPrice) : undefined, detectedGame);
-        
-        // Cache for future instant local matches (Local Metadata Cache)
-        if (phash) {
-          setCachedScan(phash, data);
-          addToRingBuffer(phash);
-        }
-
-        // Phase 8: Session-Aware Batch Hydration (Predictive Resilience)
-        // If we found a set, pre-fetch other cards from it to the hot cache
-        const firstCandidate = data.candidates?.[0];
-        if (firstCandidate && firstCandidate.card_set && detectedGame && detectedGame !== 'sports') {
-          console.log(`[Scanner] Batch Hydrating set: ${firstCandidate.card_set}`);
-          supabase
-            .from("global_scans")
-            .select("*")
-            .eq("game", detectedGame as any)
-            .eq("card_set", firstCandidate.card_set)
-            .limit(50)
-            .then(({ data: setCards }) => {
-              if (setCards && setCards.length > 0) {
-                const hotCache = JSON.parse(localStorage.getItem("scanner_hot_cache") || '{"data":[]}');
-                const newCache = {
-                  data: [...setCards, ...hotCache.data].slice(0, 200),
-                  timestamp: Date.now()
-                };
-                localStorage.setItem("scanner_hot_cache", JSON.stringify(newCache));
-              }
-            });
-        }
-
-        setFrozenFrame(null);
-        setCapturedPhotoDataUrl(null);
-        setScanStatus('idle');
-      } else {
-        // Store the detected game in each candidate for manual adding later
-        const enrichedCandidates = data.candidates.map(c => ({
-          ...c,
-          detectedGame: detectedGame
-        }));
-        setCandidates(enrichedCandidates);
-        setScanStatus('candidates');
-        isScanningRef.current = false;
-        triggerHaptic("success");
-      }
-    } else {
-      isScanningRef.current = false;
-      toast({ title: "Scan failed", description: "No card detected. Try again with better lighting or zoom in.", variant: "destructive" });
-      triggerHaptic("error");
-      setScanStatus('error');
-      setFrozenFrame(null);
-      setCapturedPhotoDataUrl(null);
-    }
-  }, [addCardToCollection, game, toast]);
-
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      const dataUrl = ev.target?.result as string;
-      await executeScan('upload', dataUrl);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
-  };
-
-  const handleManualAdd = (card: ScanCandidate & { detectedGame?: string }) => {
-    let finalPrice: number | undefined = undefined;
-    if (manualPrice) {
-      finalPrice = parseFloat(manualPrice);
-    } else {
-      const marketPrice = card.prices?.usd || card.prices?.tcgplayer || card.prices?.eur;
-      if (marketPrice) finalPrice = parseFloat(marketPrice);
-    }
-
-    addCardToCollection(card, capturedPhotoDataUrl || undefined, isNaN(finalPrice as any) ? undefined : finalPrice, card.detectedGame, quantity);
-    setCandidates([]);
-    setSelectedCard(null);
-    setFrozenFrame(null);
-    setCapturedPhotoDataUrl(null);
-    setManualPrice("");
-    setQuantity(1); // Reset quantity after adding
-  };
-
-  const handleManualSearch = async () => {
+  const handleManualSearch = useCallback(async () => {
     // 1. Capture current frame
     if (!videoRef.current || !canvasRef.current) return;
     const canvas = canvasRef.current;
@@ -783,22 +625,133 @@ const Scanner = () => {
       needs_identification: true,
       quantity: 1,
     }, {
-      onSuccess: (data: any) => {
+      onSuccess: (data: { id: string }) => {
         navigate(`/manual-identify/${data.id}`);
       },
       onError: () => {
         setScanStatus('idle');
       }
     });
-  };
+  }, [videoRef, canvasRef, game, uploadUserPhoto, addCard, navigate]);
 
-  const resetScan = useCallback(() => {
-    setCandidates([]);
-    setSelectedCard(null);
-    setFrozenFrame(null);
-    setCapturedPhotoDataUrl(null);
-    setScanStatus('idle');
+  useEffect(() => {
+    const handleTriggerManual = () => {
+      console.log("[Scanner] Manual search triggered via UI");
+      handleManualSearch();
+    };
+    window.addEventListener('triggerManualSearch', handleTriggerManual);
+    return () => window.removeEventListener('triggerManualSearch', handleTriggerManual);
+  }, [handleManualSearch]);
+
+  // Worker task helper
+  const runWorkerCV = useCallback(<T,>(type: string, data: string | ImageBitmap): Promise<T> => {
+    return new Promise((resolve, reject) => {
+      if (!workerRef.current) return reject(new Error("Worker not initialized"));
+      
+      const onMsg = (e: MessageEvent) => {
+        if (e.data.type === 'error') {
+          workerRef.current?.removeEventListener('message', onMsg);
+          reject(new Error(e.data.error));
+        } else if (e.data.type.endsWith('Result')) {
+          workerRef.current?.removeEventListener('message', onMsg);
+          resolve(e.data.result);
+        }
+      };
+      
+      workerRef.current.addEventListener('message', onMsg);
+      workerRef.current.postMessage({ type, imageData: data });
+    });
   }, []);
+
+  useEffect(() => {
+    // Phase 7: Initialize Worker
+    workerRef.current = new Worker(new URL('../workers/scanner.worker.ts', import.meta.url), { type: 'module' });
+    
+    return () => {
+      workerRef.current?.terminate();
+    };
+  }, []);
+
+  // Real-time corner hinting loop
+  useEffect(() => {
+    if (scanStatus !== 'idle' || !cameraActive) {
+      setCornerHints(null);
+      return;
+    }
+
+    const processFrame = async () => {
+      const now = Date.now();
+      if (now - lastHintTime.current > 150 && videoRef.current && canvasRef.current && !isScanningRef.current) {
+        lastHintTime.current = now;
+        try {
+          const bitmap = await createImageBitmap(videoRef.current);
+          
+          // 1. CV Task: Find Corners
+          const corners = await runWorkerCV<{x:number, y:number}[]>('findCorners', bitmap);
+          setCornerHints(corners);
+
+          // 2. CV Task: Analyze Stats (Brightness, Blur, Glare)
+          const stats = await runWorkerCV<{brightness:number, glare:number, blur:number}>('analyzeImage', bitmap);
+          setBrightnessWarning(stats.brightness < 45);
+          setGlareWarning(stats.glare > 5);
+          setFrameStability(stats.blur > 10 ? 1 : 0);
+          
+          if (corners) {
+            // Check proximity based on corner spread
+            const dx = Math.abs(corners[1].x - corners[0].x);
+            setProximityWarning(dx < 0.35);
+          }
+
+          // 3. CV Task: Glint Detection (Foil Detect)
+          const glint = await runWorkerCV<number>('detectGlint', bitmap);
+          if (glint > 2) setIsFoilDetected(true);
+
+          // 4. Phase 9: Temporal OCR Voting
+          if (scanStatus === 'idle' && corners) {
+            const originalDataUrlLocal = (video: HTMLVideoElement) => {
+              const canvas = document.createElement('canvas');
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              canvas.getContext('2d')?.drawImage(video, 0, 0);
+              return canvas.toDataURL('image/jpeg', 0.8);
+            };
+
+            const ocrResult = await extractCardText(originalDataUrlLocal(videoRef.current));
+            if (ocrResult && ocrResult.name) {
+              const name = ocrResult.name;
+              if (name === lastVotedCard.current) {
+                consecutiveVotes.current++;
+              } else {
+                lastVotedCard.current = name;
+                consecutiveVotes.current = 1;
+              }
+
+              if (consecutiveVotes.current >= 3) {
+                console.log(`[Scanner] Temporal Stability reached for: ${name}. Triggering auto-scan.`);
+                executeScan('auto', originalDataUrlLocal(videoRef.current));
+                consecutiveVotes.current = 0;
+              }
+            }
+          }
+        } catch (e) {
+          // Non-fatal
+        }
+      }
+      rafIdRef.current = requestAnimationFrame(processFrame);
+    };
+
+    rafIdRef.current = requestAnimationFrame(processFrame);
+    return () => cancelAnimationFrame(rafIdRef.current);
+  }, [scanStatus, cameraActive, runWorkerCV, executeScan, videoRef, canvasRef]);
+
+  useEffect(() => {
+    const handleTriggerManual = () => {
+      console.log("[Scanner] Manual search triggered via UI");
+      handleManualSearch();
+    };
+    window.addEventListener('triggerManualSearch', handleTriggerManual);
+    return () => window.removeEventListener('triggerManualSearch', handleTriggerManual);
+  }, [handleManualSearch]);
 
   useEffect(() => {
     return () => {

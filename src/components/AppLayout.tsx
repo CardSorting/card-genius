@@ -3,9 +3,8 @@ import { Outlet, NavLink, useNavigate, useLocation, Link } from "react-router-do
 import { useAuth } from "@/hooks/useAuth";
 import { useGameContext } from "@/hooks/useGameContext";
 import { useNotifications } from "@/hooks/useNotifications";
-import { useCart } from "@/hooks/useCart";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, ScanLine, Compass, LogOut, ShoppingCart, Bell, Gavel } from "lucide-react";
+import { LayoutGrid, ScanLine, Compass, LogOut, Bell, Gavel, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { Capacitor } from "@capacitor/core";
@@ -13,14 +12,13 @@ import { Capacitor } from "@capacitor/core";
 const navItems = [
   { to: "/vault", icon: LayoutGrid, label: "Vault" },
   { to: "/scanner", icon: ScanLine, label: "Scan" },
-  { to: "/", icon: Compass, label: "Hub" },
+  { to: "/discover", icon: Compass, label: "Discover" },
   { to: "/judge", icon: Gavel, label: "Judge" },
 ];
 
 const AppLayout = () => {
   const { signOut } = useAuth();
   const { game } = useGameContext();
-  const { count: cartCount } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
   const [showNav, setShowNav] = useState(true);
@@ -72,20 +70,15 @@ const AppLayout = () => {
         <header className="shrink-0 bg-background/80 backdrop-blur-xl pt-safe z-40 border-b border-white/5">
           <div className="flex h-14 items-center justify-between px-4 sm:px-6">
             <div className="flex items-center gap-3">
-              <span className="text-xl font-black tracking-tighter bg-gradient-to-br from-foreground to-foreground/50 bg-clip-text text-transparent">
+              <span className="text-xl font-black tracking-tighter bg-gradient-to-br from-foreground to-foreground/50 bg-clip-text text-transparent cursor-pointer" onClick={() => navigate("/")}>
                 {appName}
               </span>
             </div>
             
             <div className="flex items-center gap-1">
-              <Link to="/cart" onClick={() => triggerHaptic(ImpactStyle.Light)}>
+              <Link to="/messages" onClick={() => triggerHaptic(ImpactStyle.Light)}>
                 <Button variant="ghost" size="icon" className="h-9 w-9 rounded-2xl bg-muted/20 relative active:scale-90 transition-transform">
-                  <ShoppingCart className="h-4 w-4" />
-                  {cartCount > 0 && (
-                    <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-primary text-[9px] font-black text-primary-foreground flex items-center justify-center border-2 border-background shadow-lg">
-                      {cartCount}
-                    </span>
-                  )}
+                  <MessageSquare className="h-4 w-4" />
                 </Button>
               </Link>
 

@@ -161,10 +161,10 @@ const DashboardMarketplace = () => {
       <div className="relative pt-2 pb-6 px-1 space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-            <h1 className="text-4xl font-black tracking-tighter italic">Market</h1>
+            <h1 className="text-4xl font-black tracking-tighter italic">Discover</h1>
             <div className="flex items-center gap-1.5 mt-1">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.2em]">Live</p>
+              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.2em]">Community Feed</p>
             </div>
           </div>
 

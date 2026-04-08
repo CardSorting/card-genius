@@ -155,14 +155,14 @@ serve(async (req: Request) => {
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
     const origin = req.headers.get("origin") || "https://card-genius.lovable.app";
 
-    let lineItems: any[] = [];
-    let orderMetadata: Record<string, string> = {
+    const lineItems: any[] = [];
+    const orderMetadata: Record<string, string> = {
       buyer_id: user.id,
       shipping_method: shipping_method || "standard",
     };
 
     let serverSubtotal = 0;
-    let dbListings: Record<string, any> = {};
+    const dbListings: Record<string, any> = {};
 
     if (listing_id) {
       // Single listing checkout: Fetch current price and status

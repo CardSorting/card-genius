@@ -646,7 +646,7 @@ export const exportToKDEPDF = async (options: { cards: ExportCard[], name: strin
 
         // Finalize and download
         const pdfBytesSaved = await pdfDoc.save();
-        const blob = new Blob([pdfBytesSaved as any], { type: 'application/pdf' });
+        const blob = new Blob([pdfBytesSaved.buffer as ArrayBuffer], { type: 'application/pdf' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
         link.download = `${name.replace(/\s+/g, '_')}_KDE_Decklist.pdf`;

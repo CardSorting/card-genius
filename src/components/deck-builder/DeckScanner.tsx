@@ -175,7 +175,7 @@ export const DeckScanner = ({ onCardScanned, onClose }: DeckScannerProps) => {
       } catch (error: any) {
         console.error("Scan error details:", error);
         let errorMessage = error.message || "An unexpected error occurred.";
-        let errorTitle = "Scan failed";
+        const errorTitle = "Scan failed";
 
         // Attempt to extract a user-friendly message from Supabase Functions errors
         if (error.context?.json) {

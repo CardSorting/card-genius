@@ -32,7 +32,7 @@ export const applyAdaptiveThreshold = (ctx: CanvasRenderingContext2D, width: num
   for (let y = 0; y < height; y++) {
     let rowSum = 0;
     for (let x = 0; x < width; x++) {
-      let pIdx = y * width + x;
+      const pIdx = y * width + x;
       rowSum += grayscale[pIdx];
       if (y === 0) {
         integralImage[pIdx] = rowSum;
@@ -45,7 +45,7 @@ export const applyAdaptiveThreshold = (ctx: CanvasRenderingContext2D, width: num
   // 2. Adaptive Thresholding
   for (let x = 0; x < width; x++) {
     for (let y = 0; y < height; y++) {
-      let pIdx = y * width + x;
+      const pIdx = y * width + x;
       const x1 = Math.max(x - S / 2, 0);
       const x2 = Math.min(x + S / 2, width - 1);
       const y1 = Math.max(y - S / 2, 0);

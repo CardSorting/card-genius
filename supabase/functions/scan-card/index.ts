@@ -589,7 +589,7 @@ serve(async (req: Request) => {
 
     let identifications: Identification[] = [];
     const detectedGame: string = game;
-    let parsed: any = { tip: "Local OCR used" };
+    const parsed: any = { tip: "Local OCR used" };
 
     // --- Identification Logic (Sovereign) ---
     const hasHeuristicMatch = ocrResult && ocrResult.name && ocrResult.name.length > 2 && game !== 'sports';

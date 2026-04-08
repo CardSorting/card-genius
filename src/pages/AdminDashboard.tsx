@@ -2,10 +2,9 @@ import { useState } from "react";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
-import { Loader2, Users, ShoppingBag, Palette, Shield } from "lucide-react";
+import { Loader2, Users, Palette, Shield } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AdminUsers from "@/components/admin/AdminUsers";
-import AdminOrders from "@/components/admin/AdminOrders";
 import AdminArtSubmissions from "@/components/admin/AdminArtSubmissions";
 import AdminSystem from "@/components/admin/AdminSystem";
 import { Settings } from "lucide-react";
@@ -37,7 +36,7 @@ const AdminDashboard = () => {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-foreground">Admin Dashboard</h1>
-              <p className="text-sm text-muted-foreground">Manage users, orders, art submissions, and system tasks</p>
+              <p className="text-sm text-muted-foreground">Manage users, art submissions, and system tasks</p>
             </div>
           </div>
         </div>
@@ -51,10 +50,6 @@ const AdminDashboard = () => {
               <Users className="h-4 w-4" />
               Users
             </TabsTrigger>
-            <TabsTrigger value="orders" className="flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4" />
-              Orders
-            </TabsTrigger>
             <TabsTrigger value="art" className="flex items-center gap-2">
               <Palette className="h-4 w-4" />
               Art Submissions
@@ -67,9 +62,6 @@ const AdminDashboard = () => {
 
           <TabsContent value="users">
             <AdminUsers />
-          </TabsContent>
-          <TabsContent value="orders">
-            <AdminOrders />
           </TabsContent>
           <TabsContent value="art">
             <AdminArtSubmissions />

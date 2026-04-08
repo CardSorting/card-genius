@@ -3,12 +3,12 @@ import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Store, Heart } from "lucide-react";
+import { MessageSquare, User, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { Capacitor } from "@capacitor/core";
 
-type MarketListing = {
+export type MarketListing = {
   id: string;
   shop_id: string;
   price: number;
@@ -19,6 +19,7 @@ type MarketListing = {
   card_set: string | null;
   card_number: string | null;
   rarity: string | null;
+  game: string;
   created_at: string;
   user_id: string;
   shops: { slug: string; name: string } | null;
@@ -44,7 +45,7 @@ const ListingCard = ({ listing, isOwn, onContact }: ListingCardProps) => {
 
   return (
     <Card className="group overflow-hidden rounded-[2rem] border-white/5 bg-card/40 backdrop-blur-sm transition-all duration-300 active:scale-[0.97] hover:shadow-2xl hover:shadow-primary/10">
-      <Link to={`/marketplace/card/${listing.id}`}>
+      <Link to={`/card/${listing.id}`}>
         <div className="relative bg-muted/20 aspect-[2.5/3.5] overflow-hidden">
           <img
             src={listing.card_image_url || "/placeholder.svg"}
@@ -70,7 +71,7 @@ const ListingCard = ({ listing, isOwn, onContact }: ListingCardProps) => {
       
       <CardContent className="p-3.5 space-y-2">
         <div className="space-y-0.5">
-          <Link to={`/marketplace/card/${listing.id}`}>
+          <Link to={`/card/${listing.id}`}>
             <h4 className="text-[13px] font-black truncate leading-tight tracking-tight">
               {listing.card_name}
             </h4>
@@ -94,9 +95,9 @@ const ListingCard = ({ listing, isOwn, onContact }: ListingCardProps) => {
             <Link
               to={`/shop/${listing.shops.slug}`}
               className="h-7 w-7 rounded-full bg-muted/50 flex items-center justify-center border border-white/5 active:scale-90 transition-transform shadow-inner"
-              title={listing.shops.name}
+              title={`${listing.shops.name}'s Collection`}
             >
-              <Store className="h-3 w-3 text-muted-foreground" />
+              <User className="h-3 w-3 text-muted-foreground" />
             </Link>
           )}
         </div>
@@ -113,7 +114,7 @@ const ListingCard = ({ listing, isOwn, onContact }: ListingCardProps) => {
           }}
           disabled={isOwn}
         >
-          {isOwn ? "Owned" : (
+          {isOwn ? "In Your Vault" : (
             <>
               <MessageSquare className="mr-2 h-3.5 w-3.5" /> Message
             </>
@@ -124,5 +125,4 @@ const ListingCard = ({ listing, isOwn, onContact }: ListingCardProps) => {
   );
 };
 
-export { type MarketListing };
 export default ListingCard;
