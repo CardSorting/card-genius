@@ -64,7 +64,7 @@ const AppLayout = () => {
     navigate("/auth");
   };
 
-  const appName = "DuelVault";
+  const appName = "PlayMoreTCG";
 
   return (
     <div className="flex h-[100dvh] flex-col bg-background overflow-hidden select-none">

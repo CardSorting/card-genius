@@ -15,9 +15,9 @@ const featureCategories = [
   {
     title: "Collection Intelligence",
     features: [
-      { icon: Camera, title: "Precision Dueling Scanner", desc: "Use your camera to instantly identify cards with our advanced YGO vision model. Supports set codes and rarity detection with extreme accuracy." },
-      { icon: Search, title: "YGOPRO Search Matrix", desc: "Search through the complete Yu-Gi-Oh! card database. Access prices, text, and ruling counts directly. Add instantly to your vault." },
-      { icon: Archive, title: "Strategic Organization", desc: "Filter by ATK, DEF, Level/Rank, Attribute, and Archetype. See your core engines and splashable staples at a glance." },
+      { icon: Camera, title: "Precision TCG Scanner", desc: "Use your camera to instantly identify cards with our advanced multi-game vision model. Supports Pokémon, MTG, and YGO with extreme accuracy." },
+      { icon: Search, title: "Global Search Matrix", desc: "Search through complete card databases. Access prices, text, and ruling counts directly for your favorite games. Add instantly to your vault." },
+      { icon: Archive, title: "Strategic Organization", desc: "Filter by ATK, DEF, Level, Energy, Attribute, and Archetype. See your core engines and splashable staples at a glance." },
       { icon: BarChart3, title: "Marketplace Analytics", desc: "Track the total value of your collection over time with live data from major TCG marketplaces. See what's trending in the meta." },
     ],
   },
@@ -33,19 +33,19 @@ const featureCategories = [
   {
     title: "Professional Vault Standards",
     features: [
-      { icon: Zap, title: "YGO Native Engine", desc: "Built 100% for Yu-Gi-Oh!. Game-specific mechanics like Chain Links, PSCT reasoning, and Banlist compliance are baked in." },
-      { icon: Shield, title: "Secure Cloud Sync", desc: "Your duelist data is encrypted and synced across all your devices. Your secret tech is safe and always available." },
+      { icon: Zap, title: "Multi-TCG Native Engine", desc: "Built for top-tier competitive play. Game-specific mechanics like Prize Cards, Mana, and Chain Links are baked in." },
+      { icon: Shield, title: "Secure Cloud Sync", desc: "Your player data is encrypted and synced across all your devices. Your secret tech is safe and always available." },
       { icon: Globe, title: "Responsive Interface", desc: "Fully responsive design for desktop and mobile. Scan at your local game store or tune builds on the train." },
       { icon: Lock, title: "Vault Security", desc: "Industry-standard security with end-to-end encryption. Your collection data remains private and protected." },
-      { icon: Users, title: "Duelist Networks", desc: "Share decks with your team or playgroup. Build collaborative strategies and refine them for the next tournament." },
-      { icon: Download, title: "Tournament Export", desc: "Export decklists in official KDE PDF formats, marketplace CSVs, or simple text for Discord and forums." },
+      { icon: Users, title: "Player Networks", desc: "Share decks with your team or playgroup. Build collaborative strategies and refine them for the next tournament." },
+      { icon: Download, title: "Tournament Export", desc: "Export decklists in official tournament PDF formats, marketplace CSVs, or simple text for Discord and forums." },
     ],
   },
 ];
 
 const Features = () => (
   <div className="flex min-h-screen flex-col bg-background">
-    <SeoHead title="Features — DuelVault Professional YGO Scanner & Deck Builder" description="Explore DuelVault features: Precision AI card scanner, strategic deck builder, collection analytics, and tournament compliance for Yu-Gi-Oh!" ogUrl="https://duel-vault.com/features" />
+    <SeoHead title="Features — PlayMoreTCG Professional TCG Scanner & Deck Builder" description="Explore PlayMoreTCG features: Precision AI card scanner, strategic deck builder, collection analytics, and tournament compliance for Pokémon, MTG, and YGO." ogUrl="https://playmoretcg.com/features" />
     <PublicNavbar />
 
     <section className="relative overflow-hidden">
@@ -55,10 +55,10 @@ const Features = () => (
           <Sparkles className="mr-1 inline h-3 w-3" /> System Overview
         </Badge>
         <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl uppercase italic leading-tight">
-          The Competitive <span className="text-primary italic">Duelist Suite</span>
+          The Competitive <span className="text-primary italic">Player Suite</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground font-medium opacity-80 italic">
-          From casual locals to championship grinders — DuelVault provides the ultimate advantage for your Yu-Gi-Oh! journey.
+          From casual locals to championship grinders — PlayMoreTCG provides the ultimate advantage for your TCG journey.
         </p>
       </div>
     </section>

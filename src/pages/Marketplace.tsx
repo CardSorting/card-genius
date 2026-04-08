@@ -20,7 +20,7 @@ import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
 import FinalCtaSection from "@/components/landing/FinalCtaSection";
 
-const GAME_LABEL = "Yu-Gi-Oh!";
+const GAME_LABEL = "TCG";
 
 const PAGE_SIZE = 24;
 
@@ -104,9 +104,9 @@ const Marketplace = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SeoHead
-        title="DuelVault — The Professional Yu-Gi-Oh! TCG Engine"
-        description="The ultimate duelist companion. Professional scanner, strategic deck builder, and exclusive Yu-Gi-Oh! marketplace. Built for competitive play."
-        ogUrl="https://duel-vault.com/"
+        title="PlayMoreTCG — The Professional Multi-Game TCG Engine"
+        description="The ultimate player companion. Professional scanner, strategic deck builder, and exclusive TCG marketplace. Built for competitive play."
+        ogUrl="https://playmoretcg.com/"
       />
       <PublicNavbar />
 

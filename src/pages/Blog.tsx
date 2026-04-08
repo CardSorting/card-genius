@@ -11,23 +11,23 @@ const posts = [
   {
     slug: "championship-deck-architecture",
     title: "How Our Engine Architectures Championship-Level Builds",
-    excerpt: "A technical breakdown of the heuristics behind DuelVault's Auto Suggest and Strategy Fusion engine modes.",
+    excerpt: "A technical breakdown of the heuristics behind PlayMoreTCG's Auto Suggest and Strategy Fusion engine modes.",
     category: "Product",
     date: "Feb 8, 2026",
     readTime: "6 min read",
   },
   {
-    slug: "yugioh-meta-shift-analysis",
+    slug: "tcg-meta-shift-analysis",
     title: "Meta Shift Analysis: Navigating the Post-Banlist Landscape",
-    excerpt: "Breaking down the Tier 1 archetypes after the latest Forbidden & Limited update and how DuelVault identifies the next rogue threat.",
+    excerpt: "Breaking down the Tier 1 archetypes after the latest meta updates and how PlayMoreTCG identifies the next rogue threat.",
     category: "Meta Analysis",
     date: "Feb 3, 2026",
     readTime: "8 min read",
   },
   {
-    slug: "yugioh-ratio-science",
-    title: "Yu-Gi-Oh! Ratio Science: The Math Behind 40-Card Perfection",
-    excerpt: "Why competitive players obsess over card ratios and how our engine applies starter density and hand-trap probability calculations.",
+    slug: "tcg-ratio-science",
+    title: "TCG Ratio Science: The Math Behind Deck Perfection",
+    excerpt: "Why competitive players obsess over card ratios and how our engine applies starter density and consistency probability calculations.",
     category: "Strategy",
     date: "Jan 28, 2026",
     readTime: "7 min read",
@@ -35,7 +35,7 @@ const posts = [
   {
     slug: "archetype-synergy-extraction",
     title: "Archetype Synergy Extraction: Fusing Engines for Maximum Power",
-    excerpt: "How DuelVault identifies non-obvious bridges between engine pieces to create high-synergy rogue builds.",
+    excerpt: "How PlayMoreTCG identifies non-obvious bridges between engine pieces to create high-synergy rogue builds.",
     category: "Strategy",
     date: "Jan 20, 2026",
     readTime: "5 min read",
@@ -49,9 +49,9 @@ const posts = [
     readTime: "4 min read",
   },
   {
-    slug: "duelvault-specialization-launch",
-    title: "The Vision for DuelVault: Absolute Specialization in Yu-Gi-Oh!",
-    excerpt: "Why we've pivoted to become a dedicated, high-performance engine exclusively for the Yu-Gi-Oh! TCG community.",
+    slug: "playmoretcg-launch",
+    title: "The Vision for PlayMoreTCG: Absolute Precision in Gaming",
+    excerpt: "Why we've evolved to become a dedicated, high-performance engine for the competitive TCG community.",
     category: "Announcement",
     date: "Jan 7, 2026",
     readTime: "3 min read",
@@ -68,7 +68,7 @@ const categoryColors: Record<string, string> = {
 
 const Blog = () => (
   <div className="flex min-h-screen flex-col bg-background">
-    <SeoHead title="DuelVault Strategic Blog — YGO Meta, Guides & Engine Updates" description="Professional Yu-Gi-Oh! TCG insights, deck building heuristics, meta analysis, and DuelVault system updates." ogUrl="https://duel-vault.com/blog" />
+    <SeoHead title="PlayMoreTCG Strategic Blog — TCG Meta, Guides & Engine Updates" description="Professional TCG insights, deck building heuristics, meta analysis, and PlayMoreTCG system updates." ogUrl="https://playmoretcg.com/blog" />
     <PublicNavbar />
 
     <section className="relative overflow-hidden">
@@ -76,10 +76,10 @@ const Blog = () => (
       <div className="container relative py-20 text-center md:py-28">
         <Badge variant="secondary" className="mb-4 px-3 py-1 text-xs uppercase tracking-widest font-black">Strategic Intelligence</Badge>
         <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl uppercase italic italic-primary">
-          The DuelVault <span className="text-primary italic">Knowledge Base</span>
+          The PlayMoreTCG <span className="text-primary italic">Knowledge Base</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground italic font-medium opacity-80">
-          Professional heuristics, meta-shift analysis, and tactical protocols to optimize your dueling edge.
+          Professional heuristics, meta-shift analysis, and tactical protocols to optimize your competitive edge.
         </p>
       </div>
     </section>

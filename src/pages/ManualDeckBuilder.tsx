@@ -146,10 +146,10 @@ const ManualDeckBuilder = () => {
       return;
     }
     setResult({
-      name: "Manual Yu-Gi-Oh! Deck",
+      name: "Manual TCG Deck",
       archetype: "Manual Build",
       cards: manualDeck,
-      strategy_notes: "Hand-crafted deck list created via DuelVault Manual Builder.",
+      strategy_notes: "Hand-crafted deck list created via PlayMoreTCG Manual Builder.",
       total_cards: manualDeck.reduce((s, c) => s + c.quantity, 0),
     });
     toast({ title: "Deck complete!", description: "Review and export your deck." });
@@ -252,7 +252,7 @@ const ManualDeckBuilder = () => {
         </Button>
         <div className="flex-1">
           <h1 className="text-base sm:text-2xl font-bold tracking-tight">Manual Builder</h1>
-          <p className="text-[10px] sm:text-xs text-muted-foreground">Search, scan, or import cards to build your Yu-Gi-Oh! deck</p>
+          <p className="text-[10px] sm:text-xs text-muted-foreground">Search, scan, or import cards to build your deck</p>
         </div>
         <Button
           variant={scanMode ? "default" : "outline"}

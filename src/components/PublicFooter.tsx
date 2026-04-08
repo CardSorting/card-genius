@@ -6,14 +6,14 @@ const footerSections = [
     title: "Domain",
     links: [
       { to: "/features", label: "System Features" },
-      { to: "/marketplace", label: "Duel Marketplace" },
+      { to: "/marketplace", label: "TCG Marketplace" },
       { to: "/auth", label: "Initialize Vault" },
     ],
   },
   {
     title: "Intelligence",
     links: [
-      { to: "/dashboard/judge", label: "Duel Judge" },
+      { to: "/dashboard/judge", label: "TCG Judge" },
       { to: "/blog", label: "Strategic Blog" },
       { to: "/faq", label: "Help Center" },
       { to: "/contact", label: "Contact Support" },
@@ -37,10 +37,10 @@ const PublicFooter = () => (
             <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
               <Layers className="h-3.5 w-3.5" />
             </div>
-            DuelVault
+            PlayMoreTCG
           </Link>
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground italic font-medium opacity-70">
-            The professional Yu-Gi-Oh! TCG engine for internal duelist workflows. Higher precision scanning, strategic builds, and professional marketplaces.
+            The professional multi-game TCG engine for internal player workflows. Higher precision scanning, strategic builds, and professional marketplaces.
           </p>
         </div>
 
@@ -65,7 +65,7 @@ const PublicFooter = () => (
 
       <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border/40 pt-6 sm:flex-row">
         <p className="text-[10px] font-black uppercase tracking-tighter text-muted-foreground/40">
-          © {new Date().getFullYear()} DuelVault Engine. All rights reserved. Specialized for the Yu-Gi-Oh! TCG.
+          © {new Date().getFullYear()} PlayMoreTCG Engine. All rights reserved. Specialized for competitive TCGs.
         </p>
         <div className="flex gap-6 text-xs text-muted-foreground/60">
           <Link to="/privacy" className="hover:text-muted-foreground transition-colors">Privacy</Link>

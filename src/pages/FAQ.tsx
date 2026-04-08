@@ -10,10 +10,10 @@ const faqCategories = [
   {
     category: "Getting Started",
     items: [
-      { q: "What is DuelVault?", a: "DuelVault is a specialized platform for competitive Yu-Gi-Oh! TCG players. We provide professional utilities for cataloging collections, scanning cards with AI precision, and building optimized, tournament-ready decks." },
-      { q: "Is DuelVault free to use?", a: "Yes! Our baseline features allow you to track your collection and save decks. Professional features like advanced scanning and automated strategy generation are available for serious duelists looking for an edge." },
-      { q: "Do you support other games?", a: "No. Unlike generic tools, DuelVault is built 100% for the Yu-Gi-Oh! TCG. Every feature, from our card scanner to our AI Judge, is tuned specifically for the complex rules and mechanics of Dueling." },
-      { q: "How do I add cards to my collection?", a: "You can use our high-precision camera scanner (trained on the YGOPRODeck database), search cards manually, or import deck lists. All data is synced to your duelist profile." },
+      { q: "What is PlayMoreTCG?", a: "PlayMoreTCG is a specialized platform for competitive TCG players. We provide professional utilities for cataloging collections, scanning cards with AI precision, and building optimized, tournament-ready decks across multiple games." },
+      { q: "Is PlayMoreTCG free to use?", a: "Yes! Our baseline features allow you to track your collection and save decks. Professional features like advanced scanning and automated strategy generation are available for serious players looking for an edge." },
+      { q: "Do you support other games?", a: "Yes. PlayMoreTCG is built to support Pokémon, Magic: The Gathering, and Yu-Gi-Oh!. Every feature, from our card scanner to our AI Validator, is tuned specifically for the complex rules and mechanics of each game." },
+      { q: "How do I add cards to my collection?", a: "You can use our high-precision camera scanner, search cards manually, or import deck lists. All data is synced to your player profile." },
     ],
   },
   {
@@ -22,24 +22,24 @@ const faqCategories = [
       { q: "How does the AI deck builder work?", a: "Our proprietary engine analyzes your card pool against the current competitive meta. It understands archetypes, ratios, and hand-trap viability, constructing decks that maximize synergy and consistency." },
       { q: "What is Strategy Fusion?", a: "Strategy Fusion identifies core engine pieces in your collection and recommends the most efficient supplementary cards. It can even fuse rogue archetypes with meta staples to create unique, unexpected builds." },
       { q: "Can I customize generated decks?", a: "Absolutely. You can provide custom cues (e.g., 'Focus on 1-card combos' or 'Maximize negate-potential') and choose from dozens of preset archetypes. Every choice is yours to refine." },
-      { q: "How accurate is the card scanner?", a: "The DuelVault Scanner is trained specifically on Yu-Gi-Oh! card frames and artwork. It identifies set codes, rarities, and card states with extreme accuracy even in varying light conditions." },
+      { q: "How accurate is the card scanner?", a: "The PlayMoreTCG Scanner is trained specifically on TCG card frames and artwork. It identifies set codes, rarities, and card states with extreme accuracy even in varying light conditions." },
     ],
   },
   {
     category: "Account & Billing",
     items: [
-      { q: "Can I change my plan anytime?", a: "Yes, you can upgrade or adjust your duelist status at any time. Changes take effect immediately so you never miss a tournament window." },
-      { q: "Is my data secure?", a: "DuelVault uses enterprise-grade encryption. Your collection value and deck lists are private and secure, ensuring your secret tech stays secret until you're ready to duel." },
-      { q: "Can I export my data?", a: "Yes. You can export decks in various formats including tournament-ready PDFs (KDE style), CSVs for major marketplaces, and simple text lists." },
+      { q: "Can I change my plan anytime?", a: "Yes, you can upgrade or adjust your player status at any time. Changes take effect immediately so you never miss a tournament window." },
+      { q: "Is my data secure?", a: "PlayMoreTCG uses enterprise-grade encryption. Your collection value and deck lists are private and secure, ensuring your secret tech stays secret until you're ready to play." },
+      { q: "Can I export my data?", a: "Yes. You can export decks in various formats including tournament-ready PDFs, CSVs for major marketplaces, and simple text lists." },
       { q: "What payment methods do you accept?", a: "We accept all major credit cards and digital wallets. Professional team accounts for shops and groups are also available." },
     ],
   },
   {
     category: "Technical & Compliance",
     items: [
-      { q: "Does DuelVault follow tournament guidelines?", a: "Our AI Judge and Deck Validator are updated in real-time with the latest Konami Forbidden & Limited lists. We help ensure your build is always legal for competitive play." },
+      { q: "Does PlayMoreTCG follow tournament guidelines?", a: "Our AI Engine and Deck Validator are updated in real-time with the latest game-specific ban lists. We help ensure your build is always legal for competitive play." },
       { q: "Is there an API available?", a: "Professional API access is available for TCG vendors and enterprise partners. Integration with major inventory systems is supported." },
-      { q: "My card scan isn't working. What should I do?", a: "Ensure you are using a flat surface with neutral lighting. The scanner needs a clear view of the card name and artwork. If issues persist, our support team of veteran duelists is here to help." },
+      { q: "My card scan isn't working. What should I do?", a: "Ensure you are using a flat surface with neutral lighting. The scanner needs a clear view of the card name and artwork. If issues persist, our support team of veteran players is here to help." },
     ],
   },
 ];
@@ -53,7 +53,7 @@ const FAQ = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <SeoHead title="DuelVault — Competitive Yu-Gi-Oh! Help Center" description="Find answers to common questions about DuelVault card scanning, deck building, collection management, and tournament compliance for the Yu-Gi-Oh! TCG." ogUrl="https://duel-vault.com/faq" />
+      <SeoHead title="PlayMoreTCG — Competitive TCG Help Center" description="Find answers to common questions about PlayMoreTCG card scanning, deck building, collection management, and tournament compliance for multiple TCGs." ogUrl="https://playmoretcg.com/faq" />
       {/* FAQ structured data for rich results */}
       <script
         type="application/ld+json"
@@ -81,7 +81,7 @@ const FAQ = () => {
             Frequently Asked <span className="text-primary">Questions</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-            Master the Vault. Everything you need to know about the professional DuelVault duelist suite.
+            Master the Game. Everything you need to know about the professional PlayMoreTCG player suite.
           </p>
         </div>
       </section>

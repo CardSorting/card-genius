@@ -13,17 +13,17 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 const values = [
-  { icon: Heart, title: "Duelist Priority", desc: "We build specifically for the Yu-Gi-Oh! community. Every feature is refined by real competitive feedback." },
-  { icon: Target, title: "Strategic Precision", desc: "Our engine doesn't just list cards — it reasons through chain links and archetypal synergy like a champion." },
-  { icon: Globe, title: "Competitive Edge", desc: "From casual locals to YCS grinders, DuelVault scales to give you a definitive strategic advantage." },
-  { icon: Zap, title: "Meta Responsive", desc: "Forbidden & Limited lists, new booster drops, and meta shifts. We update in real-time to keep you ahead." },
+  { icon: Heart, title: "TCG Priority", desc: "We build specifically for the TCG community. Every feature is refined by real competitive feedback." },
+  { icon: Target, title: "Strategic Precision", desc: "Our engine doesn't just list cards — it reasons through mechanical complexity and archetypal synergy like a champion." },
+  { icon: Globe, title: "Competitive Edge", desc: "From casual locals to international grinders, PlayMoreTCG scales to give you a definitive strategic advantage." },
+  { icon: Zap, title: "Meta Responsive", desc: "Ban lists, new booster drops, and meta shifts. We update in real-time to keep you ahead." },
 ];
 
 const team = [
-  { name: "Alex Chen", role: "Founder & Chief Architect", bio: "Veteran duelist and systems engineer. 15 years tuning the perfect build." },
+  { name: "Alex Chen", role: "Founder & Chief Architect", bio: "Veteran TCG player and systems engineer. 15 years tuning the perfect build." },
   { name: "Sarah Kim", role: "Head of AI Intelligence", bio: "Machine learning expert focused on complex game state reasoning and pattern recognition." },
   { name: "Marcus Rivera", role: "Lead Systems Engineer", bio: "Full-stack developer and professional judge. Specializes in tournament compliance." },
-  { name: "Yuki Tanaka", role: "Design Principal", bio: "UX designer and archetype enthusiast. Making complex dueling tools feel intuitive." },
+  { name: "Yuki Tanaka", role: "Design Principal", bio: "UX designer and archetype enthusiast. Making complex TCG tools feel intuitive." },
 ];
 
 const About = () => {
@@ -35,7 +35,7 @@ const About = () => {
       const { data: decks } = await supabase.from("decks").select("*", { count: "exact", head: true });
 
       return [
-        { value: `${(players?.length || 0).toLocaleString()}+`, label: "Active Duelists" },
+        { value: `${(players?.length || 0).toLocaleString()}+`, label: "Active Players" },
         { value: `${(cards?.length || 0).toLocaleString()}+`, label: "Cards Cataloged" },
         { value: `${(decks?.length || 0).toLocaleString()}+`, label: "Strategies Analyzed" },
         { value: "99.9%", label: "Vault Security" },
@@ -44,7 +44,7 @@ const About = () => {
   });
 
   const displayStats = statsData || [
-    { value: "...", label: "Active Duelists" },
+    { value: "...", label: "Active Players" },
     { value: "...", label: "Cards Cataloged" },
     { value: "...", label: "Strategies Analyzed" },
     { value: "99.9%", label: "Vault Security" },
@@ -52,7 +52,7 @@ const About = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <SeoHead title="About DuelVault — Our Mission for the Yu-Gi-Oh! TCG" description="Learn about DuelVault, the team behind the leading Yu-Gi-Oh! collection manager, AI card scanner, and strategic deck builder." ogUrl="https://duel-vault.com/about" />
+      <SeoHead title="About PlayMoreTCG — Our Mission for the TCG Community" description="Learn about PlayMoreTCG, the team behind the leading multi-game TCG collection manager, AI card scanner, and strategic deck builder." ogUrl="https://playmoretcg.com/about" />
       <PublicNavbar />
 
       {/* Hero */}
@@ -63,10 +63,10 @@ const About = () => {
             <Sparkles className="mr-1 inline h-3 w-3" /> The Professional Standard
           </Badge>
           <h1 className="mx-auto max-w-2xl text-4xl font-extrabold tracking-tight md:text-5xl uppercase italic leading-tight">
-            Built by Duelists, <span className="text-primary italic">for the Future of Dueling</span>
+            Built by Players, <span className="text-primary italic">for the Future of TCGs</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-            DuelVault was born from a frustration with outdated tools. We built the high-performance engine we needed for our own competitive journeys.
+            PlayMoreTCG was born from a frustration with outdated tools. We built the high-performance engine we needed for our own competitive journeys.
           </p>
         </div>
       </section>
@@ -93,7 +93,7 @@ const About = () => {
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-3xl font-bold tracking-tight uppercase italic">Our Domain Mission</h2>
             <p className="mt-4 text-muted-foreground leading-relaxed text-sm">
-              We believe every duelist deserves professional-grade intelligence. Whether you're cracking your first booster or tuning a 40-card build for a YCS, DuelVault provides the competitive edge through systems that understand Yu-Gi-Oh! deeply and accurately.
+              We believe every player deserves professional-grade intelligence. Whether you're cracking your first booster or tuning a 60-card build for a championship, PlayMoreTCG provides the competitive edge through systems that understand TCGs deeply and accurately.
             </p>
           </div>
         </div>
@@ -102,7 +102,8 @@ const About = () => {
       {/* Values */}
       <section className="border-t bg-card/30 py-20">
         <div className="container">
-          <h2 className="mb-12 text-center text-3xl font-bold tracking-tight uppercase italic">The Vault Standard</h2>
+          <h2 className="text-2xl font-bold tracking-tight uppercase italic">Enter the Vault</h2>
+          <p className="mt-2 text-muted-foreground text-sm font-medium italic opacity-70">Begin your competitive evolution today.</p>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {values.map((v) => (
               <Card key={v.title} className="border-border/50 bg-card/60 backdrop-blur-sm shadow-xl">

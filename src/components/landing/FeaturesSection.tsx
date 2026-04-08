@@ -17,7 +17,7 @@ const FeaturesSection = () => (
       <div className="mb-16 text-center">
         <p className="mb-2 text-xs font-black uppercase tracking-[0.4em] text-primary">Advanced Business Tools</p>
         <h2 className="text-3xl font-black tracking-tight md:text-6xl text-foreground">Turn Hours into Money.</h2>
-        <p className="mt-3 text-muted-foreground text-xl">Manual entry is for the competition. Professional stores use <span className="text-primary font-bold italic">DuelVault</span> to dominate the digital shelf.</p>
+        <p className="mt-3 text-muted-foreground text-xl">Manual entry is for the competition. Professional stores use <span className="text-primary font-bold italic">PlayMoreTCG</span> to dominate the digital shelf.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
