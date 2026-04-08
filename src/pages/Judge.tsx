@@ -331,7 +331,7 @@ const Judge = () => {
           <div className="h-4 w-px bg-border/40" />
           <div className="flex items-center gap-2 h-9 px-3 font-semibold text-foreground/80">
             <span className="text-base leading-none">🌀</span>
-            <span className="text-sm tracking-tight text-primary">Duel Judge</span>
+            <span className="text-sm tracking-tight text-primary">TCG Judge</span>
           </div>
         </div>
         

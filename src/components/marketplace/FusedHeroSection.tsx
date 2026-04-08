@@ -31,16 +31,16 @@ const FusedHeroSection = ({ search, onSearchChange, totalListings }: FusedHeroSe
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
                     </span>
                     <span className="text-xs font-black text-primary uppercase tracking-widest">
-                        New Scanner Tech Available — Boost Your Efficiency
+                        Welcome to PlayMoreTCG — Boost Your Collection
                     </span>
                 </div>
 
                 {/* Headline — aggressive fusion */}
                 <h1 className="mx-auto max-w-4xl text-4xl font-black tracking-tight sm:text-6xl md:text-7xl lg:text-[5.5rem] lg:leading-[0.9]">
-                    Turn Hours into Money.
+                    Play More TCG.
                     <br />
                     <span className="bg-gradient-to-r from-primary via-primary/80 to-accent bg-clip-text text-transparent italic underline decoration-primary/30">
-                        Scan for Profit.
+                        Manage Less.
                     </span>
                 </h1>
 

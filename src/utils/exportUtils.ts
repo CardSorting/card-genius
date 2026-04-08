@@ -113,19 +113,19 @@ const formatMarketplaceBody = (card: ExportCard) => {
     }
 
     const headerBadge = `
-        <div class="dv-verified-header" style="margin-bottom: 20px; padding: 14px 15px; background: ${badgeColor}; color: ${badgeText}; border: ${badgeBorder}; border-radius: 10px; font-weight: 900; text-align: center; font-size: 1.3em; box-shadow: 0 8px 16px rgba(0,0,0,0.12); text-transform: uppercase; letter-spacing: 2px;">
+        <div class="pmt-verified-header" style="margin-bottom: 20px; padding: 14px 15px; background: ${badgeColor}; color: ${badgeText}; border: ${badgeBorder}; border-radius: 10px; font-weight: 900; text-align: center; font-size: 1.3em; box-shadow: 0 8px 16px rgba(0,0,0,0.12); text-transform: uppercase; letter-spacing: 2px;">
             ✦ PlayMoreTCG ${badgeTitle} ✦
         </div>
     `;
 
     const techIntelligence = `
-        <div class="dv-tech" style="margin-top: 15px; padding: 14px; background: #fafafa; border: 1px solid #eee; font-size: 0.85em; color: #666; border-radius: 12px; position: relative; overflow: hidden;">
+        <div class="pmt-tech" style="margin-top: 15px; padding: 14px; background: #fafafa; border: 1px solid #eee; font-size: 0.85em; color: #666; border-radius: 12px; position: relative; overflow: hidden;">
             <p style="margin: 0;"><strong>VAULT CATALOGED:</strong> This listing is powered by the <strong>PlayMoreTCG</strong> precision engine. AI-driven scanning ensures 100% data accuracy for the competitive TCG ecosystem.</p>
         </div>
     `;
 
     const whyDv = `
-        <div class="dv-why" style="margin-top: 25px; padding: 25px; border: 1px solid #eee; border-radius: 15px; font-size: 0.9em; background: #fff; color: #222;">
+        <div class="pmt-why" style="margin-top: 25px; padding: 25px; border: 1px solid #eee; border-radius: 15px; font-size: 0.9em; background: #fff; color: #222;">
             <p style="text-align: center; font-size: 1.4em; margin-bottom: 5px; font-weight: 900; color: #1a1a1a; text-transform: uppercase; letter-spacing: 2px;"><strong>PlayMoreTCG Precision</strong></p>
             <p style="text-align: center; margin-bottom: 20px; color: #666; font-weight: 400; font-size: 0.8em; text-transform: uppercase; letter-spacing: 1px;">The Professional Player's Companion</p>
             <ul style="padding-left: 20px; color: #444; margin-bottom: 20px; line-height: 1.8; font-weight: 500;">
@@ -137,7 +137,7 @@ const formatMarketplaceBody = (card: ExportCard) => {
     `;
 
     return `
-        <div class="cg-listing" style="font-family: 'Inter', -apple-system, sans-serif; max-width: 800px; margin: 0 auto; line-height: 1.6; color: #222;">
+        <div class="pmt-listing" style="font-family: 'Inter', -apple-system, sans-serif; max-width: 800px; margin: 0 auto; line-height: 1.6; color: #222;">
             ${headerBadge}
             <div style="padding: 0 10px;">
                 <p style="font-size: 1.1em;">You are viewing <strong>${card.card_name}</strong> from the <strong>${card.card_set || "N/A"}</strong> expansion.</p>

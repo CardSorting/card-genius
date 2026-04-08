@@ -69,7 +69,7 @@ const App = () => (
             <Routes>
               {/* Public marketing pages */}
               {/* Public marketing pages (Unified Home) */}
-              <Route path="/" element={<Marketplace />} />
+              <Route path="/" element={<Index />} />
               <Route path="/landing" element={<Navigate to="/" replace />} />
               <Route path="/features" element={<Features />} />
               <Route path="/about" element={<About />} />

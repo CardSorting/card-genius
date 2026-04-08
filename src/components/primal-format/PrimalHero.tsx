@@ -17,7 +17,7 @@ export const PrimalHero = () => {
                 <div className="flex flex-col items-center text-center">
                     <Badge variant="outline" className="mb-8 animate-in fade-in slide-in-from-bottom-4 duration-1000 border-primary/40 bg-primary/5 px-4 py-1.5 text-sm font-medium text-primary backdrop-blur-xl">
                         <Sparkles className="mr-2 h-4 w-4 fill-primary/20" />
-                        Evolution of the Duel
+                        Evolution of the Match
                     </Badge>
 
                     <h1 className="mb-8 max-w-4xl text-6xl font-black leading-[0.9] tracking-tighter sm:text-7xl md:text-8xl lg:text-9xl">

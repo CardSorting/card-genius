@@ -14,7 +14,7 @@ import { useCart } from "@/hooks/useCart";
 const NAV_LINKS = [
   { label: "Marketplace", to: "/marketplace" },
   { label: "Deck Builder", to: "/dashboard/deck-builder" },
-  { label: "Duel Judge", to: "/dashboard/judge" },
+  { label: "TCG Judge", to: "/dashboard/judge" },
   { label: "Scanner", to: "/dashboard/scanner" },
 ];
 
@@ -32,7 +32,7 @@ const PublicNavbar = () => {
             <Layers className="h-5 w-5" />
           </div>
           <span className="text-xl font-black tracking-tighter text-foreground">
-            DUEL<span className="text-primary">VAULT</span>
+            PLAYMORE<span className="text-primary">TCG</span>
           </span>
         </Link>
 
@@ -117,7 +117,7 @@ const PublicNavbar = () => {
                         </div>
                         <div>
                           <div className="text-sm font-black text-foreground">{link.label}</div>
-                          <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest opacity-60">Duel System</div>
+                          <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest opacity-60">TCG System</div>
                         </div>
                       </div>
                       <ArrowRight className="h-4 w-4 text-muted-foreground/30" />

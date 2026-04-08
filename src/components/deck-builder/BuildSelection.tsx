@@ -39,7 +39,7 @@ const MTG_BEGINNER_STRATEGIES = [
 const YGO_BEGINNER_STRATEGIES = [
     { title: "Eldlich Control", desc: "Top-Tier Defense. A powerful trap-based strategy that grinds opponents down with recursion.", prompt: "Competitive Eldlich Trap Control deck focusing on golden land and eldixir synergies", icon: Shield, color: "text-yellow-500" },
     { title: "Swordsoul", desc: "Synchro Mastery. A straightforward but high-tier deck that summons powerful boss monsters with ease.", prompt: "Competitive Swordsoul Tenyi synchro deck focusing on consistent turn 1 boards", icon: Star, color: "text-cyan-500" },
-    { title: "Numeron OTK", desc: "Brutal Kills. A simple strategy designed to win the duel in a single turn with massive ATK.", prompt: "Competitive Numeron OTK deck focusing on summoning Number 1-4 for a one-turn kill", icon: Target, color: "text-red-500" },
+    { title: "Numeron OTK", desc: "Brutal Kills. A simple strategy designed to win the match in a single turn with massive ATK.", prompt: "Competitive Numeron OTK deck focusing on summoning Number 1-4 for a one-turn kill", icon: Target, color: "text-red-500" },
     { title: "Kashtira", desc: "Zone Lockdown. A dominant meta strategy that banishes opponent's cards and locks their field.", prompt: "Competitive Kashtira deck focusing on banishing resources and field control", icon: Skull, color: "text-purple-500" },
 ];
 

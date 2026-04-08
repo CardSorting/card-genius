@@ -28,7 +28,6 @@ const RecentScansTabs = () => {
             const { data, error } = await supabase
                 .from("global_scans" as any)
                 .select("*")
-                .eq("game", "yugioh")
                 .order("created_at", { ascending: false })
                 .limit(8);
 
@@ -53,10 +52,10 @@ const RecentScansTabs = () => {
                         Live Activity
                     </Badge>
                     <h2 className="text-3xl font-bold tracking-tight md:text-5xl lg:text-6xl mb-4 bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/70">
-                        Top Yu-Gi-Oh! Scans
+                        Top TCG Scans
                     </h2>
                     <p className="max-w-2xl mx-auto text-muted-foreground text-lg italic">
-                        "Stop guessing. Start scanning. The world's first Yu-Gi-Oh! pricing engine is live."
+                        "Stop guessing. Start scanning. The world's first multi-game TCG pricing engine is live."
                     </p>
                 </div>
 

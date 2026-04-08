@@ -102,7 +102,7 @@ const About = () => {
       {/* Values */}
       <section className="border-t bg-card/30 py-20">
         <div className="container">
-          <h2 className="text-2xl font-bold tracking-tight uppercase italic">Enter the Vault</h2>
+          <h2 className="text-2xl font-bold tracking-tight uppercase italic">Enter the Arena</h2>
           <p className="mt-2 text-muted-foreground text-sm font-medium italic opacity-70">Begin your competitive evolution today.</p>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {values.map((v) => (
@@ -142,7 +142,7 @@ const About = () => {
       {/* CTA */}
       <section className="border-t bg-card/30 py-16">
         <div className="container text-center">
-          <h2 className="text-2xl font-bold tracking-tight uppercase italic">Enter the Vault</h2>
+          <h2 className="text-2xl font-bold tracking-tight uppercase italic">Enter the Arena</h2>
           <p className="mt-2 text-muted-foreground text-sm font-medium italic opacity-70">Begin your competitive evolution today.</p>
           <Link to="/auth" className="mt-8 inline-block">
             <Button size="lg" className="gap-2 px-10 h-14 rounded-full font-black text-sm uppercase tracking-widest shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all scale-105 active:scale-95">
@@ -158,4 +158,3 @@ const About = () => {
 };
 
 export default About;
- About;
