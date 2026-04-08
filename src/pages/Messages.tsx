@@ -241,7 +241,7 @@ const Messages = () => {
                 <h3 className="text-lg font-bold tracking-tight">No Messages Yet</h3>
                 <p className="text-xs text-muted-foreground max-w-[220px] leading-relaxed">
                   Start a conversation from the{" "}
-                  <Link to="/dashboard/marketplace" className="text-primary font-semibold">marketplace</Link>
+                  <Link to="/marketplace" className="text-primary font-semibold">marketplace</Link>
                 </p>
               </div>
             </div>
@@ -256,7 +256,7 @@ const Messages = () => {
                 return (
                   <Link
                     key={conv.id}
-                    to={`/dashboard/messages/${conv.id}`}
+                    to={`/messages/${conv.id}`}
                     onClick={() => triggerHaptic()}
                     className="flex items-center gap-3 px-4 py-3 transition-colors active:bg-muted/30 hover:bg-muted/20"
                   >
@@ -294,7 +294,7 @@ const Messages = () => {
       <div className="shrink-0 bg-background/90 backdrop-blur-xl border-b border-border/50 pt-safe px-3 pb-2">
         <div className="flex items-center gap-3 h-14">
           <button
-            onClick={() => { triggerHaptic(); navigate("/dashboard/messages"); }}
+            onClick={() => { triggerHaptic(); navigate("/messages"); }}
             className="h-9 w-9 rounded-full flex items-center justify-center active:scale-90 transition-transform text-primary"
           >
             <ArrowLeft className="h-5 w-5" />

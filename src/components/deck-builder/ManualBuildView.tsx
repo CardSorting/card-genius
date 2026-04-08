@@ -248,7 +248,7 @@ export function ManualBuildView({
                                             Search Cards
                                         </Button>
                                         <Button asChild size="sm" variant="outline" className="gap-2">
-                                            <Link to="/dashboard/scanner">
+                                            <Link to="/scanner">
                                                 <ScanLine className="h-4 w-4" />
                                                 Scan
                                             </Link>

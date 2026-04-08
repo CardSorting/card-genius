@@ -210,7 +210,7 @@ const DeckCompare = () => {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard/decks/auto-builder")} className="gap-1">
+      <Button variant="ghost" size="sm" onClick={() => navigate("/decks/auto-builder")} className="gap-1">
         <ArrowLeft className="h-4 w-4" /> Back to Builder
       </Button>
 

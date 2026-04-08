@@ -104,7 +104,7 @@ const Inquiry = () => {
       if (msgErr) throw msgErr;
 
       toast({ title: "Message sent! The seller will be notified." });
-      navigate(`/dashboard/messages/${conversationId}`);
+      navigate(`/messages/${conversationId}`);
     } catch (e: any) {
       toast({ title: "Failed to send", description: e.message, variant: "destructive" });
     } finally {
@@ -152,7 +152,7 @@ const Inquiry = () => {
           {/* Left: Message Form */}
           <div className="lg:col-span-7 py-8 lg:pr-12 lg:border-r border-border/40">
             <button
-              onClick={() => navigate(-1)}
+              onClick={() => navigate("/scanner")}
               className="text-xs text-primary font-bold hover:underline flex items-center gap-1 mb-6"
             >
               <ArrowLeft className="h-3 w-3" /> Back to listing

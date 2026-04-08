@@ -324,7 +324,7 @@ const Judge = () => {
             variant="ghost" 
             size="icon" 
             className="h-8 w-8 rounded-lg" 
-            onClick={() => navigate("/dashboard/hub")}
+            onClick={() => navigate("/")}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>

@@ -67,35 +67,7 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
-              {/* Public marketing pages */}
-              {/* Public marketing pages (Unified Home) */}
-              <Route path="/" element={<Index />} />
-              <Route path="/landing" element={<Navigate to="/" replace />} />
-              <Route path="/features" element={<Features />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/blog" element={<Blog />} />
-              <Route path="/faq" element={<FAQ />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/privacy" element={<Privacy />} />
-              <Route path="/safety-standards" element={<Safety />} />
-              <Route path="/custom-playmat" element={<CustomPlaymat />} />
-              <Route path="/cart" element={<Cart />} />
-              <Route path="/checkout" element={<Checkout />} />
-              <Route path="/checkout/:id" element={<Checkout />} />
-              <Route path="/order/:id" element={<Order />} />
-
-
-              {/* Public marketplace */}
-              <Route path="/marketplace" element={<Marketplace />} />
-              <Route path="/marketplace/card/:id" element={<ListingDetail />} />
-              <Route path="/inquiry/:id" element={<Inquiry />} />
-
-              {/* Public shop pages */}
-              <Route path="/shop/:slug" element={<PublicShop />} />
-              <Route path="/shop/:slug/card/:id" element={<ListingDetail />} />
-
-              {/* Protected dashboard */}
+              {/* Core Application Entry */}
               <Route
                 element={
                   <ProtectedRoute>
@@ -103,30 +75,44 @@ const App = () => (
                   </ProtectedRoute>
                 }
               >
-                <Route path="/dashboard" element={<Collection />} />
-                <Route path="/dashboard/scanner" element={<Scanner />} />
+                <Route path="/" element={<FeatureHub />} />
+                <Route path="/vault" element={<Collection />} />
+                <Route path="/scanner" element={<Scanner />} />
+                <Route path="/judge" element={<Judge />} />
+                <Route path="/grading" element={<GradingScanner />} />
+                <Route path="/marketplace" element={<DashboardMarketplace />} />
+                <Route path="/decks/auto-builder" element={<DeckBuilder />} />
+                <Route path="/decks/manual-builder" element={<ManualDeckBuilder />} />
+                <Route path="/decks" element={<SavedDecks />} />
+                <Route path="/decks/compare" element={<DeckCompare />} />
+                <Route path="/decks/community" element={<CommunityDecks />} />
+                
+                {/* Additional Tools */}
                 <Route path="/manual-identify/:id" element={<ManualIdentify />} />
                 <Route path="/catalog/:id" element={<CatalogDetail />} />
-                <Route path="/dashboard/grading" element={<GradingScanner />} />
-                <Route path="/dashboard/hub" element={<FeatureHub />} />
-                <Route path="/dashboard/marketplace" element={<DashboardMarketplace />} />
-                <Route path="/dashboard/decks/auto-builder" element={<DeckBuilder />} />
-                <Route path="/dashboard/decks/manual-builder" element={<ManualDeckBuilder />} />
-                <Route path="/dashboard/decks" element={<SavedDecks />} />
-                <Route path="/dashboard/decks/compare" element={<DeckCompare />} />
-                <Route path="/dashboard/decks/community" element={<CommunityDecks />} />
-                {/* Legacy redirects */}
-                <Route path="/dashboard/deck-builder" element={<Navigate to="/dashboard/decks/auto-builder" replace />} />
-                <Route path="/dashboard/manual-builder" element={<Navigate to="/dashboard/decks/manual-builder" replace />} />
-                <Route path="/dashboard/compare" element={<Navigate to="/dashboard/decks/compare" replace />} />
-                <Route path="/dashboard/community" element={<Navigate to="/dashboard/decks/community" replace />} />
-                <Route path="/dashboard/judge" element={<Judge />} />
-                <Route path="/dashboard/shop" element={<MyShop />} />
-                <Route path="/dashboard/messages" element={<Messages />} />
-                <Route path="/dashboard/messages/:conversationId" element={<Messages />} />
+                <Route path="/shop" element={<MyShop />} />
+                <Route path="/messages" element={<Messages />} />
+                <Route path="/messages/:conversationId" element={<Messages />} />
+                
+                {/* Legacy redirects & Helper support */}
+                <Route path="/hub" element={<Navigate to="/" replace />} />
+                <Route path="/dashboard" element={<Navigate to="/vault" replace />} />
+                <Route path="/dashboard/*" element={<Navigate to="/" replace />} />
+                <Route path="/deck-builder" element={<Navigate to="/decks/auto-builder" replace />} />
+                <Route path="/manual-builder" element={<Navigate to="/decks/manual-builder" replace />} />
               </Route>
 
-              {/* Admin */}
+              {/* Public Auth & System */}
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/safety-standards" element={<Safety />} />
+              
+              {/* External Shop Access (Kept for external links) */}
+              <Route path="/s/:slug" element={<PublicShop />} />
+              <Route path="/s/:slug/card/:id" element={<ListingDetail />} />
+              <Route path="/card/:id" element={<ListingDetail />} />
+
+              {/* Administrative */}
               <Route path="/admin" element={<AdminDashboard />} />
 
               <Route path="*" element={<NotFound />} />

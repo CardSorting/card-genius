@@ -129,7 +129,7 @@ const SavedDecks = () => {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">My Decks</h1>
         {decks && decks.length >= 2 && (
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate("/dashboard/decks/compare")}>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate("/decks/compare")}>
             <GitCompare className="h-3.5 w-3.5" /> Compare
           </Button>
         )}
@@ -147,11 +147,11 @@ const SavedDecks = () => {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 w-full max-w-xs">
-            <Button className="flex-1 gap-2 font-bold" onClick={() => navigate("/dashboard/decks/auto-builder")}>
+            <Button className="flex-1 gap-2 font-bold" onClick={() => navigate("/decks/auto-builder")}>
               <Sparkles className="h-4 w-4" />
               Auto-Builder
             </Button>
-            <Button variant="outline" className="flex-1 gap-2 font-bold" onClick={() => navigate("/dashboard/decks/manual-builder")}>
+            <Button variant="outline" className="flex-1 gap-2 font-bold" onClick={() => navigate("/decks/manual-builder")}>
               <Layers className="h-4 w-4" />
               Manual Builder
             </Button>

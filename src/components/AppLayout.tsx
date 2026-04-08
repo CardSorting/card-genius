@@ -11,10 +11,10 @@ import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { Capacitor } from "@capacitor/core";
 
 const navItems = [
-  { to: "/dashboard", icon: LayoutGrid, label: "Vault" },
-  { to: "/dashboard/scanner", icon: ScanLine, label: "Scan" },
-  { to: "/dashboard/hub", icon: Compass, label: "Hub" },
-  { to: "/dashboard/judge", icon: Gavel, label: "Judge" },
+  { to: "/vault", icon: LayoutGrid, label: "Vault" },
+  { to: "/scanner", icon: ScanLine, label: "Scan" },
+  { to: "/", icon: Compass, label: "Hub" },
+  { to: "/judge", icon: Gavel, label: "Judge" },
 ];
 
 const AppLayout = () => {
@@ -28,7 +28,7 @@ const AppLayout = () => {
   const mainRef = useRef<HTMLDivElement>(null);
   useNotifications();
 
-  const isJudgePage = location.pathname === "/dashboard/judge";
+  const isJudgePage = location.pathname === "/judge";
 
   const triggerHaptic = async (style: ImpactStyle = ImpactStyle.Light) => {
     if (Capacitor.isNativePlatform()) {

@@ -181,7 +181,7 @@ const ManualDeckBuilder = () => {
       const { error: cardsError } = await supabase.from("deck_cards").insert(deckCards);
       if (cardsError) throw cardsError;
       toast({ title: "Deck saved!" });
-      navigate("/dashboard/decks");
+      navigate("/decks");
     } catch (error) { toast({ title: "Save failed", description: (error as Error).message, variant: "destructive" }); }
   };
 
@@ -247,7 +247,7 @@ const ManualDeckBuilder = () => {
   return (
     <div className="space-y-4 pb-24 lg:pb-8">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/dashboard/decks")}>
+        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/decks")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1">

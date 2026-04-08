@@ -290,7 +290,7 @@ const Collection = () => {
               <Plus className="mr-2 h-4 w-4" /> Add
             </Button>
 
-            <Link to="/dashboard/scanner">
+            <Link to="/scanner">
               <Button className="h-11 rounded-2xl px-5 font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20 active:scale-95 transition-all">
                 <ScanLine className="mr-2 h-4 w-4" /> Scan
               </Button>
@@ -448,7 +448,7 @@ const Collection = () => {
             </div>
           )}
           {cards?.length === 0 && (
-            <Link to="/dashboard/scanner" className="w-full max-w-[240px]">
+            <Link to="/scanner" className="w-full max-w-[240px]">
               <Button className="rounded-[1.8rem] h-16 w-full font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl active:scale-95 transition-all">
                 <ScanLine className="mr-2 h-4 w-4" /> Start Scanning
               </Button>

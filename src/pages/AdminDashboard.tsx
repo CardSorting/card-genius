@@ -24,7 +24,7 @@ const AdminDashboard = () => {
   }
 
   if (!session) return <Navigate to="/auth" replace />;
-  if (!isAdmin) return <Navigate to="/dashboard" replace />;
+  if (!isAdmin) return <Navigate to="/vault" replace />;
 
   return (
     <div className="min-h-screen bg-background">

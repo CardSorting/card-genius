@@ -211,7 +211,7 @@ export function useDeckBuilderLogic() {
             const { error: cardsError } = await supabase.from("deck_cards").insert(deckCards);
             if (cardsError) throw cardsError;
             toast({ title: "Deck saved!" });
-            navigate("/dashboard/decks");
+            navigate("/decks");
         } catch (error) { toast({ title: "Save failed", description: (error as Error).message, variant: "destructive" }); }
     };
 

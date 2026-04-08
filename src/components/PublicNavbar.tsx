@@ -12,10 +12,10 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/hooks/useCart";
 
 const NAV_LINKS = [
-  { label: "Marketplace", to: "/marketplace" },
-  { label: "Deck Builder", to: "/dashboard/deck-builder" },
-  { label: "TCG Judge", to: "/dashboard/judge" },
-  { label: "Scanner", to: "/dashboard/scanner" },
+  { label: "Vault", to: "/vault" },
+  { label: "Deck Builder", to: "/decks/auto-builder" },
+  { label: "TCG Judge", to: "/judge" },
+  { label: "Scanner", to: "/scanner" },
 ];
 
 const PublicNavbar = () => {

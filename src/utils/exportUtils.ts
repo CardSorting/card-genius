@@ -58,6 +58,7 @@ export interface ExportOptions {
     cards: ExportCard[];
     filename: string;
     priceMultiplier?: number;
+    game?: string;
 }
 
 /**
@@ -196,8 +197,8 @@ export const exportToShopify = (options: ExportOptions) => {
 
     const rows = cards.map((card) => {
         const adjustedPrice = card.user_price ? (card.user_price * priceMultiplier).toFixed(2) : "0.00";
-        const gameKey = "yugioh";
-        const gameName = "YUGIOH";
+        const gameKey = options.game || "yugioh";
+        const gameName = (options.game || "YUGIOH").toUpperCase();
 
         const handle = slugify(`pmt-${card.card_name}-${card.card_set || ""}-${card.card_id.slice(0, 8)}`);
         const title = card.card_set ? `[PlayMoreTCG Verified] [${card.card_set}] ${card.card_name} #${card.collector_number || ""}` : `[PlayMoreTCG Verified] ${card.card_name}`;
@@ -263,7 +264,7 @@ export const exportToWooCommerce = (options: ExportOptions) => {
 
     const rows = cards.map((card) => {
         const adjustedPrice = card.user_price ? (card.user_price * priceMultiplier).toFixed(2) : "0.00";
-        const gameVal = "YUGIOH";
+        const gameVal = (options.game || "YUGIOH").toUpperCase();
 
         return [
             `PMT-SKU-${card.card_id}`, // SKU
@@ -299,7 +300,7 @@ export const exportToEbay = (options: ExportOptions) => {
         const adjustedPrice = card.user_price ? (card.user_price * priceMultiplier).toFixed(2) : "0.00";
 
         // eBay Category Mapping
-        const categoryId = EBAY_CATEGORY_MAP["yugioh"];
+        const categoryId = EBAY_CATEGORY_MAP[options.game || "yugioh"];
 
         // eBay Condition Mapping - Using 3000 (Used) for all non-sealed as per eBay policy
         const conditionId = "3000";
@@ -318,7 +319,7 @@ export const exportToEbay = (options: ExportOptions) => {
             "US", // Location
             card.card_name, // C:Card Name
             card.card_set || "N/A", // C:Set
-            "YUGIOH", // C:Game
+            (options.game || "YUGIOH").toUpperCase(), // C:Game
             card.rarity || "N/A", // C:Rarity
             "English" // C:Language (Default)
         ];
@@ -351,6 +352,7 @@ export const exportToTCGplayer = (options: ExportOptions) => {
     const rows = cards.map((card) => {
         const priceMultiplier = options.priceMultiplier || 1;
         const adjustedPrice = card.user_price ? (card.user_price * priceMultiplier).toFixed(2) : "0.01";
+        const gameName = options.game === "yugioh" ? "Yu-Gi-Oh!" : options.game === "pokemon" ? "Pokemon" : options.game === "mtg" ? "Magic" : "Yu-Gi-Oh!";
 
         // TCGplayer Condition Mapping
         const cond = (card.condition || "Near Mint").toLowerCase();
@@ -365,7 +367,7 @@ export const exportToTCGplayer = (options: ExportOptions) => {
 
         return [
             card.tcgplayer_id || "",
-            "Yu-Gi-Oh!",
+            gameName,
             card.card_set || "",
             `[PlayMoreTCG Verified] ${card.card_name}`, // Product Name
             `[PlayMoreTCG Verified] ${variantTitle}`, // Title
@@ -423,8 +425,8 @@ export const exportToCardmarket = (options: ExportOptions) => {
 /**
  * Formats a decklist for official tournament use as a CSV with game-specific sections.
  */
-export const exportToTournamentList = (options: { cards: ExportCard[], name: string }) => {
-    const { cards, name } = options;
+export const exportToTournamentList = (options: { cards: ExportCard[], name: string, game?: string }) => {
+    const { cards, name, game } = options;
     const date = new Date().toLocaleDateString();
 
     // 1. Group cards by their game-specific section
@@ -441,7 +443,7 @@ export const exportToTournamentList = (options: { cards: ExportCard[], name: str
     const rows: string[][] = [];
 
     // Add Metadata Header Row
-    rows.push([`DECK: ${name}`, `GAME: YUGIOH`, `DATE: ${date}`, "", "", ""]);
+    rows.push([`DECK: ${name}`, `GAME: ${(game || "YUGIOH").toUpperCase()}`, `DATE: ${date}`, "", "", ""]);
     rows.push([]); // Spacer
 
     // 3. Process each section

@@ -40,67 +40,41 @@ const FeatureHub = () => {
 
     const sections = [
         {
-            title: "Marketplace & Shop",
-            features: [
-                {
-                    title: "Marketplace",
-                    description: "Buy and sell cards with the community",
-                    icon: ShoppingBag,
-                    to: "/dashboard/marketplace",
-                    color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-                },
-                {
-                    title: "My Shop",
-                    description: "Scale your store revenue with automated listing tools",
-                    icon: Store,
-                    to: "/dashboard/shop",
-                    color: "bg-rose-500/10 text-rose-500 border-rose-500/20",
-                },
-                {
-                    title: "Messages",
-                    description: "Chat with buyers and sellers",
-                    icon: MessageSquare,
-                    to: "/dashboard/messages",
-                    color: "bg-amber-500/10 text-amber-500 border-amber-500/20",
-                },
-            ]
-        },
-        {
             title: "Deck Building",
             features: [
                 {
                     title: "Professional Builder",
                     description: "Turn collections into tournament-ready inventory in seconds",
                     icon: Sparkles,
-                    to: "/dashboard/decks/auto-builder",
+                    to: "/decks/auto-builder",
                     color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
                 },
                 {
                     title: "Manual Builder",
                     description: "Search, scan, or import cards to build by hand",
                     icon: Layers,
-                    to: "/dashboard/decks/manual-builder",
+                    to: "/decks/manual-builder",
                     color: "bg-violet-500/10 text-violet-500 border-violet-500/20",
                 },
                 {
                     title: "My Decks",
                     description: "View and manage your saved decks",
                     icon: Archive,
-                    to: "/dashboard/decks",
+                    to: "/decks",
                     color: "bg-purple-500/10 text-purple-500 border-purple-500/20",
                 },
                 {
                     title: "Deck Compare",
                     description: "Compare two decks side-by-side",
                     icon: GitCompare,
-                    to: "/dashboard/decks/compare",
+                    to: "/decks/compare",
                     color: "bg-cyan-500/10 text-cyan-500 border-cyan-500/20",
                 },
                 {
                     title: "Community Decks",
                     description: "Browse top decks from the community",
                     icon: Users,
-                    to: "/dashboard/decks/community",
+                    to: "/decks/community",
                     color: "bg-orange-500/10 text-orange-500 border-orange-500/20",
                 },
             ]
@@ -112,22 +86,15 @@ const FeatureHub = () => {
                     title: "AI Card Grader",
                     description: "Get instant AI condition assessment",
                     icon: ShieldCheck,
-                    to: "/dashboard/grading",
+                    to: "/grading",
                     color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
                 },
                 {
                     title: "Rules Expert",
                     description: "Get instant rule clarifications",
                     icon: Gavel,
-                    to: "/dashboard/judge",
+                    to: "/judge",
                     color: "bg-indigo-500/10 text-indigo-500 border-indigo-500/20",
-                },
-                {
-                    title: "Custom Playmat",
-                    description: "Design your own custom gaming surface",
-                    icon: Palette,
-                    to: "/custom-playmat",
-                    color: "bg-pink-500/10 text-pink-500 border-pink-500/20",
                 },
             ]
         },

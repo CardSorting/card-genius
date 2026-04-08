@@ -170,7 +170,7 @@ export default function ManualIdentify() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate("/dashboard/scanner")}
+            onClick={() => navigate("/scanner")}
             className="text-[10px] font-black uppercase tracking-widest text-white/40 hover:text-white/60"
           >
             Scan Again
